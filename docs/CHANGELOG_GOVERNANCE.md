@@ -3377,3 +3377,11 @@ Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou g
 - Riscos conhecidos: ambiente GitHub `financial-readiness` depende de configuração externa de revisores, segredos e branches protegidas; o alerta valida presença de valores, não operação real. Build e testes de navegação ainda precisam de evidência.
 - Plano de rollback: reverter a nova separação de workflow, preservando `scripts/ops/critical-alerts.mjs`; nunca liberar pagamentos automaticamente por reversão.
 - Documentos atualizados: `CONTRIBUTING.md`, `docs/PAYMENTS_GATEWAY_REAL_CUTOVER_RUNBOOK.md`, `docs/SYSTEM_AUDIT_REGISTER.md`, `docs/CHANGELOG_GOVERNANCE.md`.
+
+### [2026-11-28] Complemento proposto à GOV-0123: ambiente isolado para compilação e navegação
+- Referencia: GOV-0123 e AUD-CI-FINANCIAL-GATE-20261128 (sem segunda decisão concorrente).
+- Status: `proposta`, integração e CI completos pendentes.
+- Contexto: build em PR nº 3 falhou porque a home consulta o catálogo no banco durante a geração estática e o CI não possuía persistência MySQL configurada.
+- Mudança proposta: home dinâmica para dados publicados atuais; o CI de qualidade utiliza o mesmo MySQL 8.4 do runbook local, mas em contêiner efêmero com URL limitada a `127.0.0.1/useruah_ci` e sem segredos financeiros.
+- Limites: não altera APIs financeiras, esquema, migração existente nem exige credenciais reais; ambiente QA não constitui homologação. Smoke de produto inexistente confirma `404`, não um produto fictício.
+- Prova e rollback: execução completa da CI e revisão da PR nº 3 antes da integração; reverter esta extensão se houver regressão, sem suspender exigência de MySQL em produção.
