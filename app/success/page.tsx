@@ -14,8 +14,9 @@ export default async function SuccessPage({
   const orderId = params.orderId;
 
   return (
-    <main className="bg-white min-h-screen pb-40 font-sans page-header-offset">
+    <>
       <Header />
+      <main className="bg-white min-h-screen pb-40 font-sans page-header-offset">
 
       <div className="pt-12 section-container flex flex-col items-center text-center">
         <div className="w-24 h-24 bg-green-50 text-green-600 rounded-full flex items-center justify-center mb-8">
@@ -98,6 +99,7 @@ export default async function SuccessPage({
           </div>
         </div>
       </div>
-    </main>
+      </main>
+    </>
   );
 }

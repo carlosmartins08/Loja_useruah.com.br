@@ -69,6 +69,11 @@ Regra:
   - nao usar este arquivo para decidir precedencia
   - para conflito documental, usar `docs/DOCS_CLASSIFICATION.md`
 
+### Auditoria sistemica em andamento
+- Usar: `docs/SYSTEM_AUDIT_REGISTER.md`
+- Quando: acompanhar evidencias, correcoes por ondas, perguntas pendentes e itens explicitamente adiados nesta auditoria.
+- Regra: este registro e referencial; nao substitui escopo normativo, decisao de produto, documento de dominio ou evidencias de runtime.
+
 ### Frente ativa e continuidade
 - Usar: `docs/ACTIVE_FRONT.md`
 - Quando: precisar saber exatamente qual frente esta aberta e qual passo pode ou nao pode ser executado.

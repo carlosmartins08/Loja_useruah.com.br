@@ -10,26 +10,36 @@ interface FAQItem {
   a: string;
 }
 
-const DEFAULT_FAQS: FAQItem[] = [
-  {
-    q: 'Qual tecido é usado nesta peça?',
-    a: 'Usamos malha 100% algodão fio 30.1 penteado premium, com toque macio e bom caimento para uso diário.',
-  },
-  {
-    q: 'Como funciona o prazo de produção e entrega?',
-    a: 'A peça é produzida sob demanda. O prazo combina produção artesanal e logística, com previsão exibida antes do checkout.',
-  },
-  {
-    q: 'A estampa desbota com o tempo?',
-    a: 'Usamos serigrafia premium e DTG com boa resistência. Seguindo o guia de lavagem, a durabilidade da estampa é alta.',
-  },
-  {
-    q: 'Posso trocar se o tamanho não servir?',
-    a: 'Sim. Você pode solicitar troca dentro da política vigente. Recomendamos usar o guia de medidas antes de finalizar a compra.',
-  },
-];
+interface ProductFAQProps {
+  fabric: string;
+  printTypeDescription: string;
+  washGuide: string;
+  productionDays?: number;
+}
 
-export function ProductFAQ() {
+function buildProductFaqs({ fabric, printTypeDescription, washGuide, productionDays }: ProductFAQProps): FAQItem[] {
+  return [
+    {
+      q: 'Qual tecido é usado nesta peça?',
+      a: `A ficha técnica desta peça informa: ${fabric}.`,
+    },
+    {
+      q: 'Como funciona o prazo de produção e entrega?',
+      a: `${productionDays === undefined ? 'O prazo de produção está sob consulta.' : `Esta peça tem prazo estimado de ${productionDays} dias úteis para produção.`} O prazo logístico depende do endereço de entrega.`,
+    },
+    {
+      q: 'A estampa desbota com o tempo?',
+      a: `A técnica de estampa desta peça é ${printTypeDescription}. Para cuidar dela, siga o guia de lavagem: ${washGuide}.`,
+    },
+    {
+      q: 'Posso trocar se o tamanho não servir?',
+      a: 'As condições e os prazos para solicitar uma troca estão na política vigente. Consulte as regras antes de comprar.',
+    },
+  ];
+}
+
+export function ProductFAQ(props: ProductFAQProps) {
+  const faqs = buildProductFaqs(props);
   const [openItems, setOpenItems] = useState<number[]>([]);
 
   const toggleItem = (index: number) => {
@@ -48,7 +58,7 @@ export function ProductFAQ() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {DEFAULT_FAQS.map((item, i) => (
+        {faqs.map((item, i) => (
           <div key={i} className="bg-white border border-ruah-100 rounded-3xl overflow-hidden group hover:border-accent-gold/40 transition-all">
             <button
               type="button"
@@ -87,7 +97,7 @@ export function ProductFAQ() {
           <h4 className="text-sm font-serif italic uppercase">Garantia e Troca</h4>
         </div>
         <p className="text-sm text-white/80 font-medium leading-relaxed relative z-10">
-          Produção sob demanda com suporte pós-compra e política de troca transparente para assegurar sua experiência.
+          Consulte as informações do produto e as regras da loja antes de comprar.
         </p>
         <Link href="/policies" className="text-xs font-semibold uppercase tracking-[0.08em] text-accent-gold border-b border-accent-gold/30 pb-1 self-start hover:border-accent-gold transition-all relative z-10">
           Ver política completa

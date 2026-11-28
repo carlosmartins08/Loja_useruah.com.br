@@ -86,12 +86,7 @@ export function searchBrandProducts(query: string, limit = 4): BrandDiscoveryRes
     .slice(0, limit);
 
   if (scored.length === 0) {
-    return BRAND_PRODUCT_SEEDS.slice(0, limit).map((seed) => ({
-      id: seed.id,
-      name: seed.name,
-      category: seed.category,
-      reason: seed.shortReason,
-    }));
+    return [];
   }
 
   return scored.map(({ seed }) => ({

@@ -23,12 +23,12 @@ export function CheckoutOrderSummary({ cart, subtotal, total }: CheckoutOrderSum
               <div className="flex flex-col justify-center gap-1">
                 <span className="text-sm font-semibold text-ruah-950">{item.name}</span>
                 <span className="text-xs font-semibold text-ruah-400 uppercase tracking-[0.1em]">QTD: {item.quantity} | {item.spec}</span>
-                {item.productionDays && (
-                  <div className="flex items-center gap-1 mt-1">
-                    <AlertCircle size={10} className="text-accent-gold" />
-                    <span className="text-xs font-semibold text-accent-gold uppercase tracking-[0.1em]">Produção estimada: {item.productionDays} dias</span>
-                  </div>
-                )}
+                <div className="flex items-center gap-1 mt-1">
+                  <AlertCircle size={10} className="text-accent-gold" />
+                  <span className="text-xs font-semibold text-accent-gold uppercase tracking-[0.1em]">
+                    {item.productionDays ? `Produção estimada: ${item.productionDays} dias` : 'Prazo de produção: sob consulta'}
+                  </span>
+                </div>
                 <span className="text-xs font-mono font-semibold text-ruah-950">R$ {item.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                 {item.movementMarkup ? (
                   <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-accent-gold">

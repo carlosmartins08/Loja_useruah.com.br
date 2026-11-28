@@ -1,9 +1,10 @@
 import type { UserRole } from '@/lib/auth-session';
 import type { RegistrationStatus } from '@/lib/role-matrix/registration-matrix';
+import type { RegistrationPersona } from '@/lib/registration-persona';
 import { readStoreFile, writeStoreFile } from '@/lib/dev-store';
 import { getMysqlPool, shouldUseMysql, type MysqlResult, type MysqlRow } from '@/lib/mysql-runtime';
 
-export type RegistrationPersona = 'ALMA' | 'FAROL' | 'SOPRO';
+export type { RegistrationPersona } from '@/lib/registration-persona';
 
 export interface RegistrationRecord {
   registrationId: string;

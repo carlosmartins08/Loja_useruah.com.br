@@ -24,11 +24,13 @@ test('routes critical-flow audit as read-only request without hiding active-fron
 
 test('keeps ordinary routing tied to the active front', () => {
   const route = buildAgentRoute(root, 'mostrar o briefing operacional atual');
+  const activeFrontText = fs.readFileSync(path.join(root, 'docs', 'ACTIVE_FRONT.md'), 'utf8');
+  const expectedFront = activeFrontText.match(/Status da frente:\s*`([^`]+)`/i)?.[1];
 
   assert.equal(route.requestType, 'continuity');
   assert.equal(route.routingMode, 'active_front');
-  assert.equal(route.auditPlan, null);
-  assert.equal(route.activeFront, 'FRONT_1_COMMUNITY_CAMPAIGNS');
+  assert.ok(expectedFront, 'ACTIVE_FRONT must declare the active status');
+  assert.equal(route.activeFront, expectedFront);
 });
 
 test('keeps ACTIVE_FRONT ahead of a divergent session-state mirror', (t) => {

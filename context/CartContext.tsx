@@ -2,6 +2,15 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { composeCampaignPrice, type MovementMarkupSnapshot } from '@/lib/campaign-pricing';
+import { useUser } from '@/context/UserContext';
+import {
+  GUEST_CART_STORAGE_KEY,
+  getUserCartStorageKey,
+  mergeCartLines,
+  mergeGuestCartSnapshot,
+  parseCartStorageSnapshot,
+  type CartStorageSnapshot,
+} from '@/lib/cart-storage';
 
 export interface CartItem {
   lineId: string;
@@ -16,6 +25,7 @@ export interface CartItem {
   category?: string;
   spec?: string;
   productionDays?: number;
+  productionDaysOrigin?: 'merchandising';
   pricingPolicyMinPrice?: number;
   campaignId?: string;
   campaignName?: string;
@@ -28,7 +38,7 @@ export interface CartItem {
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (item: CartItem) => void;
+  addToCart: (item: Omit<CartItem, 'lineId'> & { lineId?: string }) => void;
   removeFromCart: (lineId: string) => void;
   updateQuantity: (lineId: string, quantity: number) => void;
   clearCart: () => void;
@@ -52,8 +62,10 @@ function round2(value: number) {
   return Math.round(value * 100) / 100;
 }
 
-function buildLineId(item: Pick<CartItem, 'id' | 'variantId' | 'spec'>) {
-  return `${item.id}:${item.variantId}:${item.spec ?? ''}`;
+function buildLineId(item: Pick<CartItem, 'id' | 'variantId' | 'spec' | 'campaignId' | 'campaignProgressivePriceRule'>) {
+  // Separate price contexts so adding a campaign unit cannot reprice existing catalog units.
+  const pricingContext = `${item.campaignId ?? 'catalog'}:${item.campaignProgressivePriceRule ?? 'baseline'}`;
+  return `${item.id}:${item.variantId}:${item.spec ?? ''}:${pricingContext}`;
 }
 
 function applyPricingToCartItem(item: Omit<CartItem, 'lineId' | 'price'> & { lineId?: string; price?: number }, quantity: number): CartItem {
@@ -107,7 +119,13 @@ function normalizeCartItem(input: CartItem | Record<string, unknown>) {
       quantity: typeof input.quantity === 'number' ? input.quantity : 1,
       category: typeof input.category === 'string' ? input.category : undefined,
       spec: typeof input.spec === 'string' ? input.spec : undefined,
-      productionDays: typeof input.productionDays === 'number' ? input.productionDays : undefined,
+       productionDays:
+         input.productionDaysOrigin === 'merchandising' &&
+         typeof input.productionDays === 'number' &&
+         Number.isFinite(input.productionDays)
+           ? input.productionDays
+           : undefined,
+       productionDaysOrigin: input.productionDaysOrigin === 'merchandising' ? 'merchandising' : undefined,
       pricingPolicyMinPrice: typeof input.pricingPolicyMinPrice === 'number' ? input.pricingPolicyMinPrice : undefined,
       campaignId: typeof input.campaignId === 'string' ? input.campaignId : undefined,
       campaignName: typeof input.campaignName === 'string' ? input.campaignName : undefined,
@@ -115,43 +133,116 @@ function normalizeCartItem(input: CartItem | Record<string, unknown>) {
         typeof input.campaignProgressivePriceRule === 'string' ? input.campaignProgressivePriceRule : undefined,
       organizationId: typeof input.organizationId === 'string' ? input.organizationId : undefined,
       customSpecs,
-      lineId: typeof input.lineId === 'string' && input.lineId.trim().length > 0 ? input.lineId : undefined,
     },
     typeof input.quantity === 'number' ? input.quantity : 1
   );
 }
 
+function createCartRevision() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+}
+
+function readCartSnapshot(key: string): CartStorageSnapshot<CartItem> | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const snapshot = parseCartStorageSnapshot<CartItem>(JSON.parse(raw));
+    if (!snapshot) return null;
+    const items = snapshot.items
+        .filter((item): item is CartItem => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
+        .map((item) => normalizeCartItem(item))
+        .filter((item) => item.id.trim().length > 0 && item.variantId.trim().length > 0);
+    return {
+      ...snapshot,
+      items: mergeCartLines(items, []).map((item) => applyPricingToCartItem(item, item.quantity)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCartSnapshot(key: string, snapshot: CartStorageSnapshot<CartItem>) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(snapshot));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isSessionReady, userId } = useUser();
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOwnerKey, setCartOwnerKey] = useState<string | null>(null);
   const [isCartHydrated, setIsCartHydrated] = useState(false);
+  const [cartRevision, setCartRevision] = useState('');
+  const [mergedGuestRevision, setMergedGuestRevision] = useState<string | undefined>();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [gifting, setGifting] = useState({ isGift: false, message: '', premiumPackage: false });
+  const activeCartKey = isAuthenticated ? getUserCartStorageKey(userId) : GUEST_CART_STORAGE_KEY;
 
   useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem('ruah-cart');
-      if (savedCart) {
-        const parsed = JSON.parse(savedCart) as Array<CartItem | Record<string, unknown>>;
-        if (Array.isArray(parsed)) {
-          const normalized = parsed
-            .map((item) => normalizeCartItem(item))
-            .filter((item) => item.id.trim().length > 0 && item.variantId.trim().length > 0);
-          setTimeout(() => setCart(normalized), 0);
+    if (!isSessionReady) return;
+    if (isCartHydrated && cartOwnerKey === activeCartKey) return;
+    if (!activeCartKey) return;
+    const accountSnapshot = activeCartKey === GUEST_CART_STORAGE_KEY ? null : readCartSnapshot(activeCartKey);
+    let nextSnapshot = activeCartKey === GUEST_CART_STORAGE_KEY ? readCartSnapshot(GUEST_CART_STORAGE_KEY) : accountSnapshot;
+    let nextItems = nextSnapshot?.items ?? [];
+    let nextMergedGuestRevision = nextSnapshot?.mergedGuestRevision;
+
+    if (activeCartKey !== GUEST_CART_STORAGE_KEY) {
+      const storedGuestSnapshot = readCartSnapshot(GUEST_CART_STORAGE_KEY);
+      const guestSnapshot = cartOwnerKey === GUEST_CART_STORAGE_KEY && cartRevision
+        ? { version: 1 as const, revision: cartRevision, items: cart }
+        : storedGuestSnapshot;
+      const mergeResult = mergeGuestCartSnapshot(accountSnapshot, guestSnapshot);
+      nextItems = mergeCartLines(mergeResult.items, []).map((item) =>
+        applyPricingToCartItem(item, item.quantity)
+      );
+      nextMergedGuestRevision = mergeResult.mergedGuestRevision;
+
+      if (guestSnapshot?.items.length && guestSnapshot.revision) {
+        const mergedSnapshot: CartStorageSnapshot<CartItem> = {
+          version: 1,
+          revision: createCartRevision(),
+          mergedGuestRevision: nextMergedGuestRevision,
+          items: nextItems,
+        };
+        if (writeCartSnapshot(activeCartKey, mergedSnapshot)) {
+          nextSnapshot = mergedSnapshot;
+          try {
+            window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
+          } catch {
+            // The stored merge receipt prevents duplicate quantities on retry.
+          }
         }
       }
-    } catch (e) {
-      console.error('Failed to parse cart', e);
-    } finally {
-      setTimeout(() => setIsCartHydrated(true), 0);
     }
-  }, []);
+
+    const timeoutId = window.setTimeout(() => {
+      setCart(nextItems);
+      setCartOwnerKey(activeCartKey);
+      setCartRevision(nextSnapshot?.revision ?? createCartRevision());
+      setMergedGuestRevision(nextMergedGuestRevision);
+      setIsCartOpen(false);
+      setGifting({ isGift: false, message: '', premiumPackage: false });
+      setIsCartHydrated(true);
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [activeCartKey, cart, cartOwnerKey, cartRevision, isCartHydrated, isSessionReady]);
 
   useEffect(() => {
-    if (!isCartHydrated) return;
-    localStorage.setItem('ruah-cart', JSON.stringify(cart));
-  }, [cart, isCartHydrated]);
+    if (!isCartHydrated || !isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
+    writeCartSnapshot(activeCartKey, {
+      version: 1,
+      revision: cartRevision || createCartRevision(),
+      mergedGuestRevision,
+      items: cart,
+    });
+  }, [activeCartKey, cart, cartOwnerKey, cartRevision, isCartHydrated, isSessionReady, mergedGuestRevision]);
 
-  const addToCart = (item: CartItem) => {
+  const addToCart = (item: Omit<CartItem, 'lineId'> & { lineId?: string }) => {
+    if (!isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
     setCart((prev) => {
       const nextItem = applyPricingToCartItem(item, item.quantity);
       const existing = prev.find((row) => row.lineId === nextItem.lineId);
@@ -162,31 +253,46 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, nextItem];
     });
+    setCartRevision(createCartRevision());
     setIsCartOpen(true);
   };
 
   const removeFromCart = (lineId: string) => {
+    if (!isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
     setCart((prev) => prev.filter((item) => item.lineId !== lineId));
+    setCartRevision(createCartRevision());
   };
 
   const updateQuantity = (lineId: string, quantity: number) => {
-    if (quantity < 1) return;
+    if (quantity < 1 || !isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
     setCart((prev) =>
       prev.map((item) => (item.lineId === lineId ? applyPricingToCartItem(item, quantity) : item))
     );
+    setCartRevision(createCartRevision());
   };
 
-  const clearCart = () => setCart([]);
+  const clearCart = () => {
+    if (!isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
+    setCart([]);
+    setCartRevision(createCartRevision());
+  };
 
-  const totalQuantity = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const subtotal = round2(cart.reduce((acc, item) => acc + item.basePrice * item.quantity, 0));
-  const total = round2(cart.reduce((acc, item) => acc + item.price * item.quantity, 0));
+  const visibleCart = isSessionReady && activeCartKey && cartOwnerKey === activeCartKey ? cart : [];
+  const hasActiveCartOwner = Boolean(isSessionReady && activeCartKey && cartOwnerKey === activeCartKey);
+  const visibleGifting = hasActiveCartOwner ? gifting : { isGift: false, message: '', premiumPackage: false };
+  const updateGifting = (nextGifting: typeof gifting) => {
+    if (!hasActiveCartOwner) return;
+    setGifting(nextGifting);
+  };
+  const totalQuantity = visibleCart.reduce((acc, item) => acc + item.quantity, 0);
+  const subtotal = round2(visibleCart.reduce((acc, item) => acc + item.basePrice * item.quantity, 0));
+  const total = round2(visibleCart.reduce((acc, item) => acc + item.price * item.quantity, 0));
   const discount = round2(subtotal - total);
 
   return (
     <CartContext.Provider
       value={{
-        cart,
+        cart: visibleCart,
         addToCart,
         removeFromCart,
         updateQuantity,
@@ -197,8 +303,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         subtotal,
         discount,
         totalQuantity,
-        gifting,
-        setGifting,
+        gifting: visibleGifting,
+        setGifting: updateGifting,
       }}
     >
       {children}

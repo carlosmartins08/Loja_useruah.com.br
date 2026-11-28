@@ -5,6 +5,11 @@ import { reconcileCommissionAvailabilityForOrder } from '@/lib/commission-store'
 import { getOrder, updateOrderStatus } from '@/lib/order-store';
 import { getProductionJobById, updateProductionJobStatus } from '@/lib/production-store';
 import { createOrGetShipment } from '@/lib/shipment-store';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+
+const MAX_SHIPMENT_BODY_BYTES = 16 * 1024;
 
 interface ShipPayload {
   trackingCode: string;
@@ -23,6 +28,9 @@ function isValidPayload(payload: unknown): payload is ShipPayload {
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
+
   const actor = getActorFromRequest(request);
   if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -32,7 +40,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
 
   const { id } = await context.params;
-  const payload = await request.json().catch(() => null);
+  const body = await readJsonRequest(request, MAX_SHIPMENT_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
   if (!isValidPayload(payload)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
@@ -58,7 +71,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       carrier: payload.carrier,
       })
     ).shipment;
-    return NextResponse.json({ ok: true, status: 'already_shipped', job, shipment });
+    return NextResponse.json({ ok: true, status: 'already_shipped', job, shipment }, { headers: PRIVATE_NO_STORE_HEADERS });
   }
 
   if (job.status !== 'in_progress') {
@@ -138,6 +151,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     ok: true,
     job: updatedJob,
     shipment: shipmentResult.shipment,
-    order: updatedOrder,
-  });
+    order: { orderId: updatedOrder.orderId, status: updatedOrder.status },
+  }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

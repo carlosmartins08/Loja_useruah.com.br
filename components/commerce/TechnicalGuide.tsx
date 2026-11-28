@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, ArrowRight, CheckCircle2, Factory, Ruler } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Ruler } from 'lucide-react';
 import Link from 'next/link';
 
 export function TechnicalGuide() {
@@ -22,7 +22,7 @@ export function TechnicalGuide() {
           </div>
         </div>
         <p className="text-sm text-white/80 leading-relaxed max-w-2xl">
-          Cada peça Ruah é produzida sob demanda. Para reduzir desperdício e melhorar o caimento da sua compra, use nosso guia de medidas antes de fechar o pedido.
+          Consulte a ficha do produto escolhido para verificar medidas, composição e demais informações disponíveis antes de comprar.
         </p>
       </div>
 
@@ -32,21 +32,21 @@ export function TechnicalGuide() {
             <span className="text-xs font-black text-accent-gold uppercase tracking-[0.12em]">01. Medida real</span>
             <h4 className="text-lg font-serif italic text-ruah-950">Meça o corpo, não a peça</h4>
             <p className="text-sm text-ruah-600 leading-relaxed">
-              Utilize fita métrica firme ao corpo. Como nossas tramas são naturais, considere um respiro de 1 cm para maior conforto.
+              Compare suas medidas com a tabela exibida na página do produto. Se não houver tabela, consulte o suporte antes de escolher.
             </p>
           </div>
           <div className="flex flex-col gap-3">
             <span className="text-xs font-black text-accent-gold uppercase tracking-[0.12em]">02. Caimento</span>
             <h4 className="text-lg font-serif italic text-ruah-950">Leia o comportamento da modelagem</h4>
             <p className="text-sm text-ruah-600 leading-relaxed">
-              Nossa fibra de algodão tem comportamento vivo. Modelos oversized exigem atenção ao comprimento e à largura da manga.
+              Confira a descrição e as imagens do produto para entender o caimento informado para aquele modelo.
             </p>
           </div>
           <div className="flex flex-col gap-3">
             <span className="text-xs font-black text-accent-gold uppercase tracking-[0.12em]">03. Produção</span>
-            <h4 className="text-lg font-serif italic text-ruah-950">Variação controlada</h4>
+            <h4 className="text-lg font-serif italic text-ruah-950">Informações do produto</h4>
             <p className="text-sm text-ruah-600 leading-relaxed">
-              Estampas e acabamentos podem ter pequenas variações. Isso faz parte de uma operação sob demanda e precisa ser entendido antes da compra.
+              Materiais, medidas e características podem variar entre produtos. Considere os dados publicados na página do item escolhido.
             </p>
           </div>
         </div>
@@ -55,11 +55,11 @@ export function TechnicalGuide() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="p-6 bg-ruah-50 rounded-[2rem] border border-ruah-100 flex items-start gap-4">
-            <AlertTriangle size={22} className="text-accent-gold shrink-0" />
+            <Ruler size={22} className="text-accent-gold shrink-0" />
             <div className="flex flex-col gap-2">
-              <h4 className="text-sm font-bold uppercase tracking-[0.08em] text-ruah-950">Tolerância de produção</h4>
+              <h4 className="text-sm font-bold uppercase tracking-[0.08em] text-ruah-950">Prazo de produção</h4>
               <p className="text-sm text-ruah-600 leading-relaxed">
-                Como existe produção sob demanda, medidas nominais podem variar até 1,5 cm dentro da tolerância prevista.
+                Consulte o prazo específico na página do produto. Quando não houver um prazo informado, ele fica sob consulta.
               </p>
             </div>
           </div>
@@ -75,11 +75,11 @@ export function TechnicalGuide() {
 
         <div className="flex flex-col gap-3 pt-4 border-t border-ruah-100">
           <div className="flex items-center gap-3">
-            <Factory size={16} className="text-accent-gold" />
-            <span className="text-xs font-black text-ruah-950 uppercase tracking-[0.2em]">Produção sob demanda</span>
+            <Ruler size={16} className="text-accent-gold" />
+            <span className="text-xs font-black text-ruah-950 uppercase tracking-[0.2em]">Compra com informação</span>
           </div>
           <p className="text-sm text-ruah-600 leading-relaxed">
-            Ao produzir sob demanda, reduzimos estoque morto e descarte têxtil. Isso também torna mais importante comprar com medida certa e contexto claro.
+            A disponibilidade, as características e o prazo podem variar por item. Consulte a página do produto antes de confirmar o pedido.
           </p>
         </div>
       </div>

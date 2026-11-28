@@ -20,7 +20,7 @@ export function HomeFaqSection({ openFaq, onToggle }: HomeFaqSectionProps) {
               O Sopro <br /> das Dúvidas.
             </h2>
             <p className="text-[11px] font-bold text-ruah-300 uppercase tracking-[0.2em] leading-relaxed max-w-xs">
-              O que já está disponível hoje sobre catálogo publicado, produção sob demanda, compra e cadastro de interesse.
+              Informações sobre catálogo publicado, prazos por produto, compra e cadastro de interesse.
             </p>
             <Link href="/help-center" className="flex items-center gap-4 text-xs font-bold uppercase tracking-[0.1em] text-accent-gold group">
               Ver Central Completa <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -30,7 +30,13 @@ export function HomeFaqSection({ openFaq, onToggle }: HomeFaqSectionProps) {
           <div className="lg:w-2/3 flex flex-col gap-4">
             {HOME_FAQ.map((item, index) => (
               <div key={index} className="bg-white rounded-[2rem] border border-ruah-100 overflow-hidden transition-all hover:border-accent-gold/30">
-                <button onClick={() => onToggle(index)} className="w-full p-8 flex items-center justify-between text-left">
+                <button
+                  type="button"
+                  onClick={() => onToggle(index)}
+                  aria-expanded={openFaq === index}
+                  aria-controls={openFaq === index ? `home-faq-answer-${index}` : undefined}
+                  className="w-full p-8 flex items-center justify-between text-left"
+                >
                   <span className="text-xl font-serif italic font-semibold uppercase tracking-tighter text-ruah-950">{item.q}</span>
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all motion-base ${openFaq === index ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-200'}`}>
                     <ChevronDown size={20} className={`transition-transform motion-slow ${openFaq === index ? 'rotate-180' : ''}`} />
@@ -39,6 +45,7 @@ export function HomeFaqSection({ openFaq, onToggle }: HomeFaqSectionProps) {
                 <AnimatePresence>
                   {openFaq === index && (
                     <motion.div
+                      id={`home-faq-answer-${index}`}
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}

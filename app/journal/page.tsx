@@ -3,7 +3,7 @@
 import React from 'react';
 import { Header } from '@/components/navigation/Header';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
-import { Calendar, User, Clock } from 'lucide-react';
+import { Calendar, User } from 'lucide-react';
 import { AppImage } from '@/components/shared/AppImage';
 import { BRAND_JOURNAL_ARTICLES } from '@/lib/brand-assets';
 
@@ -11,8 +11,9 @@ export default function JournalPage() {
   const [featuredArticle, ...articles] = BRAND_JOURNAL_ARTICLES;
 
   return (
-    <main className="bg-white pb-32 page-header-offset">
+    <>
       <Header />
+      <main className="bg-white pb-32 page-header-offset">
 
       <section className="pt-12 pb-24 relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,rgba(197,160,89,0.12),transparent_28%),radial-gradient(circle_at_85%_16%,rgba(23,44,54,0.08),transparent_24%)]" />
@@ -27,7 +28,7 @@ export default function JournalPage() {
                 DO <span className="not-italic">SOPRO.</span>
               </h1>
               <p className="text-sm font-medium uppercase tracking-[0.2em] leading-relaxed text-ruah-500 max-w-2xl">
-                Leituras sobre direção criativa, produto, fé e atmosfera. Sem enfeite teórico. Só o que ajuda a marca a parecer ela mesma.
+                Destaques editoriais sobre direção criativa, produto, fé e atmosfera. Recortes que ajudam a marca a parecer ela mesma.
               </p>
             </div>
 
@@ -40,7 +41,7 @@ export default function JournalPage() {
               <div className="mt-8 grid grid-cols-3 gap-4 border-t border-ruah-100 pt-6">
                 <div className="flex flex-col gap-2">
                   <span className="text-2xl font-serif italic font-black text-ruah-950">{BRAND_JOURNAL_ARTICLES.length}</span>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Leituras</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Destaques</span>
                 </div>
                 <div className="flex flex-col gap-2">
                   <span className="text-2xl font-serif italic font-black text-ruah-950">1</span>
@@ -75,10 +76,6 @@ export default function JournalPage() {
                   <Calendar size={14} />
                   {featuredArticle.date}
                 </div>
-                <div className="flex items-center gap-2 text-white/50 text-[10px] font-bold uppercase tracking-widest">
-                  <Clock size={14} />
-                  {featuredArticle.readTime}
-                </div>
               </div>
               <h2 className="ur-type-display-md text-white uppercase">{featuredArticle.title}</h2>
               <p className="max-w-2xl text-sm font-medium leading-relaxed text-white/70">{featuredArticle.excerpt}</p>
@@ -101,7 +98,6 @@ export default function JournalPage() {
                 <div className="flex flex-wrap items-center gap-4">
                   <span className="text-accent-gold text-[10px] font-bold uppercase tracking-widest">{article.category}</span>
                   <span className="text-ruah-300 text-[10px] font-bold uppercase tracking-widest">{article.date}</span>
-                  <span className="text-ruah-300 text-[10px] font-bold uppercase tracking-widest">{article.readTime}</span>
                 </div>
                 <h3 className="text-3xl font-serif leading-tight uppercase">{article.title}</h3>
                 <p className="text-sm text-ruah-400 font-medium leading-relaxed">{article.excerpt}</p>
@@ -116,6 +112,7 @@ export default function JournalPage() {
           ))}
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

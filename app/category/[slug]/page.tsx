@@ -1,5 +1,6 @@
 import React from 'react';
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { Header } from '@/components/navigation/Header';
@@ -7,30 +8,36 @@ import { Footer } from '@/components/navigation/Footer';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { ProductCard } from '@/components/commerce/ProductCard';
 import { AppImage } from '@/components/shared/AppImage';
-import { buildCategoryJsonLd, categoryFilters, formatCategoryName } from '@/components/category/category-data';
+import { buildCategoryJsonLd, categoryFilters, formatCategoryName, isKnownCategorySlug } from '@/components/category/category-data';
 import { getPublishedShopProducts } from '@/lib/shop-products';
+import { serializeJsonLd } from '@/lib/serialize-json-ld';
+import { createPublicPageMetadata } from '@/lib/seo/metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  if (!isKnownCategorySlug(slug)) notFound();
   const categoryName = formatCategoryName(slug);
 
-  return {
-    title: `${categoryName} | Universo Ruah`,
+  return createPublicPageMetadata({
+    title: categoryName,
     description: `Descubra a colecao ${categoryName} da UseRuah. Somente itens publicados no catalogo real entram aqui.`,
-  };
+    path: `/category/${slug}`,
+  });
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (!isKnownCategorySlug(slug)) notFound();
   const categoryName = formatCategoryName(slug);
   const { products: publishedProducts } = await getPublishedShopProducts();
   const products = publishedProducts.filter((product) => product.category === categoryName);
   const jsonLd = buildCategoryJsonLd(slug, categoryName);
 
   return (
-    <main className="bg-white min-h-screen pb-32 page-header-offset">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+    <>
       <Header />
+      <main className="bg-white min-h-screen pb-32 page-header-offset">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
       <section className="pt-12 pb-16 relative overflow-hidden" aria-labelledby="category-title">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_24%,rgba(197,160,89,0.1),transparent_26%),radial-gradient(circle_at_82%_14%,rgba(23,44,54,0.06),transparent_22%)]" />
@@ -46,7 +53,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                   Arte que respira. Cada peca desta colecao foi publicada no catalogo real antes de aparecer aqui.
                 </p>
                 <p className="text-[10px] font-bold text-ruah-300 max-w-sm tracking-widest text-left md:text-right uppercase">
-                  Pecas sustentaveis, produzidas sob demanda para evitar desperdicio e honrar a criacao.
+                  Consulte as informações e o prazo específico de cada produto antes de comprar.
                 </p>
               </div>
             </div>
@@ -58,18 +65,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                 <p className="mt-5 text-sm font-medium leading-relaxed text-ruah-500">
                   A categoria funciona como ponte entre narrativa editorial e intencao de compra. Aqui so entra item ja publicado no catalogo.
                 </p>
-                <div className="mt-8 grid grid-cols-3 gap-4 border-t border-ruah-100 pt-6">
+                <div className="mt-8 grid grid-cols-1 gap-4 border-t border-ruah-100 pt-6">
                   <div className="flex flex-col gap-2">
                     <span className="text-2xl font-serif italic font-black text-ruah-950">{products.length}</span>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Itens</span>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <span className="text-2xl font-serif italic font-black text-ruah-950">{products.length > 0 ? 'SIM' : 'NAO'}</span>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Curadoria ativa</span>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <span className="text-2xl font-serif italic font-black text-ruah-950">100%</span>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Sob demanda</span>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Produtos publicados</span>
                   </div>
                 </div>
               </div>
@@ -100,7 +99,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               </Link>
             </div>
             <div className="lg:col-span-7 aspect-square rounded-[2rem] overflow-hidden relative shadow-2xl">
-              <AppImage context="content-banner" src="/assets/editorial/artist-spotlight.svg" alt="Leitura editorial da categoria" fill className="object-cover" />
+              <AppImage context="content-banner" src="/assets/editorial/artist-spotlight.svg" alt="Artista em destaque: traço com origem." fill className="object-cover" />
             </div>
           </div>
         </div>
@@ -159,7 +158,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </div>
       </section>
 
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

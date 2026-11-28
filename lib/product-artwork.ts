@@ -61,10 +61,6 @@ export function normalizeEditorialCatalogAssetPath(src: string) {
 function parseProductArtworkParts(src: string): ProductArtworkParts | null {
   if (!isProductMockupPlaceholder(src)) return null;
 
-  if (!isProductMockupPlaceholder(src)) {
-    return null;
-  }
-
   const parts = src.split('/').filter(Boolean);
   const mockupIndex = parts.indexOf('mockups');
   const familySlug = parts[mockupIndex + 1] ?? '';

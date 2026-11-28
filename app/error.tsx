@@ -10,9 +10,17 @@ export default function ErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const safeDigest = typeof error.digest === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(error.digest)
+    ? error.digest
+    : null;
+
   React.useEffect(() => {
-    console.error('App error boundary:', error);
-  }, [error]);
+    if (safeDigest) {
+      console.error('App error boundary. Reference:', safeDigest);
+    } else {
+      console.error('App error boundary activated. Reference unavailable.');
+    }
+  }, [safeDigest]);
 
   return (
     <main className="min-h-screen bg-white flex items-center justify-center p-6">

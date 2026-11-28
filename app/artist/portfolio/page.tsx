@@ -4,7 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { AlertTriangle, BrushCleaning, GalleryVerticalEnd, Send, ShieldCheck } from 'lucide-react';
 import { Header } from '@/components/navigation/Header';
-import { getJson, HttpRequestError, postJson } from '@/lib/http-client';
+import { getJson, HttpRequestError } from '@/lib/http-client';
+import { parseHttpsArtworkAssetUrl } from '@/lib/artwork-asset-url';
 
 type ArtworkStatus = 'submitted' | 'under_review' | 'approved' | 'rejected';
 
@@ -33,11 +34,13 @@ interface SessionResponse {
 }
 
 const INITIAL_FORM = {
-  sourceAsset: 'qa://artist/runtime-artwork',
+  sourceAsset: '',
   theme: '',
   category: '',
   tags: '',
 };
+
+const SOURCE_ASSET_ERROR = 'Use uma URL HTTPS com domínio completo; credenciais, endereços IP e nomes locais não são aceitos.';
 
 function statusLabel(status: ArtworkStatus) {
   switch (status) {
@@ -58,10 +61,12 @@ export default function ArtistPortfolioPage() {
   const [artworks, setArtworks] = React.useState<ArtworkRecord[]>([]);
   const [userId, setUserId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [termsSubmitting, setTermsSubmitting] = React.useState(false);
+  const [profileRequirementsMissing, setProfileRequirementsMissing] = React.useState(false);
   const [artworkSubmitting, setArtworkSubmitting] = React.useState(false);
   const [form, setForm] = React.useState(INITIAL_FORM);
+  const [fieldErrors, setFieldErrors] = React.useState<{ sourceAsset?: string; theme?: string; category?: string }>({});
 
   async function fetchPortfolio() {
     const [session, artworkResponse] = await Promise.all([
@@ -82,14 +87,14 @@ export default function ArtistPortfolioPage() {
       } catch (err) {
         if (!active) return;
         if (err instanceof HttpRequestError && err.status === 401) {
-          setError('Sessao obrigatoria para abrir o portfolio autoral.');
+          setLoadError('Sessao obrigatoria para abrir o portfolio autoral.');
           return;
         }
         if (err instanceof HttpRequestError && err.status === 403) {
-          setError('Seu papel atual nao pode operar o portfolio de artista.');
+          setLoadError('Seu papel atual nao pode operar o portfolio de artista.');
           return;
         }
-        setError('Nao foi possivel carregar o portfolio agora.');
+        setLoadError('Nao foi possivel carregar o portfolio agora.');
       } finally {
         if (active) setLoading(false);
       }
@@ -130,75 +135,101 @@ export default function ArtistPortfolioPage() {
     },
   ] as const;
 
-  const acceptTerms = async () => {
-    if (!userId) {
-      setError('Nao foi possivel resolver sua sessao para aceitar o termo base.');
-      return;
-    }
-    setTermsSubmitting(true);
-    setError(null);
-    try {
-      await postJson('/api/terms/accept', {
-        userId,
-        entityType: 'artist',
-        entityId: userId,
-        termType: 'artist_base',
-        termVersion: 'v1',
-      });
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 403) {
-        setError('Seu papel atual nao pode aceitar o termo base de artista.');
-      } else {
-        setError('Nao foi possivel registrar o termo base agora.');
-      }
-    } finally {
-      setTermsSubmitting(false);
-    }
-  };
-
   const submitArtwork = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const nextFieldErrors = {
+      theme: form.theme.trim() ? undefined : 'Informe o tema da obra.',
+      category: form.category.trim() ? undefined : 'Informe a categoria da obra.',
+    };
+    setFieldErrors(nextFieldErrors);
+    if (nextFieldErrors.theme || nextFieldErrors.category) {
+      setError(null);
+      setProfileRequirementsMissing(false);
+      return;
+    }
+    const sourceAsset = parseHttpsArtworkAssetUrl(form.sourceAsset);
+    if (!sourceAsset) {
+      setFieldErrors({ ...nextFieldErrors, sourceAsset: SOURCE_ASSET_ERROR });
+      setError(null);
+      setProfileRequirementsMissing(false);
+      return;
+    }
     setArtworkSubmitting(true);
     setError(null);
+    setProfileRequirementsMissing(false);
     try {
-      await postJson('/api/artworks', {
-        sourceAsset: form.sourceAsset.trim(),
-        metadata: {
-          theme: form.theme.trim(),
-          category: form.category.trim(),
-          tags: form.tags
-            .split(',')
-            .map((tag) => tag.trim())
-            .filter(Boolean),
-        },
+      const response = await fetch('/api/artworks', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sourceAsset: sourceAsset.toString(),
+          metadata: {
+            theme: form.theme.trim(),
+            category: form.category.trim(),
+            tags: form.tags
+              .split(',')
+              .map((tag) => tag.trim())
+              .filter(Boolean),
+          },
+        }),
       });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as {
+          error?: string;
+          missingFields?: string[];
+        } | null;
+        if (response.status === 403 && payload?.error === 'term_not_published') {
+          setError('O envio de novas obras está suspenso até a publicação do termo de artista versionado.');
+        } else if (response.status === 403 && payload?.error === 'terms_not_accepted') {
+          setError('Aceite a versão vigente do termo base antes de submeter nova obra.');
+        } else if (
+          payload?.error === 'registration_action_requirements_incomplete' ||
+          payload?.error === 'registration_required'
+        ) {
+          const fieldLabels: Record<string, string> = {
+            displayName: 'nome artístico',
+            bio: 'manifesto de estilo',
+          };
+          const missing = (payload.missingFields ?? []).map((field) => fieldLabels[field] ?? field);
+          setError(`Complete seu perfil de artista antes de enviar a obra${missing.length ? `: ${missing.join(' e ')}` : ''}. Acesse o cadastro para corrigir esses dados.`);
+          setProfileRequirementsMissing(true);
+        } else if (response.status === 422) {
+          setError('Revise asset, tema, categoria e tags.');
+        } else {
+          setError('Nao foi possivel submeter a obra agora.');
+        }
+        setArtworkSubmitting(false);
+        return;
+      }
+    } catch {
+      setError('Nao foi possivel submeter a obra agora.');
+      setArtworkSubmitting(false);
+      return;
+    }
+
+    setForm(INITIAL_FORM);
+    setFieldErrors({});
+    try {
       const response = await fetchPortfolio();
       setUserId(response.session.session?.userId ?? null);
       setArtworks(response.artworks.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)));
-      setForm(INITIAL_FORM);
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 403) {
-        setError('Aceite o termo base antes de submeter nova obra.');
-      } else if (err instanceof HttpRequestError && err.status === 422) {
-        setError('Revise asset, tema, categoria e tags.');
-      } else {
-        setError('Nao foi possivel submeter a obra agora.');
-      }
+    } catch {
+      setError('Obra submetida, mas nao foi possivel atualizar a fila. Recarregue para conferir.');
     } finally {
       setArtworkSubmitting(false);
     }
   };
 
   return (
-    <main className="min-h-screen bg-ruah-25 page-header-offset">
+    <>
       <Header />
+      <main className="min-h-screen bg-ruah-25 page-header-offset">
       <section className="section-space bg-white border-b border-ruah-100">
         <div className="section-container flex flex-col gap-4">
           <span className="tech-label text-accent-gold">Ambiente artista</span>
           <h1 className="ur-type-display-md italic uppercase text-ruah-950">Portfolio e curadoria</h1>
           <p className="max-w-3xl text-sm text-ruah-500">
-            O portfolio deixou de ser painel cenografico. Agora voce aceita o termo base, submete obra real e acompanha a fila
-            editorial do proprio autor.
+            O portfolio registra a referencia informada para uma obra e acompanha a fila editorial do proprio autor. Esta tela nao faz upload nem verifica o arquivo; a curadoria deve validar o asset antes da aprovacao.
           </p>
         </div>
       </section>
@@ -222,20 +253,26 @@ export default function ArtistPortfolioPage() {
             <section className="rounded-[2rem] border border-ruah-100 bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold text-ruah-950">Fila autoral</h2>
-                <button
-                  type="button"
-                  onClick={() => void acceptTerms()}
-                  disabled={termsSubmitting || !userId}
-                  className="rounded-2xl border border-ruah-100 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-700 disabled:opacity-50"
-                >
-                  {termsSubmitting ? 'Registrando...' : 'Aceitar termo base'}
-                </button>
               </div>
 
-              {loading ? <p className="mt-4 text-sm text-ruah-500">Carregando portfolio...</p> : null}
-              {error ? <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div> : null}
+              <p role="status" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                O termo específico para artistas ainda não está publicado em uma versão para leitura. O aceite está suspenso; o envio de novas obras ficará disponível quando o texto versionado for publicado.
+              </p>
 
-              {!loading && !error ? (
+              {loading ? <p role="status" className="mt-4 text-sm text-ruah-500">Carregando portfolio...</p> : null}
+              {loadError ? <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</div> : null}
+              {error ? (
+                <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  <p>{error}</p>
+                  {profileRequirementsMissing ? (
+                    <Link href="/register" className="mt-2 inline-block font-semibold underline">
+                      Abrir cadastro de artista
+                    </Link>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {!loading && !loadError ? (
                 artworks.length === 0 ? (
                   <p className="mt-4 text-sm text-ruah-500">Nenhuma obra submetida ainda para este perfil.</p>
                 ) : (
@@ -278,26 +315,56 @@ export default function ArtistPortfolioPage() {
               <h2 className="text-lg font-semibold text-ruah-950">Nova obra</h2>
               <form className="mt-4 space-y-3" onSubmit={submitArtwork}>
                 <input
+                  type="url"
+                  maxLength={2048}
+                  required
                   value={form.sourceAsset}
-                  onChange={(event) => setForm((current) => ({ ...current, sourceAsset: event.target.value }))}
-                  placeholder="qa://artist/runtime-artwork"
+                  onChange={(event) => {
+                    setForm((current) => ({ ...current, sourceAsset: event.target.value }));
+                    setFieldErrors((current) => ({ ...current, sourceAsset: undefined }));
+                  }}
+                  aria-label="Link HTTPS da obra hospedada"
+                  aria-invalid={Boolean(fieldErrors.sourceAsset)}
+                  aria-describedby={fieldErrors.sourceAsset
+                    ? 'artist-artwork-source-asset-help artist-artwork-source-asset-error'
+                    : 'artist-artwork-source-asset-help'}
+                  placeholder="https://.../obra.png"
                   className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                 />
+                <p id="artist-artwork-source-asset-help" className="text-xs text-ruah-500">A referência deve usar HTTPS com domínio completo. Credenciais, endereços IP e nomes locais não são aceitos. O arquivo não é enviado nem verificado automaticamente; a curadoria poderá abrir o link informado.</p>
+                {fieldErrors.sourceAsset ? <p id="artist-artwork-source-asset-error" role="alert" className="text-xs text-red-700">{fieldErrors.sourceAsset}</p> : null}
                 <input
+                  required
                   value={form.theme}
-                  onChange={(event) => setForm((current) => ({ ...current, theme: event.target.value }))}
+                  onChange={(event) => {
+                    setForm((current) => ({ ...current, theme: event.target.value }));
+                    setFieldErrors((current) => ({ ...current, theme: undefined }));
+                  }}
+                  aria-label="Tema da obra"
+                  aria-invalid={Boolean(fieldErrors.theme)}
+                  aria-describedby={fieldErrors.theme ? 'artist-artwork-theme-error' : undefined}
                   placeholder="Tema"
                   className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                 />
+                {fieldErrors.theme ? <p id="artist-artwork-theme-error" role="alert" className="text-xs text-red-700">{fieldErrors.theme}</p> : null}
                 <input
+                  required
                   value={form.category}
-                  onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
+                  onChange={(event) => {
+                    setForm((current) => ({ ...current, category: event.target.value }));
+                    setFieldErrors((current) => ({ ...current, category: undefined }));
+                  }}
+                  aria-label="Categoria da obra"
+                  aria-invalid={Boolean(fieldErrors.category)}
+                  aria-describedby={fieldErrors.category ? 'artist-artwork-category-error' : undefined}
                   placeholder="Categoria"
                   className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                 />
+                {fieldErrors.category ? <p id="artist-artwork-category-error" role="alert" className="text-xs text-red-700">{fieldErrors.category}</p> : null}
                 <input
                   value={form.tags}
                   onChange={(event) => setForm((current) => ({ ...current, tags: event.target.value }))}
+                  aria-label="Tags da obra, separadas por vírgula"
                   placeholder="tags, separadas, por, virgula"
                   className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                 />
@@ -323,14 +390,12 @@ export default function ArtistPortfolioPage() {
                 <Link href="/artist/orders" className="rounded-2xl border border-ruah-100 px-4 py-3 text-ruah-700 hover:bg-ruah-50">
                   Ver pedidos vinculados
                 </Link>
-                <Link href="/policies" className="rounded-2xl border border-ruah-100 px-4 py-3 text-ruah-700 hover:bg-ruah-50">
-                  Consultar criterios editoriais
-                </Link>
               </div>
             </section>
           </aside>
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

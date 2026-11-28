@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
 import { getPublicCampaignDetail } from '@/lib/campaign-public';
+import { createPublicCampaignGetHandler } from '@/lib/public-campaign-get-handler';
+import { NO_STORE_HEADERS } from '@/lib/http-cache';
+
+const getPublicCampaign = createPublicCampaignGetHandler({
+  getPublicCampaignDetail,
+  json: (body, init) => NextResponse.json(body, init),
+  noStoreHeaders: NO_STORE_HEADERS,
+});
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const detail = await getPublicCampaignDetail(id);
-
-  if (detail.state === 'not_found') {
-    return NextResponse.json(detail, { status: 404 });
-  }
-
-  return NextResponse.json(detail);
+  return getPublicCampaign(id);
 }

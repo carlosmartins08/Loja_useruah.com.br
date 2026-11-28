@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { appendAuditLog } from '@/lib/audit-log-store';
-import { getActorFromRequest, isRbacActive } from '@/lib/access-control';
+import { getActorFromRequest } from '@/lib/access-control';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
 import {
   approveImpactReview,
   getImpactReview,
@@ -15,6 +17,8 @@ import { notifyImpactReviewEvent } from '@/lib/impact-notification-service';
 import { getCampaign, updateCampaignStatus } from '@/lib/campaign-store';
 import { countCampaignProducts } from '@/lib/campaign-product-store';
 import { listCampaigns } from '@/lib/campaign-store';
+import { canReadImpactReview, getReadableImpactReviewDomains } from '@/lib/role-matrix/impact-review-scope';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
 
 interface ApprovePayload {
   reason?: string;
@@ -28,11 +32,17 @@ interface ImpactReviewRouteContext {
   params: Promise<{ id: string }>;
 }
 
+const MAX_IMPACT_REVIEW_BODY_BYTES = 16 * 1024;
+const MAX_IMPACT_REVIEW_REASON_LENGTH = 4000;
+
 const IMPACT_ENTITY_TYPES: ImpactReviewEntityType[] = ['CatalogItem', 'Payout', 'Campaign', 'Refund', 'Chargeback'];
 
 function ensureImpactReviewAccess(request: Request) {
   const actor = getActorFromRequest(request);
-  if (isRbacActive() && !canApproveImpactReviews(actor?.actorRole)) {
+  if (!actor) {
+    return { actor, error: NextResponse.json({ error: 'unauthorized' }, { status: 401 }) };
+  }
+  if (!canApproveImpactReviews(actor.actorRole)) {
     return { actor, error: NextResponse.json({ error: 'forbidden' }, { status: 403 }) };
   }
 
@@ -41,7 +51,10 @@ function ensureImpactReviewAccess(request: Request) {
 
 function ensureImpactReviewReadAccess(request: Request) {
   const actor = getActorFromRequest(request);
-  if (isRbacActive() && !canReadImpactReviews(actor?.actorRole)) {
+  if (!actor) {
+    return { actor, error: NextResponse.json({ error: 'unauthorized' }, { status: 401 }) };
+  }
+  if (!canReadImpactReviews(actor.actorRole)) {
     return { actor, error: NextResponse.json({ error: 'forbidden' }, { status: 403 }) };
   }
 
@@ -49,16 +62,20 @@ function ensureImpactReviewReadAccess(request: Request) {
 }
 
 function isValidApprovePayload(payload: unknown): payload is ApprovePayload {
-  if (payload === null || payload === undefined) return true;
-  if (typeof payload !== 'object') return false;
+  if (payload === undefined) return true;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
   const row = payload as Record<string, unknown>;
-  return row.reason === undefined || typeof row.reason === 'string';
+  return row.reason === undefined || (typeof row.reason === 'string' && row.reason.length <= MAX_IMPACT_REVIEW_REASON_LENGTH);
 }
 
 function isValidRejectPayload(payload: unknown): payload is RejectPayload {
   if (!payload || typeof payload !== 'object') return false;
   const row = payload as Record<string, unknown>;
-  return typeof row.reason === 'string' && row.reason.trim().length > 0;
+  return (
+    typeof row.reason === 'string' &&
+    row.reason.trim().length > 0 &&
+    row.reason.length <= MAX_IMPACT_REVIEW_REASON_LENGTH
+  );
 }
 
 function parseImpactEntityType(input: string | null): ImpactReviewEntityType | undefined {
@@ -98,7 +115,7 @@ async function serializeImpactReviews(reviews: ImpactReviewRecord[]) {
 }
 
 export async function handleAdminImpactReviewsGet(request: Request) {
-  const { error } = ensureImpactReviewReadAccess(request);
+  const { actor, error } = ensureImpactReviewReadAccess(request);
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -107,34 +124,76 @@ export async function handleAdminImpactReviewsGet(request: Request) {
   const status =
     statusInput === 'pending_review' || statusInput === 'approved' || statusInput === 'rejected' ? statusInput : undefined;
   const onlyOverdue = searchParams.get('onlyOverdue') === 'true';
+  const readableDomains = getReadableImpactReviewDomains(actor?.actorRole);
   let persistedReviews;
   try {
     persistedReviews = await listImpactReviews({ status, onlyOverdue });
   } catch {
     return NextResponse.json({ error: 'impact_review_persistence_unavailable' }, { status: 503 });
   }
-  const reviews = (await serializeImpactReviews(persistedReviews))
+  const reviews = (await serializeImpactReviews(
+    persistedReviews.filter((review) => readableDomains === null || canReadImpactReview(actor?.actorRole, review))
+  ))
     .filter((row) => (entityType ? row.entityType === entityType : true))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  return NextResponse.json({ ok: true, reviews });
+  return NextResponse.json({ ok: true, reviews }, { headers: PRIVATE_NO_STORE_HEADERS });
 }
 
 export async function handleAdminImpactReviewNotificationsGet(request: Request) {
-  const { error } = ensureImpactReviewReadAccess(request);
+  const { actor, error } = ensureImpactReviewReadAccess(request);
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
   const limitRaw = Number(searchParams.get('limit') ?? '20');
   const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 100) : 20;
-  const logs = listIntegrationLogs({ provider: 'internal_ops', actionPrefix: 'impact_review_notify.', limit });
-  return NextResponse.json({ ok: true, logs });
+  let logs = listIntegrationLogs({ provider: 'internal_ops', actionPrefix: 'impact_review_notify.' });
+  const readableDomains = getReadableImpactReviewDomains(actor?.actorRole);
+  if (readableDomains !== null) {
+    try {
+      const reviews = await listImpactReviews();
+      const readableReviewIds = new Set(
+        reviews.filter((review) => canReadImpactReview(actor?.actorRole, review)).map((review) => review.reviewId)
+      );
+      logs = logs.filter((log) => {
+        if (!log.requestPayload || typeof log.requestPayload !== 'object') return false;
+        const reviewId = (log.requestPayload as Record<string, unknown>).reviewId;
+        return typeof reviewId === 'string' && readableReviewIds.has(reviewId);
+      });
+    } catch {
+      return NextResponse.json({ error: 'impact_review_persistence_unavailable' }, { status: 503 });
+    }
+  }
+  const logsForResponse = logs.slice(0, limit).map((log) => {
+    const responsePayload =
+      log.responsePayload && typeof log.responsePayload === 'object' && !Array.isArray(log.responsePayload)
+        ? (log.responsePayload as Record<string, unknown>)
+        : {};
+
+    return {
+      id: log.id,
+      action: log.action,
+      createdAt: log.createdAt,
+      responsePayload: {
+        ...(typeof responsePayload.headline === 'string' ? { headline: responsePayload.headline } : {}),
+        ...(typeof responsePayload.body === 'string' ? { body: responsePayload.body } : {}),
+      },
+    };
+  });
+  return NextResponse.json({ ok: true, logs: logsForResponse }, { headers: PRIVATE_NO_STORE_HEADERS });
 }
 
 export async function handleAdminImpactReviewApprovePost(request: Request, context: ImpactReviewRouteContext) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
   const { actor, error } = ensureImpactReviewAccess(request);
   if (error) return error;
 
-  const payload = await request.json().catch(() => ({}));
+  const body = await readJsonRequest(request, MAX_IMPACT_REVIEW_BODY_BYTES, { allowEmptyBody: true });
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
   if (!isValidApprovePayload(payload)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
@@ -172,14 +231,21 @@ export async function handleAdminImpactReviewApprovePost(request: Request, conte
     reason: result.review.decisionReason,
   });
 
-  return NextResponse.json({ ok: true, review: result.review });
+  return NextResponse.json({ ok: true, review: result.review }, { headers: PRIVATE_NO_STORE_HEADERS });
 }
 
 export async function handleAdminImpactReviewRejectPost(request: Request, context: ImpactReviewRouteContext) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
   const { actor, error } = ensureImpactReviewAccess(request);
   if (error) return error;
 
-  const payload = await request.json().catch(() => null);
+  const body = await readJsonRequest(request, MAX_IMPACT_REVIEW_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
   if (!isValidRejectPayload(payload)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
@@ -270,5 +336,5 @@ export async function handleAdminImpactReviewRejectPost(request: Request, contex
     reason: result.review.decisionReason,
   });
 
-  return NextResponse.json({ ok: true, review: result.review });
+  return NextResponse.json({ ok: true, review: result.review }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

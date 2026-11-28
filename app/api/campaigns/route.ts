@@ -1,13 +1,20 @@
 import { NextResponse } from 'next/server';
 import { appendAuditLog } from '@/lib/audit-log-store';
-import { getActorFromRequest, isRbacActive } from '@/lib/access-control';
-import { canCreateCampaign, canReadCampaign, canReadCampaignWorkspace } from '@/lib/campaign-access';
+import { getActorFromRequest } from '@/lib/access-control';
+import { canCreateCampaign, canReadCampaign, canReadCampaignWorkspace, projectCampaignForActor } from '@/lib/campaign-access';
 import { countCampaignProducts } from '@/lib/campaign-product-store';
 import { createCampaign, listCampaigns, type CampaignStatus } from '@/lib/campaign-store';
 import { createImpactReview } from '@/lib/impact-review-store';
 import { notifyImpactReviewEvent } from '@/lib/impact-notification-service';
 import type { ImpactReviewRecord } from '@/lib/impact-review-store';
 import { listImpactReviewsByEntities } from '@/lib/impact-review-store';
+import { registrationActionErrorResponse } from '@/lib/registration-action-requirements';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+import { isCampaignDateOnly } from '@/lib/campaign-availability';
+
+const MAX_CAMPAIGN_BODY_BYTES = 32 * 1024;
 
 interface CreateCampaignPayload {
   organizationId: string;
@@ -28,31 +35,40 @@ function parseStatus(input: string | null): CampaignStatus | undefined {
 function isValidPayload(payload: unknown): payload is CreateCampaignPayload {
   if (!payload || typeof payload !== 'object') return false;
   const row = payload as Record<string, unknown>;
+  const startsAtValid = row.startsAt === undefined || isCampaignDateOnly(row.startsAt);
+  const endsAtValid = row.endsAt === undefined || isCampaignDateOnly(row.endsAt);
   return (
     typeof row.organizationId === 'string' &&
+    row.organizationId.trim().length > 0 &&
     typeof row.name === 'string' &&
+    row.name.trim().length > 0 &&
     typeof row.description === 'string' &&
+    row.description.trim().length > 0 &&
     typeof row.budget === 'number' &&
+    Number.isFinite(row.budget) &&
     row.budget >= 0 &&
     typeof row.progressivePriceRule === 'string' &&
-    (row.startsAt === undefined || typeof row.startsAt === 'string') &&
-    (row.endsAt === undefined || typeof row.endsAt === 'string')
+    row.progressivePriceRule.trim().length > 0 &&
+    startsAtValid &&
+    endsAtValid &&
+    (row.startsAt === undefined || row.endsAt === undefined ||
+      (typeof row.startsAt === 'string' && typeof row.endsAt === 'string' && row.endsAt >= row.startsAt))
   );
 }
 
 export async function GET(request: Request) {
   const actor = getActorFromRequest(request);
-  if (isRbacActive() && !actor) {
+  if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  if (isRbacActive() && !canReadCampaignWorkspace(actor)) {
+  if (!canReadCampaignWorkspace(actor)) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
   const { searchParams } = new URL(request.url);
   const status = parseStatus(searchParams.get('status'));
   const organizationId = searchParams.get('organizationId') ?? undefined;
-  const createdBy = isRbacActive() && actor?.actorRole === 'community_manager' ? actor.actorId : undefined;
+  const createdBy = actor.actorRole === 'community_manager' ? actor.actorId : undefined;
   const campaigns = (await listCampaigns({ status, organizationId, createdBy })).filter((campaign) => canReadCampaign(campaign, actor));
   const governanceByCampaignId = new Map<string, ImpactReviewRecord>();
 
@@ -68,7 +84,7 @@ export async function GET(request: Request) {
 
   const campaignRows = await Promise.all(
     campaigns.map(async (campaign) => ({
-      ...campaign,
+      ...projectCampaignForActor(campaign, actor),
       productCount: await countCampaignProducts(campaign.campaignId),
       governance: (() => {
         const review = governanceByCampaignId.get(campaign.campaignId);
@@ -87,19 +103,30 @@ export async function GET(request: Request) {
   return NextResponse.json({
     ok: true,
     campaigns: campaignRows,
-  });
+  }, { headers: PRIVATE_NO_STORE_HEADERS });
 }
 
 export async function POST(request: Request) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
   const actor = getActorFromRequest(request);
-  if (isRbacActive() && !actor) {
+  if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
-  if (isRbacActive() && !canCreateCampaign(actor)) {
+  if (!canCreateCampaign(actor)) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
+  if (actor.actorRole === 'community_manager') {
+    const eligibilityError = await registrationActionErrorResponse(actor.actorId, actor.actorRole, 'create_campaign');
+    if (eligibilityError) return eligibilityError;
+  }
 
-  const payload = await request.json().catch(() => null);
+  const body = await readJsonRequest(request, MAX_CAMPAIGN_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
   if (!isValidPayload(payload)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
@@ -112,7 +139,7 @@ export async function POST(request: Request) {
     progressivePriceRule: payload.progressivePriceRule.trim(),
     startsAt: payload.startsAt,
     endsAt: payload.endsAt,
-    createdBy: actor?.actorId ?? 'unknown',
+    createdBy: actor.actorId,
   });
 
   const impactReview = await createImpactReview({
@@ -154,6 +181,6 @@ export async function POST(request: Request) {
       },
       governance: { reviewId: impactReview.review.reviewId, reviewDueAt: impactReview.review.dueAt },
     },
-    { status: 201 }
+    { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
   );
 }

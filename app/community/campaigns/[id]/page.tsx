@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/navigation/Header';
 import { getJson, HttpRequestError, postJson } from '@/lib/http-client';
+import { getCampaignEligibilityErrorMessage } from '@/lib/campaign-api-errors';
+import { getCampaignDateWindowState, isCampaignPubliclyAvailable } from '@/lib/campaign-availability';
 import { useUser } from '@/context/UserContext';
 
 type CampaignStatus = 'draft' | 'pending_review' | 'active' | 'paused' | 'closed' | 'rejected' | 'cancelled';
@@ -26,7 +28,7 @@ interface CampaignDetailResponse {
     organizationId: string;
     name: string;
     description: string;
-    budget: number;
+    budget?: number;
     progressivePriceRule: string;
     startsAt?: string;
     endsAt?: string;
@@ -81,6 +83,7 @@ interface CampaignDetailResponse {
       catalogItemId: string;
       name: string;
       price: number;
+      displayPrice: number;
       image: string;
       category?: string;
       segment?: string;
@@ -89,6 +92,8 @@ interface CampaignDetailResponse {
   }>;
   readiness: {
     hasLinkedProducts: boolean;
+    hasPublishedLinkedProducts: boolean;
+    publishedProductCount: number;
     hasPendingImpactReview: boolean;
     latestImpactRejected: boolean;
     isPublicStorefrontLive: boolean;
@@ -101,7 +106,7 @@ interface CampaignDetailResponse {
       message: string;
     }>;
   };
-  attributionSummary: {
+  attributionSummary?: {
     campaignId: string;
     campaignName: string;
     campaignStatus: CampaignStatus | 'unknown';
@@ -185,7 +190,7 @@ function nextStepMessage(detail: CampaignDetailResponse, capabilities: {
   canCloseCampaign: boolean;
 }) {
   if (detail.campaign.status === 'draft') {
-    if (!detail.readiness.hasLinkedProducts) {
+    if (!detail.readiness.hasPublishedLinkedProducts) {
       return 'Vincule ao menos um CatalogItem publicado antes de submeter a campanha para revisao.';
     }
     if (capabilities.canSubmitCampaign) {
@@ -195,7 +200,7 @@ function nextStepMessage(detail: CampaignDetailResponse, capabilities: {
   }
 
   if (detail.campaign.status === 'rejected') {
-    if (!detail.readiness.hasLinkedProducts) {
+    if (!detail.readiness.hasPublishedLinkedProducts) {
       return 'A ultima governanca rejeitou a campanha e a vitrine ainda esta incompleta. Corrija a base e reenvie.';
     }
     if (capabilities.canSubmitCampaign) {
@@ -205,8 +210,17 @@ function nextStepMessage(detail: CampaignDetailResponse, capabilities: {
   }
 
   if (detail.campaign.status === 'pending_review') {
+    if (!detail.readiness.hasPublishedLinkedProducts) {
+      return 'Esta campanha nao tem CatalogItem publicado vinculado; a curadoria precisa resolver a revisao antes da ativacao.';
+    }
     if (detail.readiness.hasPendingImpactReview) {
       return 'A campanha esta na fila de impact review. Agora o owner deve acompanhar a governanca, nao tentar contornar o bloqueio.';
+    }
+    if (detail.governance?.status === 'pending_review') {
+      return 'A campanha esta na fila de impact review. Aguarde a decisao antes de pedir ativacao.';
+    }
+    if (!detail.governance || detail.governance.status !== 'approved') {
+      return 'A ativacao depende de uma revisao de impacto aprovada. Solicite a regularizacao da revisao antes de prosseguir.';
     }
     if (capabilities.canActivateCampaign) {
       return 'A impact review ja passou. O proximo passo coerente e ativar a campanha na governanca final.';
@@ -215,6 +229,16 @@ function nextStepMessage(detail: CampaignDetailResponse, capabilities: {
   }
 
   if (detail.campaign.status === 'active') {
+    const windowState = getCampaignDateWindowState(detail.campaign);
+    if (windowState === 'before_start') {
+      return 'A campanha foi ativada, mas a rota publica abre na data inicial configurada.';
+    }
+    if (windowState === 'after_end') {
+      return 'A janela publica da campanha terminou. Revise as datas antes de continuar divulgando o link.';
+    }
+    if (windowState === 'invalid') {
+      return 'As datas configuradas nao permitem confirmar a janela publica da campanha.';
+    }
     if (capabilities.canPauseCampaign) {
       return 'A campanha esta ativa e a vitrine publica ja vale no runtime. Pause antes de qualquer mudanca estrutural.';
     }
@@ -225,6 +249,15 @@ function nextStepMessage(detail: CampaignDetailResponse, capabilities: {
   }
 
   if (detail.campaign.status === 'paused') {
+    if (!detail.readiness.hasPublishedLinkedProducts) {
+      return 'Vincule ao menos um CatalogItem publicado antes de pedir a reativacao.';
+    }
+    if (detail.governance?.status === 'pending_review') {
+      return 'A campanha aguarda decisao da revisao de impacto antes de poder ser reativada.';
+    }
+    if (!detail.governance || detail.governance.status !== 'approved') {
+      return 'A reativacao depende de uma revisao de impacto aprovada. Solicite a regularizacao da revisao antes de prosseguir.';
+    }
     if (capabilities.canActivateCampaign) {
       return 'A campanha esta pausada. A governanca pode reativar quando o recorte estiver pronto para voltar ao ar.';
     }
@@ -252,10 +285,20 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [actionMessage, setActionMessage] = React.useState<string | null>(null);
-  const [runningAction, setRunningAction] = React.useState<'submit' | 'activate' | 'pause' | 'close' | null>(null);
+  const [runningAction, setRunningAction] = React.useState<'submit' | 'activate' | 'pause' | 'close' | 'cancel' | null>(null);
+  const [actionNeedsReconciliation, setActionNeedsReconciliation] = React.useState(false);
+  const runningActionRef = React.useRef(false);
+  const [detailRefreshing, setDetailRefreshing] = React.useState(false);
+  const detailRefreshGeneration = React.useRef(0);
+  const detailRefreshPromise = React.useRef<{ campaignId: string; promise: Promise<CampaignDetailResponse> } | null>(null);
+  const currentCampaignId = React.useRef(resolved.id);
 
   const loadDetail = React.useCallback(async () => {
     return getJson<CampaignDetailResponse>(`/api/campaigns/${encodeURIComponent(resolved.id)}`);
+  }, [resolved.id]);
+
+  React.useEffect(() => {
+    currentCampaignId.current = resolved.id;
   }, [resolved.id]);
 
   React.useEffect(() => {
@@ -296,20 +339,43 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
   }, [loadDetail]);
 
   const refreshDetail = React.useCallback(async () => {
-    const payload = await loadDetail();
-    setDetail(payload);
-    return payload;
-  }, [loadDetail]);
+    const requestedCampaignId = resolved.id;
+    if (detailRefreshPromise.current?.campaignId === requestedCampaignId) return detailRefreshPromise.current.promise;
+    const generation = ++detailRefreshGeneration.current;
+    setDetailRefreshing(true);
+    const promise = (async () => {
+      const payload = await loadDetail();
+      if (generation !== detailRefreshGeneration.current || currentCampaignId.current !== requestedCampaignId) {
+        throw new Error('stale_campaign_detail_refresh');
+      }
+      setDetail(payload);
+      return payload;
+    })().finally(() => {
+      if (generation === detailRefreshGeneration.current) {
+        detailRefreshPromise.current = null;
+        setDetailRefreshing(false);
+      }
+    });
+    detailRefreshPromise.current = { campaignId: requestedCampaignId, promise };
+    return promise;
+  }, [loadDetail, resolved.id]);
 
   const isPlatformAdmin = userRole === 'platform_admin';
   const isCommunityOwner = detail ? userRole === 'community_manager' && detail.campaign.createdBy === userId : false;
   const canSubmitCampaign = Boolean(detail && detail.readiness.canSubmit && (isCommunityOwner || isPlatformAdmin));
-  const canActivateCampaign = Boolean(detail && detail.readiness.canActivate && isPlatformAdmin);
+  const canActivateCampaign = Boolean(detail && detail.readiness.canActivate && detail.governance?.status === 'approved' && isPlatformAdmin);
   const canPauseCampaign = Boolean(detail && detail.readiness.canPause && isPlatformAdmin);
   const canCloseCampaign = Boolean(detail && detail.readiness.canClose && (isCommunityOwner || isPlatformAdmin));
+  const canCancelCampaign = Boolean(detail && isPlatformAdmin && ['active', 'paused'].includes(detail.campaign.status));
 
   const handleCampaignAction = React.useCallback(
-    async (action: 'submit' | 'activate' | 'pause' | 'close') => {
+    async (action: 'submit' | 'activate' | 'pause' | 'close' | 'cancel') => {
+      if (runningActionRef.current || actionNeedsReconciliation) return;
+      const cancelReason = action === 'cancel'
+        ? window.prompt('Informe o motivo real do cancelamento administrativo da campanha:')?.trim()
+        : undefined;
+      if (action === 'cancel' && !cancelReason) return;
+      runningActionRef.current = true;
       const endpoint =
         action === 'submit'
           ? 'submit'
@@ -317,7 +383,9 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
             ? 'approve'
             : action === 'pause'
               ? 'pause'
-              : 'close';
+              : action === 'cancel'
+                ? 'cancel'
+                : 'close';
 
       const successMessage =
         action === 'submit'
@@ -326,35 +394,67 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
             ? 'Campanha ativada no runtime.'
             : action === 'pause'
               ? 'Campanha pausada na governanca.'
-              : 'Campanha encerrada pelo owner.';
+              : action === 'cancel'
+                ? 'Campanha cancelada administrativamente.'
+                : 'Campanha encerrada pelo owner.';
 
       setRunningAction(action);
       setError(null);
       setActionMessage(null);
       try {
-        await postJson(`/api/campaigns/${encodeURIComponent(resolved.id)}/${endpoint}`, {});
-        await refreshDetail();
+        try {
+          await postJson(`/api/campaigns/${encodeURIComponent(resolved.id)}/${endpoint}`, action === 'cancel' ? { reason: cancelReason } : {});
+        } catch (err) {
+          const eligibilityMessage = getCampaignEligibilityErrorMessage(err);
+          const stateMayBeStale = !(err instanceof HttpRequestError) || err.status === 408 || err.status === 409 || err.status === 429 || err.status >= 500;
+          let reconciled = false;
+          if (stateMayBeStale) {
+            setActionNeedsReconciliation(true);
+            try {
+              await refreshDetail();
+              reconciled = true;
+              setActionNeedsReconciliation(false);
+            } catch {
+              // Keep actions locked until a manual refresh succeeds.
+            }
+          }
+          if (eligibilityMessage) {
+            setError(eligibilityMessage);
+          } else if (err instanceof HttpRequestError && err.status === 403) {
+            setError('Seu papel atual nao pode executar esta acao nesta campanha.');
+          } else if (err instanceof HttpRequestError && err.status === 409) {
+            setError(reconciled
+              ? 'O estado da campanha mudou. Confira os dados atualizados antes de tentar outra acao.'
+              : 'O estado pode ter mudado; atualize a campanha antes de tentar novamente.');
+          } else if (err instanceof HttpRequestError && err.status === 401) {
+            setError('Sua sessao expirou antes de concluir a acao.');
+          } else {
+            setError(reconciled
+              ? 'Resultado incerto; os dados foram atualizados. Confira o status antes de tentar novamente.'
+              : 'Nao foi possivel confirmar o resultado. Atualize a campanha antes de tentar novamente.');
+          }
+          return;
+        }
+
         setActionMessage(successMessage);
-      } catch (err) {
-        if (err instanceof HttpRequestError && err.status === 403) {
-          setError('Seu papel atual nao pode executar esta acao nesta campanha.');
-        } else if (err instanceof HttpRequestError && err.status === 409) {
-          setError('A campanha nao aceita esta transicao no estado atual.');
-        } else if (err instanceof HttpRequestError && err.status === 401) {
-          setError('Sua sessao expirou antes de concluir a acao.');
-        } else {
-          setError('Nao foi possivel executar a acao na campanha agora.');
+        try {
+          await refreshDetail();
+        } catch {
+          setActionNeedsReconciliation(true);
+          setError('A acao foi concluida, mas os detalhes nao podem ser atualizados agora. Recarregue para conferir o estado atual.');
         }
       } finally {
+        runningActionRef.current = false;
         setRunningAction(null);
       }
     },
-    [refreshDetail, resolved.id]
+    [actionNeedsReconciliation, refreshDetail, resolved.id]
   );
 
   return (
-    <main className="min-h-screen bg-ruah-50 page-header-offset">
+    <>
       <Header />
+      <main className="min-h-screen bg-ruah-50 page-header-offset">
 
       <section className="section-space bg-white border-b border-ruah-100">
         <div className="section-container flex flex-col gap-4">
@@ -364,8 +464,26 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
           </Link>
 
           {loading ? <p className="text-sm text-ruah-500">Carregando memoria operacional...</p> : null}
-          {error ? <p className="text-sm text-red-700">{error}</p> : null}
-          {actionMessage ? <p className="text-sm text-emerald-700">{actionMessage}</p> : null}
+          {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+          {actionNeedsReconciliation ? (
+            <button
+              type="button"
+              disabled={detailRefreshing}
+              onClick={async () => {
+                try {
+                  await refreshDetail();
+                  setActionNeedsReconciliation(false);
+                  setError('Campanha atualizada. Confira o status antes de tentar novamente.');
+                } catch {
+                  setError('Ainda nao foi possivel atualizar a campanha. As acoes continuam bloqueadas.');
+                }
+              }}
+              className="self-start rounded-xl border border-amber-300 px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-amber-900 disabled:opacity-50"
+            >
+              {detailRefreshing ? 'Atualizando campanha...' : 'Atualizar campanha para reconciliar'}
+            </button>
+          ) : null}
+          {actionMessage ? <p role="status" aria-live="polite" className="text-sm text-emerald-700">{actionMessage}</p> : null}
 
           {detail ? (
             <>
@@ -389,22 +507,24 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
       {detail ? (
         <section className="section-space">
           <div className="section-container flex flex-col gap-6">
-            <section className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+            <section className={`grid grid-cols-1 gap-4 ${typeof detail.campaign.budget === 'number' && Number.isFinite(detail.campaign.budget) ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
               <article className="rounded-3xl border border-ruah-100 bg-white p-6">
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Organizacao</p>
                 <p className="mt-3 text-sm font-semibold text-ruah-950">{detail.campaign.organizationId}</p>
               </article>
-              <article className="rounded-3xl border border-ruah-100 bg-white p-6">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Budget</p>
-                <p className="mt-3 text-sm font-semibold text-ruah-950">{formatCurrency(detail.campaign.budget)}</p>
-              </article>
+              {typeof detail.campaign.budget === 'number' && Number.isFinite(detail.campaign.budget) ? (
+                <article className="rounded-3xl border border-ruah-100 bg-white p-6">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Budget</p>
+                  <p className="mt-3 text-sm font-semibold text-ruah-950">{formatCurrency(detail.campaign.budget)}</p>
+                </article>
+              ) : null}
               <article className="rounded-3xl border border-ruah-100 bg-white p-6">
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Regra progressiva</p>
                 <p className="mt-3 text-sm font-semibold text-ruah-950">{detail.campaign.progressivePriceRule}</p>
               </article>
               <article className="rounded-3xl border border-ruah-100 bg-white p-6">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Vitrine vinculada</p>
-                <p className="mt-3 text-sm font-semibold text-ruah-950">{detail.campaign.productCount} item(ns)</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Itens publicados</p>
+                <p className="mt-3 text-sm font-semibold text-ruah-950">{detail.readiness.publishedProductCount} item(ns)</p>
               </article>
             </section>
 
@@ -424,18 +544,18 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   {readinessActionLabel('Pode submeter', detail.readiness.canSubmit)}
-                  {readinessActionLabel('Pode ativar', detail.readiness.canActivate)}
+                  {readinessActionLabel('Pode ativar', detail.readiness.canActivate && detail.governance?.status === 'approved')}
                   {readinessActionLabel('Pode pausar', detail.readiness.canPause)}
                   {readinessActionLabel('Pode encerrar', detail.readiness.canClose)}
                 </div>
 
-                {(canSubmitCampaign || canActivateCampaign || canPauseCampaign || canCloseCampaign || detail.readiness.isPublicStorefrontLive) ? (
+                {(canSubmitCampaign || canActivateCampaign || canPauseCampaign || canCloseCampaign || canCancelCampaign || isCampaignPubliclyAvailable(detail.campaign)) ? (
                   <div className="mt-5 flex flex-wrap gap-3">
                     {canSubmitCampaign ? (
                       <button
                         type="button"
                         onClick={() => void handleCampaignAction('submit')}
-                        disabled={runningAction !== null}
+                        disabled={runningAction !== null || actionNeedsReconciliation}
                         className="rounded-2xl bg-ruah-950 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white disabled:opacity-50"
                       >
                         {runningAction === 'submit' ? 'Enviando...' : 'Submeter para revisao'}
@@ -446,7 +566,7 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
                       <button
                         type="button"
                         onClick={() => void handleCampaignAction('activate')}
-                        disabled={runningAction !== null}
+                        disabled={runningAction !== null || actionNeedsReconciliation}
                         className="rounded-2xl bg-ruah-950 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white disabled:opacity-50"
                       >
                         {runningAction === 'activate' ? 'Ativando...' : detail.campaign.status === 'paused' ? 'Reativar campanha' : 'Ativar campanha'}
@@ -457,7 +577,7 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
                       <button
                         type="button"
                         onClick={() => void handleCampaignAction('pause')}
-                        disabled={runningAction !== null}
+                        disabled={runningAction !== null || actionNeedsReconciliation}
                         className="rounded-2xl border border-ruah-200 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-950 disabled:opacity-50"
                       >
                         {runningAction === 'pause' ? 'Pausando...' : 'Pausar campanha'}
@@ -468,14 +588,25 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
                       <button
                         type="button"
                         onClick={() => void handleCampaignAction('close')}
-                        disabled={runningAction !== null}
+                        disabled={runningAction !== null || actionNeedsReconciliation}
                         className="rounded-2xl border border-ruah-200 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-950 disabled:opacity-50"
                       >
                         {runningAction === 'close' ? 'Encerrando...' : 'Encerrar campanha'}
                       </button>
                     ) : null}
 
-                    {detail.readiness.isPublicStorefrontLive ? (
+                    {canCancelCampaign ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleCampaignAction('cancel')}
+                        disabled={runningAction !== null || actionNeedsReconciliation}
+                        className="rounded-2xl border border-red-200 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-red-700 disabled:opacity-50"
+                      >
+                        {runningAction === 'cancel' ? 'Cancelando...' : 'Cancelar campanha'}
+                      </button>
+                    ) : null}
+
+                    {isCampaignPubliclyAvailable(detail.campaign) ? (
                       <Link
                         href={`/c/${detail.campaign.campaignId}`}
                         className="rounded-2xl border border-ruah-200 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-950"
@@ -500,7 +631,7 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
                   <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
                     <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Vitrine publica</p>
                     <p className="mt-2 text-sm text-ruah-950">
-                      {detail.readiness.isPublicStorefrontLive ? 'Ativa em /c/' : 'Ainda offline'}
+                      {isCampaignPubliclyAvailable(detail.campaign) ? 'Ativa em /c/' : 'Indisponivel fora do periodo ou enquanto inativa'}
                     </p>
                   </div>
                 </div>
@@ -575,7 +706,7 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
                         <p className="mt-2 text-sm font-semibold text-ruah-950">{link.item?.name ?? 'Item indisponivel'}</p>
                         <p className="mt-2 text-xs text-ruah-500">
                           {link.item
-                            ? `${formatCurrency(link.item.price)} | ${link.item.publicationStatus}`
+                            ? `${formatCurrency(link.item.displayPrice)} | ${link.item.publicationStatus}`
                             : 'O item saiu do catalogo publicado.'}
                         </p>
                         <p className="mt-2 text-xs text-ruah-500">
@@ -587,7 +718,8 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
                 </div>
               </article>
 
-              <article className="rounded-3xl border border-ruah-100 bg-white p-6">
+              {detail.attributionSummary ? (
+                <article className="rounded-3xl border border-ruah-100 bg-white p-6">
                 <div className="flex items-center gap-2">
                   <Wallet size={18} className="text-accent-gold" />
                   <h2 className="text-lg font-semibold text-ruah-950">Atribuicao de receita</h2>
@@ -634,7 +766,8 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
                     ))
                   )}
                 </div>
-              </article>
+                </article>
+              ) : null}
             </section>
 
             <section className="grid grid-cols-1 gap-6 xl:grid-cols-[1.05fr_0.95fr]">
@@ -698,6 +831,7 @@ export default function CommunityCampaignDetailPage({ params }: { params: Promis
           </div>
         </section>
       ) : null}
-    </main>
+      </main>
+    </>
   );
 }

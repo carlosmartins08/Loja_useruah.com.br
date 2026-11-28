@@ -4,9 +4,15 @@ import { getActorFromRequest, isRbacActive } from '@/lib/access-control';
 import { getRegistrationByUserId, patchRegistrationMetadata, setRegistrationStatus } from '@/lib/registration-store';
 import { evaluateRequiredFieldsCompletion, type RegistrationStatus } from '@/lib/role-matrix/registration-matrix';
 import { canManageRegistrationStatus, canSendRegistrationReminder } from '@/lib/role-matrix/permission-matrix';
+import { validateTermsAcceptance } from '@/lib/terms-enforcement';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import { createAdminRegistrationActionSuccessResponse } from '@/lib/admin-api/registration-action-response';
+
+const MAX_REGISTRATION_ACTION_BODY_BYTES = 16 * 1024;
+const MAX_REGISTRATION_ACTION_REASON_LENGTH = 4000;
 
 interface ActionPayload {
-  action: 'send_reminder' | 'set_status';
+  action: 'record_reminder' | 'set_status';
   reason: string;
   status?: RegistrationStatus;
 }
@@ -27,8 +33,12 @@ function isAllowedStatus(value: unknown): value is RegistrationStatus {
 function isValidPayload(payload: unknown): payload is ActionPayload {
   if (!payload || typeof payload !== 'object') return false;
   const body = payload as Record<string, unknown>;
-  if (body.action !== 'send_reminder' && body.action !== 'set_status') return false;
-  if (typeof body.reason !== 'string' || body.reason.trim().length < 5) return false;
+  if (body.action !== 'record_reminder' && body.action !== 'set_status') return false;
+  if (
+    typeof body.reason !== 'string' ||
+    body.reason.trim().length < 5 ||
+    body.reason.length > MAX_REGISTRATION_ACTION_REASON_LENGTH
+  ) return false;
   if (body.action === 'set_status' && !isAllowedStatus(body.status)) return false;
   return true;
 }
@@ -40,7 +50,12 @@ export async function handleAdminRegistrationActionsPatch(
   const actor = getActorFromRequest(request);
   if (!actor) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
-  const payload = await request.json().catch(() => null);
+  const body = await readJsonRequest(request, MAX_REGISTRATION_ACTION_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
   if (!isValidPayload(payload)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
@@ -50,9 +65,14 @@ export async function handleAdminRegistrationActionsPatch(
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
 
-  if (payload.action === 'send_reminder') {
+  if (payload.action === 'record_reminder') {
     if (isRbacActive() && !canSendRegistrationReminder(actor.actorRole)) {
       return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+    }
+    if (actor.actorRole === 'support_agent') {
+      const registration = await getRegistrationByUserId(userId);
+      if (!registration) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+      if (registration.role !== 'customer') return NextResponse.json({ error: 'forbidden' }, { status: 403 });
     }
     const result = await patchRegistrationMetadata({
       userId,
@@ -62,7 +82,7 @@ export async function handleAdminRegistrationActionsPatch(
         lastReminderBy: actor.actorId,
         lastActionAt: new Date().toISOString(),
         lastActionBy: actor.actorId,
-        lastActionType: 'send_reminder',
+        lastActionType: 'record_reminder',
         lastActionReason: payload.reason.trim(),
       },
     });
@@ -70,14 +90,14 @@ export async function handleAdminRegistrationActionsPatch(
     appendAuditLog({
       actor_id: actor.actorId,
       actor_role: actor.actorRole,
-      action: 'auth.registration.reminder_sent',
+      action: 'auth.registration.reminder_recorded',
       entity_type: 'registration',
       entity_id: userId,
       previous_status: result.previous.status,
       new_status: result.registration.status,
       reason: payload.reason.trim(),
     });
-    return NextResponse.json({ ok: true, registration: result.registration });
+    return createAdminRegistrationActionSuccessResponse();
   }
 
   if (isRbacActive() && !canManageRegistrationStatus(actor.actorRole)) {
@@ -86,11 +106,32 @@ export async function handleAdminRegistrationActionsPatch(
   if (payload.action === 'set_status' && (payload.status === 'approved' || payload.status === 'active')) {
     const registration = await getRegistrationByUserId(userId);
     if (!registration) return NextResponse.json({ error: 'not_found' }, { status: 404 });
+    const termType = registration.role === 'artist'
+      ? 'artist_base'
+      : registration.role === 'community_manager'
+        ? 'industry_base'
+        : registration.role === 'customer'
+          ? 'consumer_base'
+          : null;
+    let currentTermsAccepted = false;
+    if (termType) {
+      try {
+        currentTermsAccepted = await validateTermsAcceptance({ userId, termType });
+      } catch {
+        return NextResponse.json({ error: 'registration_validation_unavailable' }, { status: 503 });
+      }
+      if (!currentTermsAccepted) {
+        return NextResponse.json(
+          { error: 'validation_error', detail: 'terms_not_accepted', missingFields: ['termsAccepted'] },
+          { status: 422 }
+        );
+      }
+    }
     const source = {
       ...registration.metadata,
       name: registration.fullName,
       email: registration.email,
-      termsAccepted: registration.metadata.termsAccepted ?? true,
+      termsAccepted: termType ? currentTermsAccepted : registration.metadata.termsAccepted,
     };
     const completion = evaluateRequiredFieldsCompletion(registration.role, source);
     if (!completion.complete) {
@@ -122,5 +163,5 @@ export async function handleAdminRegistrationActionsPatch(
     new_status: result.registration.status,
     reason: payload.reason.trim(),
   });
-  return NextResponse.json({ ok: true, registration: patched.registration });
+  return createAdminRegistrationActionSuccessResponse();
 }

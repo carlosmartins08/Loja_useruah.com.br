@@ -59,6 +59,7 @@ Leitura correta:
 ### Referenciais ativos
 - `CONTRIBUTING.md` como entrada de trabalho humano; nao autoriza mudanca sozinho e deve redirecionar para documentos normativos.
 - `docs/EXECUTION_TRACKING.md`
+- `docs/SYSTEM_AUDIT_REGISTER.md` como registro referencial de evidencias e adiamentos da auditoria; nao autoriza mudancas nem substitui documentos normativos.
 - `docs/AI_AGENTS_ROUTING_MATRIX.md`
 - `docs/README_DOCS_HIERARCHY.md`
 - `docs/EXECUTION_CONSOLIDATED_MASTER.md` como crosswalk consolidado e ponte de leitura; nao usar para definir precedencia nem para resolver conflito

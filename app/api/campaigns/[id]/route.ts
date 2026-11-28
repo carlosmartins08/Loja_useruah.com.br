@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
-import { getActorFromRequest, isRbacActive } from '@/lib/access-control';
-import { canReadCampaign } from '@/lib/campaign-access';
+import { getActorFromRequest } from '@/lib/access-control';
+import { canReadCampaign, canReadCampaignFinancialData } from '@/lib/campaign-access';
 import { getCampaign } from '@/lib/campaign-store';
 import { getCampaignOperationalDetail } from '@/lib/campaign-operational-detail';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = getActorFromRequest(request);
-  if (isRbacActive() && !actor) {
+  if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
@@ -16,14 +17,15 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
   }
 
-  if (isRbacActive() && !canReadCampaign(campaign, actor)) {
+  if (!canReadCampaign(campaign, actor)) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
-  const detail = await getCampaignOperationalDetail(id);
+  const canReadFinancialData = canReadCampaignFinancialData(campaign, actor);
+  const detail = await getCampaignOperationalDetail(id, { includeFinancialData: canReadFinancialData });
   if (!detail) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 });
   }
 
-  return NextResponse.json({ ok: true, ...detail });
+  return NextResponse.json({ ok: true, ...detail }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

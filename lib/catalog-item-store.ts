@@ -2,6 +2,7 @@
 import { readStoreFile, writeStoreFile } from '@/lib/dev-store';
 import { getMysqlPool, shouldUseMysql, type MysqlResult, type MysqlRow } from '@/lib/mysql-runtime';
 import { normalizeEditorialCatalogAssetPath } from '@/lib/product-artwork';
+import type { CatalogCategory, CatalogSegment } from '@/lib/catalog-taxonomy';
 
 export type CatalogItemStatus = 'draft' | 'pending_review' | 'ready' | 'published' | 'archived';
 
@@ -29,8 +30,8 @@ export interface CatalogItemRecord {
   detailImages: Array<{ label: string; src: string }>;
   modelMockups: Array<{ label: string; src: string }>;
   variants: CatalogItemVariant[];
-  category?: 'Autoral' | 'Campanhas' | 'Fardamento' | 'Acessórios';
-  segment?: 'Base' | 'Customizada';
+  category?: CatalogCategory;
+  segment?: CatalogSegment;
   tags?: string[];
   pricingPolicy?: {
     minPrice: number;

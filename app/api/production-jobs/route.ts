@@ -8,6 +8,11 @@ import {
 } from '@/lib/access-control';
 import { getOrder } from '@/lib/order-store';
 import { createQueuedProductionJob, listProductionJobs } from '@/lib/production-store';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+
+const MAX_PRODUCTION_JOB_BODY_BYTES = 16 * 1024;
 
 interface CreateProductionJobPayload {
   orderId: string;
@@ -39,10 +44,13 @@ export async function GET(request: Request) {
     )
   ).filter((job): job is Awaited<ReturnType<typeof listProductionJobs>>[number] => Boolean(job));
 
-  return NextResponse.json({ ok: true, jobs: scopedJobs });
+  return NextResponse.json({ ok: true, jobs: scopedJobs }, { headers: PRIVATE_NO_STORE_HEADERS });
 }
 
 export async function POST(request: Request) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
+
   const actor = getActorFromRequest(request);
   if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -51,7 +59,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
-  const payload = await request.json().catch(() => null);
+  const body = await readJsonRequest(request, MAX_PRODUCTION_JOB_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
   if (!isValidPayload(payload)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
@@ -81,25 +94,12 @@ export async function POST(request: Request) {
     });
   }
 
-  const operationalContext = {
-    supplierIds: Array.from(new Set(order.items.map((item) => item.supplierId))),
-    shippingAddress: order.items[0]?.shippingAddress ?? null,
-    items: order.items.map((item) => ({
-      orderItemId: item.orderItemId,
-      catalogItemId: item.catalogItemId,
-      variantId: item.variantId,
-      quantity: item.quantity,
-      supplierId: item.supplierId,
-    })),
-  };
-
   return NextResponse.json(
     {
       ok: true,
       job: result.job,
       created: result.created,
-      operationalContext,
     },
-    { status: result.created ? 201 : 200 }
+    { status: result.created ? 201 : 200, headers: PRIVATE_NO_STORE_HEADERS }
   );
 }

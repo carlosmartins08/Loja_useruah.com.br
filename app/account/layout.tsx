@@ -3,14 +3,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { User, Package, MapPin, MessageSquare, LogOut, ChevronRight } from 'lucide-react';
+import { User, Package, MapPin, MessageSquare, LogOut, ChevronRight, LayoutDashboard } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Header } from '@/components/navigation/Header';
 import { useUser } from '@/context/UserContext';
 import { isAdminRole, resolveHomeByRole } from '@/lib/role-routing/access-routing';
 
 const CUSTOMER_NAV_ITEMS = [
-  { href: '/account', label: 'Painel Geral', icon: User },
+  { href: '/account', label: 'Painel Geral', icon: LayoutDashboard },
+  { href: '/register', label: 'Meu perfil', icon: User },
   { href: '/account/orders', label: 'Meus Pedidos', icon: Package },
   { href: '/account/addresses', label: 'Endereços', icon: MapPin },
   { href: '/account/support', label: 'Suporte', icon: MessageSquare },
@@ -20,12 +21,14 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const pathname = usePathname();
   const router = useRouter();
   const { userName, userRole, logout, isAuthenticated, isSessionReady } = useUser();
+  const [logoutError, setLogoutError] = React.useState(false);
   const navItems = CUSTOMER_NAV_ITEMS;
 
   React.useEffect(() => {
     if (!isSessionReady) return;
     if (!isAuthenticated) {
-      router.replace('/login');
+      const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      router.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`);
       return;
     }
     if (userRole !== 'customer') {
@@ -57,11 +60,12 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
 
                 <nav className="flex flex-col gap-1">
                   {navItems.map((item) => {
-                    const isActive = pathname === item.href;
+                    const isActive = pathname === item.href || (item.href !== '/account' && pathname.startsWith(`${item.href}/`));
                     return (
                       <Link
                         key={item.href}
                         href={item.href}
+                        aria-current={isActive ? 'page' : undefined}
                         className={`flex items-center justify-between group p-4 rounded-xl transition-all ${
                           isActive ? 'bg-white text-accent-gold shadow-sm' : 'hover:bg-white/50 text-ruah-400 hover:text-ruah-950'
                         }`}
@@ -78,8 +82,14 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                     );
                   })}
                   <button
+                    type="button"
                     onClick={async () => {
-                      await logout();
+                      setLogoutError(false);
+                      const didLogout = await logout();
+                      if (!didLogout) {
+                        setLogoutError(true);
+                        return;
+                      }
                       window.location.href = '/login';
                     }}
                     className="flex items-center gap-4 p-4 rounded-xl text-red-500/60 hover:text-red-500 hover:bg-red-50 transition-all mt-8"
@@ -87,6 +97,11 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                     <LogOut size={18} />
                     <span className="text-xs font-semibold uppercase tracking-[0.08em]">Sair da Conta</span>
                   </button>
+                  {logoutError ? (
+                    <p role="alert" className="mt-2 px-4 text-xs font-semibold text-red-700">
+                      Nao foi possivel confirmar a saida. Sua sessao pode continuar ativa; tente novamente.
+                    </p>
+                  ) : null}
                 </nav>
               </div>
             </aside>

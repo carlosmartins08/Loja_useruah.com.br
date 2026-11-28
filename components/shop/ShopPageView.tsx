@@ -1,12 +1,14 @@
 ﻿'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Header } from '@/components/navigation/Header';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { ProductCard } from '@/components/commerce/ProductCard';
-import { ChevronDown, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
+import { LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { SHOP_CATEGORIES, SHOP_SEGMENTS, ShopCategory, ShopProduct, ShopSegment } from '@/components/shop/shop-data';
+import { SHOP_CATEGORIES, SHOP_SEGMENTS, ShopCategory, ShopSegment } from '@/components/shop/shop-data';
+import type { ShopProduct } from '@/lib/storefront-view-models';
 import type { ShopCampaignContext, ShopCampaignSummary, ShopStorefrontState } from '@/lib/shop-products';
 
 interface ShopPageViewProps {
@@ -26,24 +28,31 @@ export function ShopPageView({
   storefrontMessage,
   requestedCampaignId,
 }: ShopPageViewProps) {
-  const [activeCategory, setActiveCategory] = useState<ShopCategory>('All');
-  const [activeSegment, setActiveSegment] = useState<ShopSegment>('All');
+  const searchParams = useSearchParams();
+  const requestedCategory = searchParams.get('category');
+  const requestedSegment = searchParams.get('segment');
+  const activeCategory: ShopCategory = SHOP_CATEGORIES.includes(requestedCategory as ShopCategory)
+    ? (requestedCategory as ShopCategory)
+    : 'All';
+  const activeSegment: ShopSegment = SHOP_SEGMENTS.some((segment) => segment.id === requestedSegment)
+    ? (requestedSegment as ShopSegment)
+    : 'All';
   const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const availableCategoryCount = useMemo(() => new Set(products.map((product) => product.category)).size, [products]);
-  const availableSegmentCount = useMemo(() => new Set(products.map((product) => product.segment)).size, [products]);
   const campaignDisplay = campaignSummary ?? (campaignContext ? { ...campaignContext, isActive: true } : null);
   const hasExplicitCampaignIssue = storefrontState === 'inactive' || storefrontState === 'not_found';
   const hasCampaignEmptyState = storefrontState === 'empty';
   const showCatalogControls = storefrontState === 'default' || storefrontState === 'active' || storefrontState === 'empty';
   const heroEyebrow =
-    storefrontState === 'not_found'
+    storefrontState === 'inactive'
+      ? 'Vitrine indisponível'
+      : storefrontState === 'not_found'
       ? `Campanha não encontrada ${requestedCampaignId ?? ''}`.trim()
       : campaignDisplay
         ? `${campaignDisplay.isActive ? 'Campanha ativa' : 'Campanha indisponível'} ${campaignDisplay.campaignId}`
         : 'Coleção UseRuah 2026';
   const heroTitle =
-    storefrontState === 'not_found'
+    storefrontState === 'inactive' || storefrontState === 'not_found'
       ? 'CAMPANHA\nINDISPONÍVEL.'
       : campaignDisplay
         ? `${campaignDisplay.campaignName}\nEM CONTEXTO.`
@@ -52,26 +61,26 @@ export function ShopPageView({
     storefrontState === 'not_found'
       ? storefrontMessage ?? 'A campanha pedida não foi encontrada. Você pode seguir pelo catálogo geral.'
       : storefrontState === 'inactive'
-        ? storefrontMessage ?? 'Esta campanha existe, mas a vitrine pública não está ativa agora.'
+        ? storefrontMessage ?? 'Esta vitrine está indisponível no momento. O catálogo geral continua acessível.'
         : campaignDisplay
           ? storefrontMessage ??
             `Esta vitrine mostra apenas os itens realmente vinculados a ${campaignDisplay.campaignName}. A regra ativa da campanha no momento é ${campaignDisplay.progressivePriceRule}.`
           : 'Produtos publicados para compra imediata, organizados pelas linhas e categorias realmente ativas no catálogo.';
   const manifestoTitle =
-    storefrontState === 'not_found'
+    storefrontState === 'inactive'
+      ? 'Vitrine indisponível.'
+      : storefrontState === 'not_found'
       ? 'Contexto perdido.'
-      : storefrontState === 'inactive'
-        ? 'Campanha fora do ar.'
-        : campaignDisplay
-          ? storefrontState === 'empty'
-            ? 'Campanha sem vitrine publicada.'
-            : 'Campanha com vitrine vinculada.'
-          : 'Peças para vestir fé com forma.';
+      : campaignDisplay
+        ? storefrontState === 'empty'
+          ? 'Campanha sem vitrine publicada.'
+          : 'Campanha com vitrine vinculada.'
+        : 'Peças para vestir fé com forma.';
   const manifestoDescription =
     storefrontState === 'not_found'
       ? 'Quando a URL pública não encontra campanha real, a loja não deve fingir contexto. O caminho honesto é voltar ao catálogo.'
       : storefrontState === 'inactive'
-        ? 'A campanha existe, mas não está ativa. O runtime precisa dizer isso claramente em vez de cair silenciosamente no catálogo neutro.'
+        ? 'Esta vitrine está indisponível no momento. O catálogo geral continua acessível.'
         : campaignDisplay
           ? storefrontState === 'empty'
             ? 'A campanha está ativa, mas ainda não tem itens publicados vinculados. O visitante precisa ver estado vazio, não produto aleatório.'
@@ -84,16 +93,37 @@ export function ShopPageView({
     if (activeSegment !== 'All') list = list.filter((p) => p.segment === activeSegment);
     return list;
   }, [activeCategory, activeSegment, products]);
+  const availableCategoryCount = useMemo(
+    () => new Set(filteredProducts.map((product) => product.category)).size,
+    [filteredProducts]
+  );
+  const availableSegmentCount = useMemo(
+    () => new Set(filteredProducts.map((product) => product.segment)).size,
+    [filteredProducts]
+  );
   const hasActiveFilters = activeCategory !== 'All' || activeSegment !== 'All';
 
+  const updateFilters = (category: ShopCategory, segment: ShopSegment) => {
+    const url = new URL(window.location.href);
+    if (category === 'All') url.searchParams.delete('category');
+    else url.searchParams.set('category', category);
+    if (segment === 'All') url.searchParams.delete('segment');
+    else url.searchParams.set('segment', segment);
+
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  };
+
   const clearFilters = () => {
-    setActiveCategory('All');
-    setActiveSegment('All');
+    updateFilters('All', 'All');
   };
 
   return (
-    <main className="bg-white min-h-screen page-header-offset">
+    <>
       <Header />
+      <main className="bg-white min-h-screen page-header-offset">
 
       <section className="pt-12 pb-20 bg-white relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(197,160,89,0.12),transparent_32%),radial-gradient(circle_at_82%_12%,rgba(23,44,54,0.08),transparent_28%)]" />
@@ -123,9 +153,9 @@ export function ShopPageView({
                 <div className="mt-10 flex flex-wrap gap-4">
                   <span className="rounded-full border border-ruah-100 bg-white/80 px-5 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ruah-500 shadow-sm">Curadoria editorial</span>
                   <span className="rounded-full border border-ruah-100 bg-white/80 px-5 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ruah-500 shadow-sm">
-                    {campaignDisplay ? `Organização ${campaignDisplay.organizationId}` : 'Compra imediata'}
+                    {campaignDisplay ? 'Coleção de campanha' : 'Compra imediata'}
                   </span>
-                  <span className="rounded-full border border-ruah-100 bg-white/80 px-5 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ruah-500 shadow-sm">Produção sob demanda</span>
+                  <span className="rounded-full border border-ruah-100 bg-white/80 px-5 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ruah-500 shadow-sm">Informações por produto</span>
                 </div>
               </div>
 
@@ -140,7 +170,7 @@ export function ShopPageView({
                   </div>
                   <div className="mt-8 grid grid-cols-3 gap-4 border-t border-ruah-100 pt-6">
                     <div className="flex flex-col gap-2">
-                      <span className="text-2xl font-serif italic font-black text-ruah-950">{products.length}</span>
+                      <span className="text-2xl font-serif italic font-black text-ruah-950">{filteredProducts.length}</span>
                       <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Itens visíveis</span>
                     </div>
                     <div className="flex flex-col gap-2">
@@ -160,9 +190,10 @@ export function ShopPageView({
               {SHOP_SEGMENTS.map((seg) => (
                 <button
                   key={seg.id}
+                  type="button"
+                  aria-pressed={activeSegment === seg.id}
                   onClick={() => {
-                    setActiveSegment(seg.id);
-                    setActiveCategory('All');
+                    updateFilters(activeCategory, seg.id);
                   }}
                   className={`group p-8 rounded-[2.25rem] border-2 transition-all text-left flex flex-col gap-3 ${
                     activeSegment === seg.id ? 'border-ruah-950 bg-ruah-950 text-white shadow-fancy translate-y-[-4px]' : 'border-ruah-100 bg-white/85 shadow-sm hover:border-accent-gold hover:bg-ruah-50'
@@ -190,8 +221,10 @@ export function ShopPageView({
             <div className="flex flex-nowrap md:flex-wrap gap-4 overflow-x-auto pb-4 md:pb-0 scrollbar-hide snap-x">
               {SHOP_CATEGORIES.map((cat) => (
                 <button
+                  type="button"
+                  aria-pressed={activeCategory === cat}
                   key={cat}
-                  onClick={() => setActiveCategory(cat)}
+                  onClick={() => updateFilters(cat, activeSegment)}
                   className={`px-8 py-3 rounded-full text-xs font-semibold uppercase tracking-[0.1em] transition-all whitespace-nowrap snap-start ${
                     activeCategory === cat ? 'bg-accent-gold text-white shadow-lg' : 'bg-white text-ruah-400 border border-ruah-100 hover:border-accent-gold hover:text-accent-gold'
                   }`}
@@ -208,7 +241,7 @@ export function ShopPageView({
         <div className="sticky top-[64px] z-sticky bg-white/95 backdrop-blur-md border-b border-ruah-100 py-3 shadow-sm transition-all duration-300">
           <div className="section-container flex justify-between items-center">
             <div className="flex items-center gap-8">
-              <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] hover:text-accent-gold transition-colors text-ruah-950">
+              <button type="button" aria-expanded={showFilters} aria-controls="shop-filter-panel" onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] hover:text-accent-gold transition-colors text-ruah-950">
                 <SlidersHorizontal size={14} className="text-accent-gold" />
                 Filtros do catálogo
               </button>
@@ -218,21 +251,19 @@ export function ShopPageView({
 
             <div className="flex items-center gap-6">
               <div className="hidden md:flex items-center gap-2 border-r border-ruah-100 pr-6">
-                <button onClick={() => setViewMode('grid')} className={`p-2 transition-colors rounded-lg ${viewMode === 'grid' ? 'bg-ruah-50 text-accent-gold' : 'text-ruah-300 hover:text-ruah-950 hover:bg-ruah-50'}`}>
+                <button type="button" aria-label="Visualizar em grade" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')} className={`p-2 transition-colors rounded-lg ${viewMode === 'grid' ? 'bg-ruah-50 text-accent-gold' : 'text-ruah-300 hover:text-ruah-950 hover:bg-ruah-50'}`}>
                   <LayoutGrid size={16} />
                 </button>
-                <button onClick={() => setViewMode('list')} className={`p-2 transition-colors rounded-lg ${viewMode === 'list' ? 'bg-ruah-50 text-accent-gold' : 'text-ruah-300 hover:text-ruah-950 hover:bg-ruah-50'}`}>
+                <button type="button" aria-label="Visualizar em lista" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')} className={`p-2 transition-colors rounded-lg ${viewMode === 'list' ? 'bg-ruah-50 text-accent-gold' : 'text-ruah-300 hover:text-ruah-950 hover:bg-ruah-50'}`}>
                   <List size={16} />
                 </button>
               </div>
-              <button className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.1em] text-ruah-950 hover:text-accent-gold transition-colors">
-                Ordenar por <ChevronDown size={14} />
-              </button>
             </div>
           </div>
           <AnimatePresence>
             {showFilters && (
               <motion.div
+                id="shop-filter-panel"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
@@ -309,17 +340,10 @@ export function ShopPageView({
             </div>
           )}
 
-          {showCatalogControls ? (
-            <div className="mt-32 flex flex-col items-center gap-8">
-              <div className="w-1.5 h-1.5 bg-accent-gold rounded-full animate-bounce" />
-              <button className="text-[10px] font-bold uppercase tracking-[0.4em] text-ruah-950 border-b-2 border-ruah-950 pb-2 hover:text-accent-gold hover:border-accent-gold transition-all">
-                Ver mais produtos
-              </button>
-            </div>
-          ) : null}
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }
 

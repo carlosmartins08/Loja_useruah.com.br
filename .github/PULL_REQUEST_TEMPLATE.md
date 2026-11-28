@@ -2,7 +2,9 @@
 
 - Missao:
 - Resultado esperado:
-- Tipo: `feat | fix | docs | chore`
+- Tipo da mudanca: [selecione exatamente um e substitua este texto: feat | fix | docs | chore]
+- Nivel de risco: [selecione exatamente um e substitua este texto: low | medium | high | critical]
+- Documento fonte:
 
 ## Autoridade e escopo
 
@@ -31,3 +33,17 @@
 - [ ] Nao dupliquei rota, store, regra ou documento.
 - [ ] Atualizei documentos fonte quando regra, contrato ou localizacao mudaram.
 - [ ] Para RBAC, rota ou contrato de papel, consultei `docs/USER_360_ROLE_ALIGNMENT.md` e `docs/PR_TEMPLATE_EXECUTION_GOVERNANCE.md`.
+
+## 2.1) Validacao 360 de usuario/papel
+
+- Papel(is) afetado(s):
+- Documento de reconciliacao consultado:
+- Papel no dominio (`docs/ROLES_MATRIX.md`) confere com runtime/sessao?:
+  - [ ] Sim
+  - [ ] Nao
+- Papel no runtime/sessao confere com rota frontend (`docs/WORKFLOW_RBAC_ACCESS_MATRIX.md`)?:
+  - [ ] Sim
+  - [ ] Nao
+- Papel confere com contrato/API (`docs/API_CONTRACTS.md`)?:
+  - [ ] Sim
+  - [ ] Nao

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { AppImage } from '@/components/shared/AppImage';
 import { Footer } from '@/components/navigation/Footer';
@@ -15,9 +15,9 @@ const FAQ_ITEMS = [
       'Ruah e uma palavra hebraica ligada a sopro, vento e espirito. Na marca, ela funciona como eixo simbolico para uma moda crista com linguagem visual contemplativa e direcao propria.',
   },
   {
-    question: 'Como os produtos sao fabricados?',
+    question: 'Onde encontro as informações de cada produto?',
     answer:
-      'A operacao publica trabalha com producao sob demanda. A peca entra em producao depois da compra, o que reduz estoque parado e mantem a vitrine mais aderente ao catalogo real.',
+      'A página de cada produto reúne as informações disponíveis para aquele item. Quando não houver um prazo específico de produção informado, ele fica sob consulta.',
   },
   {
     question: 'Qual e o papel da UseRuah hoje?',
@@ -26,36 +26,46 @@ const FAQ_ITEMS = [
   },
 ];
 
-function FaqItem({ question, answer }: { question: string; answer: string }) {
+function FaqItem({ id, question, answer }: { id: string; question: string; answer: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <div className="border-b border-ruah-100 last:border-0 overflow-hidden">
-      <button onClick={() => setIsOpen((value) => !value)} className="w-full py-8 flex justify-between items-center text-left group">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={`${id}-answer`}
+        onClick={() => setIsOpen((value) => !value)}
+        className="w-full py-8 flex justify-between items-center text-left group"
+      >
         <span className="text-sm font-black uppercase tracking-widest text-ruah-950 group-hover:text-accent-gold transition-colors">{question}</span>
         <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="text-ruah-300 group-hover:text-accent-gold">
           <ChevronDown size={20} />
         </motion.div>
       </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: 'easeInOut' }}>
-            <p className="pb-8 text-xs font-medium text-ruah-500 uppercase tracking-widest leading-loose max-w-3xl">{answer}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div
+        id={`${id}-answer`}
+        aria-hidden={!isOpen}
+        initial={false}
+        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+        transition={{ duration: 0.3, ease: 'easeInOut' }}
+        className="overflow-hidden"
+      >
+        <p className="pb-8 text-xs font-medium text-ruah-500 uppercase tracking-widest leading-loose max-w-3xl">{answer}</p>
+      </motion.div>
     </div>
   );
 }
 
 export default function AboutPage() {
   return (
-    <main className="bg-white page-header-offset">
+    <>
       <Header />
+      <main className="bg-white page-header-offset">
 
       <section className="relative min-h-screen flex flex-col justify-center overflow-hidden bg-ruah-950 text-white">
         <div className="absolute inset-0 z-0 overflow-hidden opacity-40">
-          <AppImage context="content-banner" src={BRAND_EDITORIAL_ASSETS.aboutHero} alt="Manifesto visual UseRuah" fill className="object-cover grayscale" />
+          <AppImage context="content-banner" src={BRAND_EDITORIAL_ASSETS.aboutHero} alt="Orações em arte com propósito; uma marca que veste intenção." fill className="object-cover grayscale" />
         </div>
 
         <div className="section-container relative z-10">
@@ -67,7 +77,7 @@ export default function AboutPage() {
               Catalogo com <br /> <span className="not-italic">linguagem propria.</span>
             </motion.h1>
             <motion.p initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="text-lg lg:text-xl font-medium uppercase tracking-[0.2em] leading-relaxed text-white/60 max-w-2xl">
-              A UseRuah existe para traduzir fe em forma visual sem prometer capacidades que o produto ainda nao entrega. Hoje isso significa colecao publicada, direcao editorial e operacao sob demanda.
+              A UseRuah existe para traduzir fe em forma visual. Hoje isso significa colecao publicada, direcao editorial e informacoes próprias para cada produto.
             </motion.p>
           </div>
         </div>
@@ -90,20 +100,20 @@ export default function AboutPage() {
               </div>
             </div>
             <div className="lg:col-span-7 relative aspect-square rounded-[4rem] overflow-hidden shadow-fancy">
-              <AppImage context="content-banner" src={BRAND_EDITORIAL_ASSETS.aboutArt} alt="Editorial UseRuah" fill className="object-cover" />
+              <AppImage context="content-banner" src={BRAND_EDITORIAL_ASSETS.aboutArt} alt="Arte editorial: sopro que vira traço e criação com origem." fill className="object-cover" />
             </div>
           </div>
 
           <div className="layout-grid-media gap-20 lg:gap-24 items-center">
             <div className="lg:col-span-7 relative aspect-square rounded-[4rem] overflow-hidden shadow-fancy order-2 lg:order-1">
-              <AppImage context="content-banner" src={BRAND_EDITORIAL_ASSETS.aboutCommunity} alt="Colecao UseRuah" fill className="object-cover" />
+              <AppImage context="content-banner" src={BRAND_EDITORIAL_ASSETS.aboutCommunity} alt="Comunidade Ruah: fé em movimento." fill className="object-cover" />
             </div>
             <div className="lg:col-span-5 flex flex-col gap-12 order-1 lg:order-2 self-center">
               <h2 className="text-5xl font-serif uppercase italic leading-none tracking-tighter font-black text-ruah-950">
                 VISTA-SE DE <br /> CONTEXTO.
               </h2>
               <div className="flex flex-col gap-8 text-ruah-500 font-medium uppercase text-[10px] tracking-widest leading-loose">
-                <p>A UseRuah nao opera hoje como plataforma aberta para igreja, artista e customizacao em escala. O que existe publicamente e uma loja com catalogo publicado, compra simples e atendimento rastreavel.</p>
+                <p>A UseRuah nao opera hoje como plataforma aberta para igreja, artista e customizacao em escala. O que existe publicamente e uma loja com catalogo publicado, fluxo de compra e canais de atendimento pela conta.</p>
                 <p>Isso nao diminui a marca. Pelo contrario: obriga cada pagina a dizer a verdade sobre o estagio atual do produto.</p>
               </div>
             </div>
@@ -114,23 +124,13 @@ export default function AboutPage() {
       <section className="bg-ruah-50 py-32 border-y border-ruah-100">
         <div className="section-container text-center">
           <span className="tech-label text-accent-gold mb-8 block">Base operacional</span>
-          <h3 className="text-4xl font-serif mb-12 max-w-3xl mx-auto italic font-black text-ruah-950">
-            Producao sob demanda, catalogo publicado e menos distancia entre discurso de marca e runtime.
-          </h3>
-          <div className="flex justify-center flex-wrap gap-16">
-            <div className="flex flex-col gap-2">
-              <span className="text-3xl font-serif font-black italic">100%</span>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-ruah-400">Sob demanda</span>
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-3xl font-serif font-black italic">1</span>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-ruah-400">Catalogo publico coerente</span>
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-3xl font-serif font-black italic">0%</span>
-              <span className="text-[9px] font-bold uppercase tracking-widest text-ruah-400">Estoque ocioso</span>
-            </div>
-          </div>
+          <h2 className="text-4xl font-serif mb-8 max-w-3xl mx-auto italic font-black text-ruah-950">
+            O que a loja apresenta hoje
+          </h2>
+          <p className="text-sm text-ruah-500 leading-relaxed max-w-2xl mx-auto">
+            Um catálogo público com direção editorial, informações específicas por produto e caminhos de atendimento pela conta.
+            Consulte os detalhes do item e o fluxo correspondente antes de seguir.
+          </p>
         </div>
       </section>
 
@@ -148,14 +148,15 @@ export default function AboutPage() {
             </div>
             <div className="lg:col-span-8 border-t border-ruah-100">
               {FAQ_ITEMS.map((item, index) => (
-                <FaqItem key={index} {...item} />
+                <FaqItem key={index} id={`about-faq-${index}`} {...item} />
               ))}
             </div>
           </div>
         </div>
       </section>
 
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import { ProductCard } from '@/components/commerce/ProductCard';
 import type { HomeCategory } from '@/components/home/home-types';
 import { AppImage } from '@/components/shared/AppImage';
-import type { ShopProduct } from '@/components/shop/shop-data';
+import type { ShopProduct } from '@/lib/storefront-view-models';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 

@@ -9,45 +9,58 @@ interface UseFocusTrapParams {
   active: boolean;
   containerRef: React.RefObject<HTMLElement | null>;
   onEscape?: () => void;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
-export function useFocusTrap({ active, containerRef, onEscape }: UseFocusTrapParams) {
+export function useFocusTrap({ active, containerRef, onEscape, initialFocusRef, returnFocusRef }: UseFocusTrapParams) {
+  const onEscapeRef = React.useRef(onEscape);
+  React.useEffect(() => {
+    onEscapeRef.current = onEscape;
+  }, [onEscape]);
+
   React.useEffect(() => {
     if (!active) return;
     const container = containerRef.current;
     if (!container) return;
 
-    const previousActive = document.activeElement as HTMLElement | null;
-    const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    const activeBeforeOpen = document.activeElement as HTMLElement | null;
+    const previousActive = returnFocusRef?.current ?? (container.contains(activeBeforeOpen) ? null : activeBeforeOpen);
+    const getFocusable = () => Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    const focusable = getFocusable();
     const first = focusable[0] ?? container;
-    const last = focusable[focusable.length - 1] ?? container;
 
-    first.focus();
+    (initialFocusRef?.current ?? first).focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onEscape?.();
+        onEscapeRef.current?.();
         return;
       }
 
       if (event.key !== 'Tab') return;
-      if (focusable.length === 0) {
+      const currentFocusable = getFocusable();
+      const currentFirst = currentFocusable[0] ?? container;
+      const currentLast = currentFocusable[currentFocusable.length - 1] ?? container;
+      if (currentFocusable.length === 0) {
         event.preventDefault();
+        container.focus();
         return;
       }
 
       const activeEl = document.activeElement as HTMLElement | null;
+      const activeFocusable = activeEl ? currentFocusable.includes(activeEl) : false;
       if (event.shiftKey) {
-        if (!activeEl || activeEl === first) {
+        if (!activeFocusable || activeEl === currentFirst) {
           event.preventDefault();
-          last.focus();
+          currentLast.focus();
         }
         return;
       }
 
-      if (!activeEl || activeEl === last) {
+      if (!activeFocusable || activeEl === currentLast) {
         event.preventDefault();
-        first.focus();
+        currentFirst.focus();
       }
     };
 
@@ -56,6 +69,6 @@ export function useFocusTrap({ active, containerRef, onEscape }: UseFocusTrapPar
       document.removeEventListener('keydown', handleKeyDown);
       previousActive?.focus();
     };
-  }, [active, containerRef, onEscape]);
+  }, [active, containerRef, initialFocusRef, returnFocusRef]);
 }
 

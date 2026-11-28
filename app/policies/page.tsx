@@ -27,13 +27,19 @@ export default function PoliciesPage() {
           </div>
         </section>
 
-        <section className="py-16 lg:py-24 border-b border-ruah-100 bg-[linear-gradient(180deg,rgba(250,250,250,0.85),rgba(255,255,255,1))]">
+        <section
+          id="trocas-e-devolucoes"
+          aria-labelledby="trocas-e-devolucoes-heading"
+          tabIndex={-1}
+          className="scroll-mt-20 md:scroll-mt-36 lg:scroll-mt-28 py-16 lg:py-24 border-b border-ruah-100 bg-[linear-gradient(180deg,rgba(250,250,250,0.85),rgba(255,255,255,1))]"
+        >
           <div className="section-container">
+            <h2 id="trocas-e-devolucoes-heading" className="mb-8 font-serif text-3xl italic text-ruah-950">Trocas e devoluções</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="flex flex-col gap-4 rounded-[2rem] border border-ruah-100 bg-white p-6 shadow-subtle">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center text-green-600"><Check size={16} /></div>
-                  <h2 className="text-sm font-semibold text-ruah-950">Arrependimento</h2>
+                  <h3 className="text-sm font-semibold text-ruah-950">Arrependimento</h3>
                 </div>
                 <p className="text-sm text-ruah-600 leading-relaxed">Até 7 dias após o recebimento, conforme CDC.</p>
               </div>
@@ -41,7 +47,7 @@ export default function PoliciesPage() {
               <div className="flex flex-col gap-4 rounded-[2rem] border border-ruah-100 bg-white p-6 shadow-subtle">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-accent-gold/10 flex items-center justify-center text-accent-gold"><RefreshCcw size={16} /></div>
-                  <h2 className="text-sm font-semibold text-ruah-950">Troca de tamanho ou cor</h2>
+                  <h3 className="text-sm font-semibold text-ruah-950">Troca de tamanho ou cor</h3>
                 </div>
                 <p className="text-sm text-ruah-600 leading-relaxed">Pode exigir novo ciclo de produção, porque a peça nasce sob demanda.</p>
               </div>
@@ -49,7 +55,7 @@ export default function PoliciesPage() {
               <div className="flex flex-col gap-4 rounded-[2rem] border border-ruah-100 bg-white p-6 shadow-subtle">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center text-red-600"><AlertTriangle size={16} /></div>
-                  <h2 className="text-sm font-semibold text-ruah-950">Falha técnica</h2>
+                  <h3 className="text-sm font-semibold text-ruah-950">Falha técnica</h3>
                 </div>
                 <p className="text-sm text-ruah-600 leading-relaxed">Defeitos e avarias passam por análise operacional antes de reposição, crédito ou estorno.</p>
               </div>

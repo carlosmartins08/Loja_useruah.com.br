@@ -30,7 +30,7 @@ export function AiCreatorSection() {
             <AppImage
               context="hero"
               src="/assets/editorial/ai-lab.svg"
-              alt="Estúdio editorial UseRuah"
+              alt="Arte editorial do Estúdio AI Ruah: Sua missão vira forma, com gravura, algodão e direção de marca."
               fill
               className="object-cover opacity-80 group-hover:scale-[1.05] transition-transform motion-slow grayscale hover:grayscale-0"
             />

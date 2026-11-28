@@ -12,13 +12,14 @@ import { findPaymentByOrderId } from '@/lib/payment-store';
 import { getProductionJobByOrderId } from '@/lib/production-store';
 import { getShipmentByOrderId } from '@/lib/shipment-store';
 import { getCatalogItem } from '@/lib/catalog-item-store';
-import { canReadOrder, getActorFromRequest } from '@/lib/access-control';
-import { canManageFinancialOperations, canOperateSupport } from '@/lib/role-matrix/permission-matrix';
+import { canReadOrderForActor, getActorFromRequest, isOrderExclusivelyOwnedBySupplier } from '@/lib/access-control';
 import { extractCookieValue } from '@/lib/session-token';
 import { getCampaign } from '@/lib/campaign-store';
 import { isCatalogItemLinkedToCampaign } from '@/lib/campaign-product-store';
 import { composeCampaignPrice } from '@/lib/campaign-pricing';
 import { getReferralLinkById } from '@/lib/referral-store';
+import { getProductPurchaseReadinessFailure } from '@/lib/product-purchase-readiness';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
 
 interface OrderCreatePayload {
   supplierId: string;
@@ -226,6 +227,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
+  const purchaseReadinessFailure = getProductPurchaseReadinessFailure();
+  if (purchaseReadinessFailure) {
+    return NextResponse.json(purchaseReadinessFailure, { status: 409, headers: PRIVATE_NO_STORE_HEADERS });
+  }
+
   const body = await request.json().catch(() => null);
   if (!isValidOrderPayload(body)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
@@ -315,8 +321,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
-  const isOperationalAdmin = canOperateSupport(actor.actorRole) || canManageFinancialOperations(actor.actorRole);
-  const canReadAll = actor.actorRole === 'platform_admin' || isOperationalAdmin;
+  const canReadAll = actor.actorRole === 'platform_admin';
   const canReadOwn = actor.actorRole === 'customer';
   const canReadSupplierScope = actor.actorRole === 'supplier';
   if (!canReadAll && !canReadOwn && !canReadSupplierScope) {
@@ -327,21 +332,44 @@ export async function GET(request: Request) {
   const requestedCustomerId = searchParams.get('customerId')?.trim();
   const customerId = canReadOwn ? actor.actorId : requestedCustomerId;
   const orders = await listOrders(customerId ? { customerId } : undefined);
-  const visibleOrders = canReadSupplierScope ? orders.filter((order) => canReadOrder(order, actor)) : orders;
+  const visibleOrders = canReadSupplierScope ? orders.filter((order) => canReadOrderForActor(order, actor)) : orders;
 
   const rows = await Promise.all(
     visibleOrders.map(async (order) => {
+      const isSupplierActor = actor.actorRole === 'supplier';
       const [payment, production, shipment] = await Promise.all([
-        findPaymentByOrderId(order.orderId),
+        isSupplierActor ? Promise.resolve(null) : findPaymentByOrderId(order.orderId),
         getProductionJobByOrderId(order.orderId),
         getShipmentByOrderId(order.orderId),
       ]);
+      const shipmentStatus = shipment?.status === 'created' ? 'shipped' : shipment?.status ?? null;
+
+      if (isSupplierActor) {
+        const hasSingleSupplierOwnership = isOrderExclusivelyOwnedBySupplier(order, actor.actorId);
+        return {
+          orderId: order.orderId,
+          createdAt: order.createdAt,
+          status: hasSingleSupplierOwnership ? order.status : null,
+          hasSingleSupplierOwnership,
+          productionStatus: hasSingleSupplierOwnership ? production?.status ?? null : null,
+          shipmentStatus: hasSingleSupplierOwnership ? shipmentStatus : null,
+          items: order.items
+            .filter((item) => item.supplierId === actor.actorId)
+            .map((item) => ({
+              orderItemId: item.orderItemId,
+              productName: item.productName,
+              variantLabel: item.variantLabel,
+              quantity: item.quantity,
+              supplierId: item.supplierId,
+            })),
+        };
+      }
 
       return {
         ...order,
         paymentStatus: payment?.status ?? null,
         productionStatus: production?.status ?? null,
-        shipmentStatus: shipment?.status ?? null,
+        shipmentStatus,
       };
     })
   );

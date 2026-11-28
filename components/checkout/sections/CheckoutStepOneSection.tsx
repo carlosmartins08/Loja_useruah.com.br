@@ -2,7 +2,7 @@ import { Gift } from 'lucide-react';
 
 interface CheckoutStepOneSectionProps {
   isActive: boolean;
-  maxProductionDays: number;
+  maxProductionDays?: number;
   selectedAddress: string;
   onSelectAddress: (value: string) => void;
   shippingAddress: {
@@ -51,12 +51,16 @@ export function CheckoutStepOneSection({
         <div className="absolute top-0 right-0 w-32 h-full bg-accent-gold/10 blur-3xl" />
         <div className="flex flex-col gap-2 relative z-10">
           <span className="text-xs font-bold text-accent-gold uppercase tracking-[0.2em]">Produção sob demanda</span>
-          <h3 className="text-xl font-serif italic">Estimativa de produção</h3>
-          <p className="text-xs text-white/70 font-medium leading-relaxed">A produção leva cerca de {maxProductionDays} dias úteis. Frete e entrega dependem de confirmação operacional.</p>
+          <h3 className="text-xl font-serif italic">Prazo de produção</h3>
+          <p className="text-xs text-white/70 font-medium leading-relaxed">
+            {maxProductionDays === undefined
+              ? 'Prazo sob consulta. Frete e entrega dependem de confirmação operacional.'
+              : `A produção leva cerca de ${maxProductionDays} dias úteis. Frete e entrega dependem de confirmação operacional.`}
+          </p>
         </div>
         <div className="text-right shrink-0">
-          <div className="text-3xl font-serif italic text-accent-gold">{maxProductionDays}</div>
-          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">Produção</div>
+          <div className="text-3xl font-serif italic text-accent-gold">{maxProductionDays ?? 'Sob consulta'}</div>
+          {maxProductionDays !== undefined ? <div className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">Produção</div> : null}
         </div>
       </div>
 

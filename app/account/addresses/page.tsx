@@ -34,22 +34,42 @@ const EMPTY_FORM: ShippingAddressInput & { label: string } = {
 
 function normalizeDefault(addresses: AddressBookEntry[]) {
   if (addresses.length === 0) return addresses;
-  if (addresses.some((entry) => entry.isDefault)) return addresses;
-  return addresses.map((entry, index) => ({ ...entry, isDefault: index === 0 }));
+  const savedAddresses = addresses.filter((entry) => entry.source === 'saved');
+  if (savedAddresses.length === 0) {
+    return addresses.map((entry) => ({ ...entry, isDefault: false }));
+  }
+  const defaultId = savedAddresses.find((entry) => entry.isDefault)?.id ?? savedAddresses[0].id;
+  return addresses.map((entry) => ({
+    ...entry,
+    isDefault: entry.source === 'saved' && entry.id === defaultId,
+  }));
 }
 
 export default function AddressesPage() {
   const { userId } = useUser();
   const [addresses, setAddresses] = React.useState<AddressBookEntry[]>([]);
+  const [addressesOwnerId, setAddressesOwnerId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [orderAddressLoadAttempt, setOrderAddressLoadAttempt] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
+  const [orderAddressLoadFailed, setOrderAddressLoadFailed] = React.useState(false);
+  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  const [statusMessageOwnerId, setStatusMessageOwnerId] = React.useState<string | null>(null);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [form, setForm] = React.useState(EMPTY_FORM);
+  const [formOwnerId, setFormOwnerId] = React.useState<string | null>(null);
+  const currentAddresses = addressesOwnerId === userId && userId ? addresses : [];
+  const isLoading = Boolean(userId) && (loading || addressesOwnerId !== userId);
+  const currentError = addressesOwnerId === userId ? error : null;
+  const currentStatusMessage = statusMessageOwnerId === userId && userId ? statusMessage : null;
+  const currentEditingId = formOwnerId === userId && userId ? editingId : null;
+  const currentForm = formOwnerId === userId && userId ? form : EMPTY_FORM;
 
   const persist = React.useCallback(
     (next: AddressBookEntry[]) => {
       const normalized = normalizeDefault(next);
       setAddresses(normalized);
+      setAddressesOwnerId(userId || null);
       writeAddressBook(userId, normalized.filter((entry) => entry.source === 'saved'));
     },
     [userId]
@@ -57,12 +77,20 @@ export default function AddressesPage() {
 
   React.useEffect(() => {
     let active = true;
+    if (!userId) {
+      return () => {
+        active = false;
+      };
+    }
+
     const timeoutId = window.setTimeout(() => {
       if (!active) return;
       const savedAddresses = readAddressBook(userId);
       getJson<{ ok: true; orders: OrderWithAddress[] }>('/api/orders')
         .then((payload) => {
           if (!active) return;
+          setError(null);
+          setOrderAddressLoadFailed(false);
           const derived = payload.orders
             .map((order, index) => order.items[0]?.shippingAddress)
             .filter((address): address is ShippingAddressInput => Boolean(address))
@@ -83,6 +111,7 @@ export default function AddressesPage() {
           } else {
             setError('Nao foi possivel carregar seus enderecos agora.');
           }
+          setOrderAddressLoadFailed(true);
           persist(savedAddresses);
         })
         .finally(() => {
@@ -95,14 +124,21 @@ export default function AddressesPage() {
       active = false;
       window.clearTimeout(timeoutId);
     };
-  }, [persist, userId]);
+  }, [orderAddressLoadAttempt, persist, userId]);
 
   function resetForm() {
+    setFormOwnerId(userId || null);
     setEditingId(null);
     setForm(EMPTY_FORM);
   }
 
+  function announceStatus(message: string) {
+    setStatusMessageOwnerId(userId || null);
+    setStatusMessage(message);
+  }
+
   function startEditing(entry: AddressBookEntry) {
+    setFormOwnerId(userId || null);
     setEditingId(entry.id);
     setForm({
       label: entry.label,
@@ -118,31 +154,39 @@ export default function AddressesPage() {
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form.label.trim() || !form.recipientName.trim() || !form.cep.trim() || !form.street.trim() || !form.number.trim() || !form.city.trim() || !form.state.trim() || !form.country.trim()) {
+    if (!currentForm.label.trim() || !currentForm.recipientName.trim() || !currentForm.cep.trim() || !currentForm.street.trim() || !currentForm.number.trim() || !currentForm.city.trim() || !currentForm.state.trim() || !currentForm.country.trim()) {
+      setOrderAddressLoadFailed(false);
       setError('Preencha os campos minimos do endereco antes de salvar.');
       return;
     }
 
     setError(null);
-    const nextEntry = toAddressBookEntry(form, {
-      id: editingId ?? undefined,
-      label: form.label.trim(),
+    setOrderAddressLoadFailed(false);
+    const nextEntry = toAddressBookEntry(currentForm, {
+      id: currentEditingId ?? undefined,
+      label: currentForm.label.trim(),
       source: 'saved',
-      isDefault: editingId ? addresses.find((entry) => entry.id === editingId)?.isDefault ?? false : addresses.length === 0,
+      isDefault: currentEditingId ? currentAddresses.find((entry) => entry.id === currentEditingId)?.isDefault ?? false : currentAddresses.length === 0,
     });
 
-    const base = addresses.filter((entry) => entry.id !== editingId && !(entry.source === 'order' && formatAddressLine(entry) === formatAddressLine(nextEntry)));
+    const base = currentAddresses.filter((entry) => entry.id !== currentEditingId && !(entry.source === 'order' && formatAddressLine(entry) === formatAddressLine(nextEntry)));
     persist([...base, nextEntry]);
+    announceStatus('Endereço salvo.');
     resetForm();
   }
 
   function handleDelete(id: string) {
-    persist(addresses.filter((entry) => entry.id !== id));
-    if (editingId === id) resetForm();
+    const deletedAddress = currentAddresses.find((entry) => entry.id === id);
+    persist(currentAddresses.filter((entry) => entry.id !== id));
+    announceStatus(deletedAddress ? `Endereço ${deletedAddress.label} removido.` : 'Endereço removido.');
+    if (currentEditingId === id) resetForm();
   }
 
   function makeDefault(id: string) {
-    persist(addresses.map((entry) => ({ ...entry, isDefault: entry.id === id })));
+    if (!currentAddresses.some((entry) => entry.id === id && entry.source === 'saved')) return;
+    const selectedAddress = currentAddresses.find((entry) => entry.id === id);
+    persist(currentAddresses.map((entry) => ({ ...entry, isDefault: entry.id === id })));
+    announceStatus(selectedAddress ? `${selectedAddress.label} definido como endereço principal.` : 'Endereço principal atualizado.');
   }
 
   return (
@@ -151,7 +195,10 @@ export default function AddressesPage() {
         <div>
           <h2 className="text-4xl font-serif italic uppercase leading-none text-ruah-950">Enderecos</h2>
           <p className="text-sm font-medium text-ruah-500 mt-4">
-            Salve os dados de entrega da Fase 1 e reaproveite enderecos que voce ja usou em pedidos.
+            Salve seus endereços neste navegador e reutilize endereços usados em pedidos anteriores.
+          </p>
+          <p className="mt-2 text-xs text-ruah-400">
+            Endereços salvos manualmente ficam neste navegador até você removê-los e não são sincronizados entre dispositivos.
           </p>
         </div>
         <button
@@ -163,13 +210,23 @@ export default function AddressesPage() {
         </button>
       </div>
 
-      {loading ? <p className="text-sm text-ruah-500">Carregando enderecos...</p> : null}
-      {error ? <p className="text-sm text-ruah-500">{error}</p> : null}
+      {isLoading ? <p role="status" aria-live="polite" className="text-sm text-ruah-500">Carregando enderecos...</p> : null}
+      {currentError ? (
+        <div role="alert" className="flex flex-col items-start gap-3 text-sm text-ruah-500">
+          <p>{currentError}</p>
+          {orderAddressLoadFailed ? (
+            <button type="button" onClick={() => { setError(null); setLoading(true); setOrderAddressLoadAttempt((attempt) => attempt + 1); }} className="rounded-xl border border-ruah-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-ruah-800">
+            Tentar carregar endereços dos pedidos novamente
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {currentStatusMessage ? <p role="status" aria-live="polite" className="text-sm text-ruah-700">{currentStatusMessage}</p> : null}
 
-      {!loading ? (
+      {!isLoading ? (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-[0.95fr_1.05fr]">
           <form onSubmit={handleSubmit} className="rounded-[2rem] border border-ruah-100 bg-white p-8 shadow-sm">
-            <h3 className="text-lg font-bold text-ruah-950">{editingId ? 'Editar endereco' : 'Salvar endereco'}</h3>
+            <h3 className="text-lg font-bold text-ruah-950">{currentEditingId ? 'Editar endereco' : 'Salvar endereco'}</h3>
             <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
               {[
                 ['label', 'Apelido'],
@@ -184,7 +241,7 @@ export default function AddressesPage() {
                 <label key={field} className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-400">{label}</span>
                   <input
-                    value={form[field as keyof typeof form]}
+                    value={currentForm[field as keyof typeof currentForm]}
                     onChange={(event) => setForm((current) => ({ ...current, [field]: event.target.value }))}
                     className="w-full rounded-2xl border border-ruah-200 px-4 py-3 text-sm text-ruah-950"
                   />
@@ -196,7 +253,7 @@ export default function AddressesPage() {
                 <Save size={14} />
                 Salvar endereco
               </button>
-              {editingId ? (
+              {currentEditingId ? (
                 <button type="button" onClick={resetForm} className="rounded-2xl border border-ruah-200 px-5 py-4 text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-700">
                   Cancelar
                 </button>
@@ -205,12 +262,14 @@ export default function AddressesPage() {
           </form>
 
           <div className="space-y-4">
-            {addresses.length === 0 ? (
+            {currentAddresses.length === 0 ? (
               <div className="rounded-[2rem] border border-ruah-100 bg-white p-8 shadow-sm text-sm text-ruah-500">
-                Nenhum endereco salvo ainda.
+                {currentError
+                  ? 'Nenhum endereço manual salvo neste navegador.'
+                  : 'Nenhum endereço manual salvo ou utilizado em pedido anterior.'}
               </div>
             ) : (
-              addresses.map((addr) => (
+              currentAddresses.map((addr) => (
                 <div
                   key={addr.id}
                   className={`rounded-[2rem] border p-6 shadow-sm ${addr.isDefault ? 'border-accent-gold/30 bg-white' : 'border-ruah-100 bg-white'}`}
@@ -240,14 +299,27 @@ export default function AddressesPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button onClick={() => makeDefault(addr.id)} className="p-2 text-ruah-300 hover:text-accent-gold transition-colors" title="Definir principal">
-                        <Star size={16} />
-                      </button>
-                      <button onClick={() => startEditing(addr)} className="p-2 text-ruah-300 hover:text-accent-gold transition-colors" title="Editar">
+                      {addr.source === 'saved' ? (
+                        <button onClick={() => makeDefault(addr.id)} className="p-2 text-ruah-300 hover:text-accent-gold transition-colors" title="Definir principal" aria-label={`Definir ${addr.label} como endereço principal`}>
+                          <Star size={16} />
+                        </button>
+                      ) : null}
+                      <button
+                        onClick={() => startEditing(addr)}
+                        className="p-2 text-ruah-300 hover:text-accent-gold transition-colors"
+                        title={addr.source === 'order' ? 'Salvar para reutilizar' : 'Editar'}
+                        aria-label={addr.source === 'order' ? `Salvar endereço ${addr.label} para reutilizar` : `Editar endereço ${addr.label}`}
+                      >
                         <Edit2 size={16} />
                       </button>
                       {addr.source === 'saved' ? (
-                        <button onClick={() => handleDelete(addr.id)} className="p-2 text-ruah-300 hover:text-red-500 transition-colors" title="Remover">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(addr.id)}
+                          className="p-2 text-ruah-300 hover:text-red-500 transition-colors"
+                          title="Remover"
+                          aria-label={`Remover endereço salvo ${addr.label}`}
+                        >
                           <Trash2 size={16} />
                         </button>
                       ) : null}

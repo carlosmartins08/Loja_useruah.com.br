@@ -5,7 +5,7 @@ import { AppImage } from '@/components/shared/AppImage';
 import { ProductArtworkFallback } from '@/components/shared/ProductArtworkFallback';
 import { isProductMockupPlaceholder } from '@/lib/product-artwork';
 import { getProductStageTone } from '@/lib/product-stage';
-import { Plus, Heart, Star, Check } from 'lucide-react';
+import { Plus, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
@@ -15,6 +15,7 @@ import type { ShopCampaignContext } from '@/lib/shop-products';
 interface ProductCardProps {
   id: string;
   name: string;
+  productionDays?: number;
   category: string;
   price: number;
   basePrice?: number;
@@ -23,6 +24,7 @@ interface ProductCardProps {
   badge?: string;
   variantId?: string;
   variantLabel?: string;
+  purchaseEnabled: boolean;
   pricingPolicyMinPrice?: number;
   campaignContext?: ShopCampaignContext | null;
 }
@@ -30,6 +32,7 @@ interface ProductCardProps {
 export function ProductCard({
   id,
   name,
+  productionDays,
   category,
   price,
   basePrice,
@@ -38,11 +41,11 @@ export function ProductCard({
   badge,
   variantId,
   variantLabel,
+  purchaseEnabled,
   pricingPolicyMinPrice,
   campaignContext,
 }: ProductCardProps) {
   const { addToCart } = useCart();
-  const [isFavorite, setIsFavorite] = React.useState(false);
   const [isAdded, setIsAdded] = React.useState(false);
   const [imageFailed, setImageFailed] = React.useState(false);
   const stage = getProductStageTone(image);
@@ -61,9 +64,9 @@ export function ProductCard({
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!purchaseEnabled) return;
     
     addToCart({
-      lineId: `${id}:${resolvedVariantId}:`,
       id,
       variantId: resolvedVariantId,
       variantLabel: resolvedVariantLabel,
@@ -73,7 +76,8 @@ export function ProductCard({
       image,
       quantity: 1,
       category,
-      productionDays: 3,
+      productionDays,
+      productionDaysOrigin: productionDays === undefined ? undefined : 'merchandising',
       pricingPolicyMinPrice,
       campaignId: campaignContext?.campaignId,
       campaignName: campaignContext?.campaignName,
@@ -87,12 +91,6 @@ export function ProductCard({
     
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2000);
-  };
-
-  const toggleFavorite = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsFavorite(!isFavorite);
   };
 
   return (
@@ -138,52 +136,6 @@ export function ProductCard({
           </>
         ) : null}
         
-        {/* Hover Actions */}
-        <div className="absolute top-6 right-6 flex flex-col gap-3 opacity-0 group-hover:opacity-100 translate-x-4 group-hover:translate-x-0 transition-all duration-500 z-10">
-           <motion.button 
-             whileHover={{ scale: 1.1 }}
-             whileTap={{ scale: 0.9 }}
-             onClick={handleAddToCart}
-             className={`w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-500 relative overflow-hidden ${
-               isAdded 
-               ? 'bg-green-500 text-white' 
-               : 'bg-gradient-to-br from-white via-white to-ruah-50 hover:from-accent-gold hover:to-orange-400 group/btn'
-             }`}
-           >
-              <AnimatePresence mode="wait">
-                {isAdded ? (
-                  <motion.div 
-                    key="checked"
-                    initial={{ scale: 0, rotate: -45 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    exit={{ scale: 0 }}
-                  >
-                    <Check size={20} className="relative z-10" />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="plus"
-                    initial={{ scale: 0.8 }}
-                    animate={{ scale: 1 }}
-                    whileHover={{ rotate: 90 }}
-                    whileTap={{ scale: 1.25 }}
-                  >
-                    <Plus 
-                      size={20} 
-                      className="relative z-10 text-ruah-950 transition-colors duration-300 group-hover/btn:text-white" 
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-           </motion.button>
-           <button 
-             onClick={toggleFavorite}
-             className={`w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-lg transition-all duration-300 ${isFavorite ? 'text-red-500' : 'hover:text-red-500'}`}
-           >
-              <Heart size={20} fill={isFavorite ? "currentColor" : "none"} />
-           </button>
-        </div>
-
         <div className="absolute bottom-6 left-6 z-10">
           <span className="px-4 py-2 bg-white/90 backdrop-blur-md text-xs font-semibold uppercase tracking-[0.08em] text-ruah-950 rounded-full border border-white/20">
             Ver Detalhes
@@ -198,35 +150,29 @@ export function ProductCard({
               {name}
             </h3>
           </Link>
-          <div className="flex items-center gap-1 text-orange-400">
-             <Star size={10} fill="currentColor" />
-             <Star size={10} fill="currentColor" />
-             <Star size={10} fill="currentColor" />
-             <Star size={10} fill="currentColor" />
-             <Star size={10} fill="currentColor" />
-          </div>
         </div>
         <div className="flex items-center justify-between gap-4">
            <div className="flex items-center gap-4">
              <span className="font-mono text-sm font-bold text-accent-gold">R$ {linePrice.effectiveUnitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-             {linePrice.perUnitDelta > 0 ? (
+             {linePrice.perUnitDelta > 0 && (
                <span className="text-xs text-ruah-400 font-semibold tracking-[0.08em] line-through">
                  R$ {resolvedBasePrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-               </span>
-             ) : (
-               <span className="text-xs text-ruah-400 font-semibold tracking-[0.08em] line-through">
-                 R$ {(price * 1.2).toLocaleString('pt-BR', { minimumFractionDigits: 0 })}
                </span>
              )}
            </div>
            
-           <motion.button 
+           <motion.button
+             type="button"
+             disabled={!purchaseEnabled}
              onClick={handleAddToCart}
-             whileTap={{ scale: 0.95 }}
+             aria-label={purchaseEnabled ? `Adicionar ${name} à sacola` : `Compra de ${name} indisponível até o mapeamento de SKU`}
+             whileTap={purchaseEnabled ? { scale: 0.95 } : undefined}
              className={`px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-[0.08em] transition-all flex items-center gap-2 ${
                isAdded 
                ? 'bg-green-500 text-white' 
-               : 'bg-ruah-25 text-ruah-950 hover:bg-ruah-950 hover:text-white border border-ruah-100'
+               : purchaseEnabled
+                 ? 'bg-ruah-25 text-ruah-950 hover:bg-ruah-950 hover:text-white border border-ruah-100'
+                 : 'bg-ruah-25 text-ruah-400 border border-ruah-100 cursor-not-allowed opacity-60'
              }`}
            >
              <AnimatePresence mode="wait">
@@ -243,14 +189,14 @@ export function ProductCard({
                  </motion.div>
                ) : (
                  <motion.div 
-                   key="add" 
+                   key="add"
                    initial={{ opacity: 0, x: -5 }} 
                    animate={{ opacity: 1, x: 0 }} 
                    exit={{ opacity: 0, x: 5 }}
                    className="flex items-center gap-2"
                  >
-                   <Plus size={12} />
-                   <span>Adicionar à sacola</span>
+                   {purchaseEnabled ? <Plus size={12} /> : null}
+                   <span>{purchaseEnabled ? 'Adicionar à sacola' : 'Compra pausada'}</span>
                  </motion.div>
                )}
              </AnimatePresence>

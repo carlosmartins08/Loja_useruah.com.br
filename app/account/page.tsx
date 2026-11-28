@@ -36,12 +36,14 @@ function SummaryCard({
   label,
   value,
   helper,
+  helperRole,
   icon: Icon,
 }: {
   href: string;
   label: string;
   value: string;
   helper: string;
+  helperRole?: 'status' | 'alert';
   icon: typeof Package;
 }) {
   return (
@@ -53,7 +55,7 @@ function SummaryCard({
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-400">{label}</p>
           <p className="mt-3 text-3xl font-serif italic text-ruah-950">{value}</p>
-          <p className="mt-3 text-sm text-ruah-500">{helper}</p>
+          <p role={helperRole} aria-live={helperRole ? 'polite' : undefined} className="mt-3 text-sm text-ruah-500">{helper}</p>
         </div>
         <div className="rounded-2xl bg-ruah-50 p-3 text-accent-gold">
           <Icon size={18} />
@@ -64,33 +66,75 @@ function SummaryCard({
 }
 
 export default function AccountPage() {
-  const { userName, registrationStatus } = useUser();
+  const { userName, registrationStatus, registrationStatusUnavailable, refreshRegistration, refreshSession } = useUser();
   const [orders, setOrders] = React.useState<DashboardOrderItem[]>([]);
   const [tickets, setTickets] = React.useState<DashboardTicket[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [sessionError, setSessionError] = React.useState<string | null>(null);
+  const [ordersError, setOrdersError] = React.useState<string | null>(null);
+  const [ticketsError, setTicketsError] = React.useState<string | null>(null);
+  const [registrationRetrying, setRegistrationRetrying] = React.useState(false);
+  const [loadAttempt, setLoadAttempt] = React.useState(0);
+  const [sessionRecoveryPending, setSessionRecoveryPending] = React.useState(false);
+
+  const retryDashboardData = () => {
+    setLoading(true);
+    setOrdersError(null);
+    setTicketsError(null);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
+
+  const recoverExpiredSession = async () => {
+    setSessionRecoveryPending(true);
+    const refreshedRole = await refreshSession({ refreshRegistration: false });
+    setSessionRecoveryPending(false);
+    if (refreshedRole === 'customer') {
+      setSessionError(null);
+      retryDashboardData();
+    }
+  };
+
+  const retryRegistrationStatus = async () => {
+    setRegistrationRetrying(true);
+    try {
+      await refreshRegistration();
+    } finally {
+      setRegistrationRetrying(false);
+    }
+  };
 
   React.useEffect(() => {
     let active = true;
     const timeoutId = window.setTimeout(() => {
       if (!active) return;
-      setError(null);
-      Promise.all([
+      setSessionError(null);
+      setOrdersError(null);
+      setTicketsError(null);
+      Promise.allSettled([
         getJson<{ ok: true; orders: DashboardOrderItem[] }>('/api/orders'),
         getJson<{ ok: true; tickets: DashboardTicket[] }>('/api/tickets'),
       ])
-        .then(([ordersPayload, ticketsPayload]) => {
+        .then(([ordersResult, ticketsResult]) => {
           if (!active) return;
-          setOrders(ordersPayload.orders);
-          setTickets(ticketsPayload.tickets);
-        })
-        .catch((err) => {
-          if (!active) return;
-          if (err instanceof HttpRequestError && err.status === 401) {
-            setError('Sua sessao expirou. Entre novamente para ver sua conta.');
-            return;
+
+          let sessionExpired = false;
+          if (ordersResult.status === 'fulfilled') {
+            setOrders(ordersResult.value.orders);
+          } else if (ordersResult.reason instanceof HttpRequestError && ordersResult.reason.status === 401) {
+            sessionExpired = true;
+          } else {
+            setOrdersError('Não foi possível carregar pedidos.');
           }
-          setError('Nao foi possivel carregar o resumo da sua conta.');
+
+          if (ticketsResult.status === 'fulfilled') {
+            setTickets(ticketsResult.value.tickets);
+          } else if (ticketsResult.reason instanceof HttpRequestError && ticketsResult.reason.status === 401) {
+            sessionExpired = true;
+          } else {
+            setTicketsError('Não foi possível carregar tickets.');
+          }
+
+          if (sessionExpired) setSessionError('Sua sessao expirou. Entre novamente para ver sua conta.');
         })
         .finally(() => {
           if (!active) return;
@@ -102,10 +146,10 @@ export default function AccountPage() {
       active = false;
       window.clearTimeout(timeoutId);
     };
-  }, []);
+  }, [loadAttempt]);
 
   const latestOrder = orders[0] ?? null;
-  const activeOrders = orders.filter((order) => mapToUiStatus(order) !== 'entregue').length;
+  const activeOrders = orders.filter((order) => order.status !== 'cancelled' && mapToUiStatus(order) !== 'entregue').length;
   const openTickets = tickets.filter((ticket) => ticket.status !== 'resolved').length;
 
   return (
@@ -116,24 +160,70 @@ export default function AccountPage() {
         <p className="mt-4 max-w-2xl text-sm text-ruah-500">
           Oi, {userName}. Aqui voce acompanha pedidos, organiza enderecos e resolve suporte sem sair do fluxo da compra.
         </p>
-        {registrationStatus === 'incomplete' ? (
+        {registrationStatusUnavailable || registrationRetrying ? (
+          <div role={registrationRetrying ? 'status' : 'alert'} className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p>{registrationRetrying ? 'Verificando a situação do seu cadastro...' : 'Não foi possível verificar a situação do seu cadastro.'}</p>
+            {!registrationRetrying ? (
+              <button
+                type="button"
+                onClick={() => void retryRegistrationStatus()}
+                disabled={registrationRetrying}
+                className="mt-3 font-semibold underline underline-offset-2 disabled:cursor-wait disabled:opacity-60"
+              >
+                Tentar novamente
+              </button>
+            ) : null}
+            <Link href="/register" className="mt-3 inline-flex items-center gap-2 font-semibold underline underline-offset-2">
+              Abrir meu perfil <ArrowRight size={14} />
+            </Link>
+          </div>
+        ) : registrationStatus === 'incomplete' ? (
           <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            Seu cadastro ainda esta incompleto. Finalize seus dados para evitar bloqueios no checkout e no suporte.
+            <p>Há informações pendentes no seu cadastro. Revise seu perfil para manter seus dados atualizados.</p>
+            <Link
+              href="/register"
+              className="mt-3 inline-flex items-center gap-2 font-semibold underline underline-offset-2"
+            >
+              Revisar meu perfil <ArrowRight size={14} />
+            </Link>
           </div>
         ) : null}
       </section>
 
-      {loading ? <p className="text-sm text-ruah-500">Carregando resumo da conta...</p> : null}
-      {error ? <p className="text-sm text-ruah-500">{error}</p> : null}
+      {loading ? <p role="status" aria-live="polite" className="text-sm text-ruah-500">Carregando resumo da conta...</p> : null}
+      {sessionError ? (
+        <div role="alert" className="flex flex-col items-start gap-3 text-sm text-ruah-500">
+          <p>{sessionError}</p>
+          <button
+            type="button"
+            onClick={() => void recoverExpiredSession()}
+            disabled={sessionRecoveryPending}
+            aria-busy={sessionRecoveryPending}
+            className="rounded-xl border border-ruah-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-ruah-800 disabled:cursor-wait disabled:opacity-60"
+          >
+            {sessionRecoveryPending ? 'Verificando sessão...' : 'Verificar sessão novamente'}
+          </button>
+        </div>
+      ) : null}
+      {!loading && !sessionError && (ordersError || ticketsError) ? (
+        <button
+          type="button"
+          onClick={retryDashboardData}
+          className="self-start rounded-xl border border-ruah-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-ruah-800"
+        >
+          Tentar atualizar o resumo
+        </button>
+      ) : null}
 
-      {!loading && !error ? (
+      {!loading && !sessionError ? (
         <>
           <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <SummaryCard
               href="/account/orders"
               label="Pedidos ativos"
-              value={String(activeOrders)}
-              helper="Pedidos que ainda exigem acompanhamento."
+              value={ordersError ? '—' : String(activeOrders)}
+              helper={ordersError ?? 'Pedidos que ainda exigem acompanhamento.'}
+              helperRole={ordersError ? 'alert' : undefined}
               icon={Package}
             />
             <SummaryCard
@@ -146,8 +236,9 @@ export default function AccountPage() {
             <SummaryCard
               href="/account/support"
               label="Suporte aberto"
-              value={String(openTickets)}
-              helper="Tickets em andamento vinculados aos seus pedidos."
+              value={ticketsError ? '—' : String(openTickets)}
+              helper={ticketsError ?? 'Tickets em andamento vinculados aos seus pedidos.'}
+              helperRole={ticketsError ? 'alert' : undefined}
               icon={MessageSquare}
             />
           </section>
@@ -158,7 +249,7 @@ export default function AccountPage() {
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-400">Ultimo pedido</p>
                   <h2 className="mt-2 text-2xl font-serif italic text-ruah-950">
-                    {latestOrder ? latestOrder.orderId : 'Nenhum pedido ainda'}
+                    {latestOrder ? latestOrder.orderId : ordersError ? 'Pedidos indisponíveis' : 'Nenhum pedido ainda'}
                   </h2>
                 </div>
                 <Link
@@ -195,6 +286,10 @@ export default function AccountPage() {
                       </div>
                     ))}
                   </div>
+                </div>
+              ) : ordersError ? (
+                <div className="mt-6 rounded-2xl border border-ruah-100 bg-ruah-50 p-5 text-sm text-ruah-500" role="status">
+                  Não foi possível carregar seu último pedido. Acesse a lista para tentar novamente.
                 </div>
               ) : (
                 <div className="mt-6 rounded-2xl border border-ruah-100 bg-ruah-50 p-5 text-sm text-ruah-500">

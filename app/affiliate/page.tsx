@@ -105,8 +105,9 @@ export default function AffiliateHomePage() {
   ] as const;
 
   return (
-    <main className="min-h-screen bg-ruah-50 page-header-offset">
+    <>
       <Header />
+      <main className="min-h-screen bg-ruah-50 page-header-offset">
       <section className="section-space bg-white border-b border-ruah-100">
         <div className="section-container flex flex-col gap-4">
           <span className="tech-label text-accent-gold">Affiliate Workspace</span>
@@ -165,13 +166,11 @@ export default function AffiliateHomePage() {
               <Link href="/affiliate/links" className="rounded-2xl border border-ruah-100 px-4 py-3 text-sm font-semibold text-ruah-700 hover:bg-ruah-50">
                 Abrir links e ativos
               </Link>
-              <Link href="/policies" className="rounded-2xl border border-ruah-100 px-4 py-3 text-sm font-semibold text-ruah-700 hover:bg-ruah-50">
-                Consultar diretrizes
-              </Link>
             </div>
           </aside>
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

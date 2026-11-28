@@ -58,14 +58,15 @@ Garantir que cada papel execute suas acoes essenciais sem atrito, com regras de 
   - CTA de divulgacao cair em namespace fora do papel
 
 ## Supplier
-- Objetivo: operar carteira e producao sem escapar do ownership estrito.
+- Objetivo: operar carteira, producao e expedicao sem escapar do ownership estrito.
 - Acoes essenciais:
   - abrir `/supplier` como home canonica
   - revisar pedidos em `/supplier/orders`
   - operar fila em `/supplier/production`
+  - registrar rastreio em `/supplier/shipments`
 - Falhas criticas a evitar:
-  - ganho de visao global de producao por navegacao
-  - pedido multi-supplier parecer mutavel pelo fornecedor
+  - ocultar as linhas proprias do fornecedor em pedidos compartilhados
+  - permitir mutacao/endereco de pedido sem ownership unico do fornecedor
 
 ## Curator
 - Objetivo: resolver fila editorial e encaminhar risco cross-role na superficie certa.
@@ -90,22 +91,22 @@ Garantir que cada papel execute suas acoes essenciais sem atrito, com regras de 
   - necessidade de env flag para operacao de negocio
 
 ## Support Agent
-- Objetivo: resolver chamados com contexto completo.
+- Objetivo: resolver chamados com contexto operacional limitado ao pedido e ao atendimento.
 - Acoes essenciais:
   - abrir `/support` como home canonica
   - consultar `/support/tickets`
-  - abrir contexto 360 por pedido
+  - abrir contexto do pedido com status de pedido, producao/envio e mensagens do ticket
   - responder ticket com transicao correta
 - Falhas criticas a evitar:
   - acesso a dados fora de escopo RBAC
-  - resposta sem contexto de pedido/pagamento/envio
+  - prometer ou expor dados financeiros fora do escopo de atendimento
 
 ## Finance Admin
 - Objetivo: decidir payout, reconciliacao e risco sem ambiguidade de superficie.
 - Acoes essenciais:
   - abrir `/finance` como home canonica
   - executar fila de payout em `/finance/payouts`
-  - revisar itens cross-role em `/admin/impact-reviews`
+  - revisar somente itens do dominio financeiro em `/admin/impact-reviews`
 - Falhas criticas a evitar:
   - dashboard apontando para alias legado
   - decisao financeira sem trilha de risco
@@ -122,17 +123,16 @@ Garantir que cada papel execute suas acoes essenciais sem atrito, com regras de 
   - envio sem rastreio
   - CTA do dashboard apontar para namespace bloqueado
 
-## Evidencia minima ativa
-- `npm run qa:role:journeys` deve provar:
-  - home canonica por papel
-  - uma rota secundaria acessivel
-  - um CTA real do dashboard
-  - uma rota indevida redirecionada ou bloqueada
-- `npm run qa:role:closure` deve provar:
-  - `artist` com autoria real chegando ao ledger
-  - `community_manager` com campanha ativa chegando ao ledger
-  - `affiliate` com referral publico chegando a snapshot e conversao automatica
-- `npm run qa:base:roles` consolida a prova serial da base atual com gates de rota, blindspots e jornadas por papel.
+## Evidencia de jornadas — gates atuais
+- `qa:role:journeys`, `qa:role:closure` e `qa:base:roles` nao devem ser tratados como evidencia global vigente sem revisar o escopo atual do script e seu estado no `package.json`.
+- `qa:role:closure` e `qa:base:roles` estao explicitamente em quarentena/fail-fast por misturarem dominios e evidencias heterogeneas; nao os executar como prova de fechamento por papel.
+- A suite `qa:role:journeys` inclui `finance_admin`; durante a auditoria nao financeira, nao executa-la como gate isolado ate que exista recorte seguro por dominio.
+- A evidencia de jornada deve ser decomposta em gates pequenos, com papeis, rotas e APIs declarados, excluindo pagamentos, financeiro e persistencia quando a frente ativa exigir.
+- Esta matriz descreve objetivos de produto por papel; os gates citados acima sao historicos/nao elegiveis como prova da cobertura atual.
+
+## Regras especificas de cadastro e elegibilidade
+- `incomplete` descreve completude do cadastro e nao bloqueia todas as operacoes automaticamente.
+- Endpoints de criacao/submissao verificam seus pre-requisitos e consentimentos por acao; `blocked` e `paused` dependem de enforcement por estado persistido, registrado para a fase final.
 
 ## Regras transversais
 - Mensagens operacionais devem priorizar clareza sobre marketing.

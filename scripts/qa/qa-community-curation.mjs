@@ -190,7 +190,7 @@ async function run() {
     'POST',
     '/api/artworks',
     {
-      sourceAsset: 'qa://artwork/community-curation',
+      sourceAsset: 'https://artwork.test.invalid/community-curation.svg',
       metadata: {
         theme: 'Esperanca urbana',
         category: 'manifesto',

@@ -40,14 +40,21 @@ export function Breadcrumbs({ items, className = '' }: BreadcrumbsProps) {
             >
               {item.label}
             </span>
-          ) : (
+          ) : item.href ? (
             <Link 
-              href={item.href || '#'}
+              href={item.href}
               className="text-[10px] font-bold uppercase tracking-widest text-ruah-400 hover:text-ruah-950 transition-colors whitespace-nowrap"
               id={`breadcrumb-item-${index}`}
             >
               {item.label}
             </Link>
+          ) : (
+            <span
+              className="text-[10px] font-bold uppercase tracking-widest text-ruah-400 whitespace-nowrap"
+              id={`breadcrumb-item-${index}`}
+            >
+              {item.label}
+            </span>
           )}
         </React.Fragment>
       ))}

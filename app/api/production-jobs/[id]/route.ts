@@ -1,13 +1,18 @@
 import { NextResponse } from 'next/server';
-import { canReadProductionOrder, getActorFromRequest } from '@/lib/access-control';
+import { canAccessProductionWorkspace, canReadProductionOrder, getActorFromRequest } from '@/lib/access-control';
 import { getProductionJobById } from '@/lib/production-store';
 import { getOrder } from '@/lib/order-store';
 import { getSupplierDispatchByProductionJobId } from '@/lib/supplier-dispatch-store';
+import { toSupplierDispatchSummary } from '@/lib/supplier-dispatch-view';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const actor = getActorFromRequest(request);
   if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+  if (!canAccessProductionWorkspace(actor)) {
+    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
   const { id } = await context.params;
@@ -23,7 +28,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
-  const dispatch = getSupplierDispatchByProductionJobId(job.productionJobId);
+  const dispatch = toSupplierDispatchSummary(getSupplierDispatchByProductionJobId(job.productionJobId));
   const operationalContext = {
     supplierIds: Array.from(new Set(order.items.map((item) => item.supplierId))),
     shippingAddress: order.items[0]?.shippingAddress ?? null,
@@ -35,5 +40,5 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       supplierId: item.supplierId,
     })),
   };
-  return NextResponse.json({ ok: true, job, operationalContext, dispatch });
+  return NextResponse.json({ ok: true, job, operationalContext, dispatch }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

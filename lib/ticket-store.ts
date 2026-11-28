@@ -1,8 +1,7 @@
 import { randomUUID } from 'crypto';
 import { readStoreFile, writeStoreFile } from '@/lib/dev-store';
 import { getMysqlPool, shouldUseMysql, type MysqlResult, type MysqlRow } from '@/lib/mysql-runtime';
-
-export type TicketStatus = 'open' | 'in_progress' | 'resolved';
+import { statusAfterTicketReply, type TicketStatus } from '@/lib/ticket-status';
 
 export interface TicketMessageRecord {
   id: string;
@@ -161,10 +160,7 @@ export async function appendTicketReply(input: {
     if (!currentRow) return null;
 
     const current = rowToTicket(currentRow);
-    const nextStatus: TicketStatus =
-      current.status === 'open' && (input.actorRole === 'support_agent' || input.actorRole === 'platform_admin')
-        ? 'in_progress'
-        : current.status;
+    const nextStatus = statusAfterTicketReply(current.status, input.actorRole);
 
     const now = new Date().toISOString();
     const updated: TicketRecord = {
@@ -196,10 +192,7 @@ export async function appendTicketReply(input: {
   const current = state.tickets[input.ticketId];
   if (!current) return null;
 
-  const nextStatus: TicketStatus =
-    current.status === 'open' && (input.actorRole === 'support_agent' || input.actorRole === 'platform_admin')
-      ? 'in_progress'
-      : current.status;
+  const nextStatus = statusAfterTicketReply(current.status, input.actorRole);
 
   const updated: TicketRecord = {
     ...current,

@@ -2,20 +2,22 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useUser } from '@/context/UserContext';
+import { resolveHomeByRole } from '@/lib/role-routing/access-routing';
 
 interface OpsAlert {
   id: string;
   action: string;
   success: boolean;
   createdAt: string;
-  errorMessage?: string;
-  responsePayload?: Record<string, unknown>;
+  errorMessage?: string | null;
+  responsePayload?: Record<string, unknown> | null;
   isOverdue: boolean;
   state: {
     alertId: string;
     workflowStatus: 'new' | 'in_progress' | 'resolved';
     owner: string;
-    note?: string;
+    note?: string | null;
     updatedAt: string;
     updatedBy: string;
   };
@@ -55,22 +57,77 @@ function severityRank(level: string) {
   return 3;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isOpsAlertsResponse(value: unknown): value is OpsAlertsResponse {
+  if (!isRecord(value)) return false;
+  const summary = value.summary;
+  const alerts = value.alerts;
+  if (value.ok !== true || !isRecord(summary) || !isRecord(summary.sla) || !Array.isArray(alerts)) {
+    return false;
+  }
+
+  const sla = summary.sla;
+  const summaryKeys = ['total', 'impactAlerts', 'payoutRiskAlerts', 'overdueOpsAlerts', 'critical', 'open', 'inProgress', 'resolved', 'overdue'];
+  if (!summaryKeys.every((key) => typeof summary[key] === 'number' && Number.isFinite(summary[key]))) return false;
+  if (
+    typeof sla.newHours !== 'number' ||
+    !Number.isFinite(sla.newHours) ||
+    typeof sla.inProgressHours !== 'number' ||
+    !Number.isFinite(sla.inProgressHours)
+  ) return false;
+
+  return alerts.every((item) => {
+    if (!isRecord(item) || !isRecord(item.state)) return false;
+    return (
+      typeof item.id === 'string' &&
+      typeof item.action === 'string' &&
+      typeof item.success === 'boolean' &&
+      typeof item.createdAt === 'string' &&
+      typeof item.isOverdue === 'boolean' &&
+      (item.errorMessage === undefined || item.errorMessage === null || typeof item.errorMessage === 'string') &&
+      (item.responsePayload === undefined || item.responsePayload === null || isRecord(item.responsePayload)) &&
+      typeof item.state.alertId === 'string' &&
+      ['new', 'in_progress', 'resolved'].includes(String(item.state.workflowStatus)) &&
+      typeof item.state.owner === 'string' &&
+      (item.state.note === undefined || item.state.note === null || typeof item.state.note === 'string') &&
+      typeof item.state.updatedAt === 'string' &&
+      typeof item.state.updatedBy === 'string'
+    );
+  });
+}
+
 export default function OpsAlertsPage() {
+  const { userRole } = useUser();
   const [data, setData] = React.useState<OpsAlertsResponse | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
   const [drafts, setDrafts] = React.useState<Record<string, { workflowStatus: 'new' | 'in_progress' | 'resolved'; owner: string; note: string }>>({});
   const [saving, setSaving] = React.useState<Record<string, boolean>>({});
   const [quickFilter, setQuickFilter] = React.useState<'all' | 'critical' | 'overdue' | 'open'>('all');
 
   const load = React.useCallback(async () => {
+    setLoading(true);
     setMessage(null);
-    const res = await fetch('/api/admin/ops-alerts?limit=60', { cache: 'no-store' });
-    if (!res.ok) {
-      setMessage('Falha ao carregar alertas operacionais.');
-      return;
+    try {
+      const res = await fetch('/api/admin/ops-alerts?limit=60', { cache: 'no-store' });
+      if (!res.ok) {
+        setMessage('Falha ao carregar alertas operacionais.');
+        return;
+      }
+      const payload: unknown = await res.json();
+      if (!isOpsAlertsResponse(payload)) {
+        setMessage('A resposta da fila operacional veio em formato inesperado.');
+        return;
+      }
+      setData(payload);
+    } catch {
+      setMessage('Nao foi possivel carregar alertas operacionais por falha de rede ou resposta invalida.');
+    } finally {
+      setLoading(false);
     }
-    const payload = (await res.json()) as OpsAlertsResponse;
-    setData(payload);
   }, []);
 
   React.useEffect(() => {
@@ -105,17 +162,27 @@ export default function OpsAlertsPage() {
       note: row.state.note ?? '',
     };
     setSaving((prev) => ({ ...prev, [row.id]: true }));
-    const res = await fetch(`/api/admin/ops-alerts/${encodeURIComponent(row.id)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(draft),
-    });
-    setSaving((prev) => ({ ...prev, [row.id]: false }));
-    if (!res.ok) {
-      setMessage('Falha ao salvar estado operacional do alerta.');
-      return;
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/ops-alerts/${encodeURIComponent(row.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draft),
+      });
+      if (!res.ok) {
+        setMessage(
+          res.status >= 500
+            ? 'O servidor nao confirmou se a alteracao foi aplicada. Atualize a fila antes de tentar novamente.'
+            : 'Falha ao salvar estado operacional do alerta.'
+        );
+        return;
+      }
+      await load();
+    } catch {
+      setMessage('Nao foi possivel salvar o estado operacional por falha de rede. Atualize a fila antes de tentar novamente.');
+    } finally {
+      setSaving((prev) => ({ ...prev, [row.id]: false }));
     }
-    await load();
   }
 
   return (
@@ -126,14 +193,14 @@ export default function OpsAlertsPage() {
             <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-400'>Admin / Ops</p>
             <h1 className='text-3xl font-serif italic uppercase text-ruah-950'>Unified Ops Alerts</h1>
             <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-500 mt-3'>
-              Fila unica: Impact Review + Payout At Risk
+              Fila unificada: Impact Review, Payout em risco e alertas operacionais vencidos
             </p>
           </div>
           <div className='flex gap-2'>
-            <button type='button' onClick={() => void load()} className='px-4 py-2 rounded-xl border border-ruah-200 text-xs font-semibold uppercase tracking-[0.1em]'>
-              Atualizar
+            <button type='button' onClick={() => void load()} disabled={loading} className='px-4 py-2 rounded-xl border border-ruah-200 text-xs font-semibold uppercase tracking-[0.1em] disabled:opacity-50'>
+              {loading ? 'Carregando...' : 'Atualizar'}
             </button>
-            <Link href='/admin' className='px-4 py-2 rounded-xl bg-ruah-950 text-white text-xs font-semibold uppercase tracking-[0.1em]'>
+            <Link href={resolveHomeByRole(userRole)} className='px-4 py-2 rounded-xl bg-ruah-950 text-white text-xs font-semibold uppercase tracking-[0.1em]'>
               Voltar
             </Link>
           </div>

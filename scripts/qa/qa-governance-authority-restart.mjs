@@ -82,7 +82,7 @@ function installStaleLocalGovernance(artworkId, review) {
           artworkId,
           authorId: 'stale-local',
           status: 'rejected',
-          sourceAsset: '/assets/stale-local.svg',
+          sourceAsset: 'https://artwork.test.invalid/stale-local.svg',
           metadata: { theme: 'stale', category: 'stale', tags: [] },
           submittedAt: new Date().toISOString(),
           createdAt: new Date().toISOString(),

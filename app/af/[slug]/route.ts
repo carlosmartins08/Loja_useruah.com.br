@@ -1,13 +1,30 @@
 import { NextResponse } from 'next/server';
 import { appendAuditLog } from '@/lib/audit-log-store';
 import { getReferralLinkBySlug, recordReferralClick } from '@/lib/referral-store';
+import { isSafeInternalPath } from '@/lib/internal-path';
 
-export async function GET(request: Request, context: { params: Promise<{ slug: string }> }) {
+function redirectToInternalPath(path: string) {
+  return new NextResponse(null, {
+    status: 307,
+    headers: { Location: path },
+  });
+}
+
+export async function GET(_request: Request, context: { params: Promise<{ slug: string }> }) {
   const { slug } = await context.params;
-  const origin = new URL(request.url).origin;
   const link = await getReferralLinkBySlug(slug);
   if (!link || link.status !== 'active') {
-    const response = NextResponse.redirect(new URL('/shop', origin), { status: 307 });
+    const response = redirectToInternalPath('/shop');
+    response.cookies.set('ruah_referral_link_id', '', {
+      path: '/',
+      maxAge: 0,
+      sameSite: 'lax',
+    });
+    return response;
+  }
+
+  if (!isSafeInternalPath(link.targetPath)) {
+    const response = redirectToInternalPath('/shop');
     response.cookies.set('ruah_referral_link_id', '', {
       path: '/',
       maxAge: 0,
@@ -28,7 +45,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     });
   }
 
-  const response = NextResponse.redirect(new URL(link.targetPath, origin), { status: 307 });
+  const response = redirectToInternalPath(link.targetPath);
   response.cookies.set('ruah_referral_link_id', link.referralLinkId, {
     path: '/',
     sameSite: 'lax',

@@ -1,6 +1,7 @@
 # Routes
 
-Data de revisao: 2026-06-18  
+Data de revisao global: 2026-10-30
+Revisao do inventario e destinos: 2026-10-30 — confronto com paginas, layouts, aliases e consumidores de navegacao.
 Owner: Produto + Engenharia + Operacoes
 
 ## Regra de ouro
@@ -36,13 +37,16 @@ Owner: Produto + Engenharia + Operacoes
 
 ## Superficies cross-role
 - `/admin/impact-reviews`: superficie canonica de governanca cross-role.
-- Acesso previsto hoje para `curator`, `support_agent`, `finance_admin` e `platform_admin`.
+- `platform_admin` ve todos os dominios; `curator` ve catalogo/campanhas e `finance_admin` ve o dominio financeiro.
+- `support_agent` nao acessa a fila geral enquanto nao existir uma projecao vinculada ao caso de atendimento.
 - Esta rota nao deve redirecionar para `/curation`.
 
 ## Superficies publicas de atribuicao
-- `/c/[campaignId]`: captura contexto publico de campanha ativa e redireciona para `/shop`.
+- `/artista/[slug]`: atualmente retorna 404 para todos os slugs; somente deve resolver quando houver fonte autoritativa de perfis verificados.
+- `/c/[campaignId]`: renderiza somente campanha com status ativo dentro da janela inclusiva de datas; estados indisponiveis sao genericos. A resposta usa `Cache-Control: no-store`.
+- `/c/[campaignId]/shop`: valida status ativo e janela inclusiva `startsAt`/`endsAt` no fuso operacional antes de redirecionar para `/shop?campaignId=...`; campanhas ausentes, inativas ou fora da janela voltam para `/shop` sem contexto.
 - `/af/[slug]`: captura contexto publico de referral e redireciona para o destino do link.
-- Essas superficies nao viram namespace operacional; elas apenas gravam contexto de atribuicao para o checkout.
+- Essas superficies nao viram namespaces operacionais; as rotas de redirecionamento conservam contexto publico para a proxima etapa da jornada.
 
 ## Aliases legados permitidos
 - `/admin/support` -> `/support`
@@ -54,8 +58,10 @@ Owner: Produto + Engenharia + Operacoes
 - `/account/community` -> `/community`
 - `/account/supplier` -> `/supplier`
 - `/account/affiliate` -> `/affiliate`
+- `/support/escalations` -> `/support/tickets` (redirect from legacy entry; no impact-review queue for support)
 
 ## Regras de redirect
+- Aliases de `next.config.ts` sao mantidos em um unico lugar; `/support/escalations` e uma pagina legada dedicada que chama `redirect('/support/tickets')`.
 - Redirect legado nao legitima uso interno.
 - Navegacao interna deve apontar direto para o namespace canonico.
 - `platform_admin` pode usar as superficies operacionais canonicas sem depender de `/admin/support` ou `/admin/production`.

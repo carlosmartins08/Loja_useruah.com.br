@@ -15,9 +15,27 @@ type CatalogRow = {
   updatedAt: string;
 };
 
-const STATUS_FILTERS: Array<'all' | CatalogStatus> = ['all', 'draft', 'pending_review', 'ready', 'published', 'archived'];
+const CATALOG_STATUSES: CatalogStatus[] = ['draft', 'pending_review', 'ready', 'published', 'archived'];
+const STATUS_FILTERS: Array<'all' | CatalogStatus> = ['all', ...CATALOG_STATUSES];
 
-export default function AdminCatalogPage() {
+function isCatalogRow(value: unknown): value is CatalogRow {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as Partial<CatalogRow>;
+  const isKnownStatus = typeof row.publicationStatus === 'string' && CATALOG_STATUSES.includes(row.publicationStatus as CatalogStatus);
+  return (
+    typeof row.catalogItemId === 'string' &&
+    typeof row.name === 'string' &&
+    typeof row.price === 'number' &&
+    Number.isFinite(row.price) &&
+    isKnownStatus &&
+    typeof row.productBaseId === 'string' &&
+    typeof row.artworkId === 'string' &&
+    (row.publishedAt === undefined || typeof row.publishedAt === 'string') &&
+    typeof row.updatedAt === 'string'
+  );
+}
+
+export default function AdminCatalogPage({ allowSeed }: { allowSeed: boolean }) {
   const [rows, setRows] = React.useState<CatalogRow[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -27,17 +45,25 @@ export default function AdminCatalogPage() {
   const load = React.useCallback(async () => {
     setLoading(true);
     setError(null);
-    const params = new URLSearchParams();
-    if (statusFilter !== 'all') params.set('publicationStatus', statusFilter);
-    const response = await fetch(`/api/catalog-items?${params.toString()}`, { cache: 'no-store' });
-    if (!response.ok) {
-      setError('Nao foi possivel carregar o catalogo operacional.');
+    try {
+      const params = new URLSearchParams();
+      if (statusFilter !== 'all') params.set('publicationStatus', statusFilter);
+      const response = await fetch(`/api/catalog-items?${params.toString()}`, { cache: 'no-store' });
+      if (!response.ok) {
+        setError('Nao foi possivel carregar o catalogo operacional.');
+        return;
+      }
+      const payload = (await response.json()) as { items?: unknown };
+      if (!Array.isArray(payload.items) || !payload.items.every(isCatalogRow)) {
+        setError('A resposta do catalogo esta indisponivel. Tente atualizar novamente.');
+        return;
+      }
+      setRows(payload.items);
+    } catch {
+      setError('Falha de comunicacao ao carregar o catalogo operacional. Tente novamente.');
+    } finally {
       setLoading(false);
-      return;
     }
-    const payload = (await response.json()) as { items: CatalogRow[] };
-    setRows(payload.items);
-    setLoading(false);
   }, [statusFilter]);
 
   React.useEffect(() => {
@@ -57,31 +83,50 @@ export default function AdminCatalogPage() {
     // Catalog transitions stay explicit to avoid silent publication drift.
     setActionLoading((prev) => ({ ...prev, [catalogItemId]: true }));
     setError(null);
-    const response = await fetch(`/api/catalog-items/${catalogItemId}/${action}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason }),
-    });
-    setActionLoading((prev) => ({ ...prev, [catalogItemId]: false }));
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as { error?: string; detail?: string } | null;
-      setError(payload?.detail ?? payload?.error ?? 'Nao foi possivel executar a acao de catalogo.');
-      return;
+    try {
+      const response = await fetch(`/api/catalog-items/${catalogItemId}/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string; detail?: string } | null;
+        const governanceMessage = payload?.detail === 'impact_review_pending'
+          ? 'A revisao de impacto ainda esta pendente. Conclua a revisao antes de promover ou publicar este item.'
+          : payload?.detail === 'impact_review_rejected'
+            ? 'A revisao de impacto foi rejeitada. Consulte a devolutiva antes de continuar.'
+            : null;
+        setError(response.status >= 500
+          ? 'Nao foi possivel confirmar a acao de catalogo. Atualize a lista antes de tentar novamente.'
+          : governanceMessage ?? payload?.detail ?? payload?.error ?? 'Nao foi possivel executar a acao de catalogo.');
+        return;
+      }
+      await load();
+    } catch {
+      setError('Nao foi possivel confirmar a acao. Atualize o catalogo para conferir o estado antes de tentar novamente.');
+    } finally {
+      setActionLoading((prev) => ({ ...prev, [catalogItemId]: false }));
     }
-    await load();
   }
 
   async function seedCatalog() {
     setLoading(true);
     setError(null);
-    const response = await fetch('/api/catalog-items/bootstrap', { method: 'POST' });
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as { error?: string; detail?: string } | null;
-      setError(payload?.detail ?? payload?.error ?? 'Nao foi possivel preparar o catalogo seed.');
+    try {
+      const response = await fetch('/api/catalog-items/bootstrap', { method: 'POST' });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string; detail?: string } | null;
+        setError(response.status >= 500
+          ? 'Nao foi possivel confirmar a preparacao do catalogo. Atualize a lista antes de repetir a acao.'
+          : payload?.detail ?? payload?.error ?? 'Nao foi possivel preparar o catalogo seed.');
+        return;
+      }
+      await load();
+    } catch {
+      setError('Nao foi possivel confirmar a preparacao do catalogo. Atualize a lista antes de repetir a acao.');
+    } finally {
       setLoading(false);
-      return;
     }
-    await load();
   }
 
   return (
@@ -102,19 +147,23 @@ export default function AdminCatalogPage() {
             >
               Atualizar
             </button>
-            <button
-              onClick={() => void seedCatalog()}
-              className="rounded-xl bg-ruah-950 px-4 py-2 text-xs font-bold uppercase tracking-[0.1em] text-white"
-            >
-              Preparar seed
-            </button>
+            {allowSeed ? (
+              <button
+                onClick={() => void seedCatalog()}
+                className="rounded-xl bg-ruah-950 px-4 py-2 text-xs font-bold uppercase tracking-[0.1em] text-white"
+              >
+                Preparar seed
+              </button>
+            ) : null}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 rounded-2xl border border-ruah-100 bg-white p-4">
+        <div role="group" aria-label="Filtrar catálogo por status" className="flex flex-wrap gap-2 rounded-2xl border border-ruah-100 bg-white p-4">
           {STATUS_FILTERS.map((filter) => (
             <button
               key={filter}
+              type="button"
+              aria-pressed={statusFilter === filter}
               onClick={() => setStatusFilter(filter)}
               className={`rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] ${
                 statusFilter === filter ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-700'
@@ -161,7 +210,7 @@ export default function AdminCatalogPage() {
                     <td className="p-3">
                       <div className="flex flex-wrap gap-2">
                         <button
-                          disabled={row.publicationStatus !== 'draft' || Boolean(actionLoading[row.catalogItemId])}
+                          disabled={(row.publicationStatus !== 'draft' && row.publicationStatus !== 'pending_review') || Boolean(actionLoading[row.catalogItemId])}
                           onClick={() => void runCatalogAction(row.catalogItemId, 'ready', 'admin_master_catalog_ready')}
                           className="rounded-lg border border-ruah-200 px-2 py-1 text-[10px] font-bold uppercase disabled:opacity-40"
                         >
@@ -176,14 +225,20 @@ export default function AdminCatalogPage() {
                         </button>
                         <button
                           disabled={row.publicationStatus !== 'published' || Boolean(actionLoading[row.catalogItemId])}
-                          onClick={() => void runCatalogAction(row.catalogItemId, 'unpublish', 'admin_master_catalog_unpublish')}
+                          onClick={() => {
+                            const reason = window.prompt('Informe a justificativa para arquivar este item:');
+                            if (reason?.trim()) void runCatalogAction(row.catalogItemId, 'unpublish', reason.trim());
+                          }}
                           className="rounded-lg bg-amber-600 px-2 py-1 text-[10px] font-bold uppercase text-white disabled:opacity-40"
                         >
                           Arquivar
                         </button>
                         <button
                           disabled={row.publicationStatus !== 'archived' || Boolean(actionLoading[row.catalogItemId])}
-                          onClick={() => void runCatalogAction(row.catalogItemId, 'reopen', 'admin_master_catalog_reopen')}
+                          onClick={() => {
+                            const reason = window.prompt('Informe a justificativa para reabrir este item:');
+                            if (reason?.trim()) void runCatalogAction(row.catalogItemId, 'reopen', reason.trim());
+                          }}
                           className="rounded-lg bg-blue-600 px-2 py-1 text-[10px] font-bold uppercase text-white disabled:opacity-40"
                         >
                           Reabrir

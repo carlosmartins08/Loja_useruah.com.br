@@ -5,23 +5,17 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { AlertCircle, ArrowLeft, CheckCircle2, LifeBuoy, Send } from 'lucide-react';
 import { getJson, HttpRequestError, postJson } from '@/lib/http-client';
-import { renderContentMessageByLayer } from '@/lib/content-messages';
 
 interface SupportContextTicketMessage {
   at: string;
-  actorId: string;
   actorRole: string;
   message: string;
 }
 
 interface SupportContextTicket {
   ticketId: string;
-  orderId: string;
-  customerId: string;
   subject: string;
   status: string;
-  createdAt: string;
-  updatedAt: string;
   messages: SupportContextTicketMessage[];
 }
 
@@ -30,108 +24,149 @@ interface SupportContextResponse {
   order: {
     id: string;
     status: string;
-    customerId: string;
-    createdAt: string;
   };
-  payment: { id: string; status: string } | null;
-  production: { id: string; status: string } | null;
-  shipment: { trackingCode: string; carrier: string } | null;
+  production: { status: string } | null;
+  shipment: { status: string; trackingCode: string; carrier: string } | null;
   tickets: SupportContextTicket[];
-  impactReview: {
-    hasRisk: boolean;
-    pendingCount: number;
-    overduePendingCount: number;
-    rejectedCount: number;
-    approvedCount: number;
-    reviewsByCatalogItem: Array<{
-      catalogItemId: string;
-      latestReview: {
-        reviewId: string;
-        status: 'pending_review' | 'approved' | 'rejected';
-        dueAt: string;
-        priority: 'high' | 'normal';
-        decisionReason: string | null;
-      } | null;
-    }>;
-  };
 }
 
 export default function SupportOrderContextPage() {
   const supportHomeHref = '/support';
   const params = useParams<{ orderId: string }>();
   const orderId = String(params?.orderId ?? '');
+  const currentOrderId = React.useRef(orderId);
+  const contextRequestGeneration = React.useRef(0);
   const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-  const [context, setContext] = React.useState<SupportContextResponse | null>(null);
+  const [contextError, setContextError] = React.useState<{ orderId: string; message: string } | null>(null);
+  const [contextState, setContextState] = React.useState<{ orderId: string; data: SupportContextResponse } | null>(null);
+  const [replyError, setReplyError] = React.useState<{ orderId: string; ticketId: string; message: string } | null>(null);
+  const [replyNotice, setReplyNotice] = React.useState<{ orderId: string; message: string } | null>(null);
   const [replyByTicket, setReplyByTicket] = React.useState<Record<string, string>>({});
   const [replyingTicketId, setReplyingTicketId] = React.useState<string | null>(null);
+  const [replyNeedsReconciliation, setReplyNeedsReconciliation] = React.useState<Record<string, boolean>>({});
+  const [replyNotFoundAfterRefresh, setReplyNotFoundAfterRefresh] = React.useState<Record<string, boolean>>({});
+  const [ambiguousReply, setAmbiguousReply] = React.useState<Record<string, { message: string; baselineMessageCount: number }>>({});
+  const context = contextState?.orderId === orderId ? contextState.data : null;
+  const error = contextError?.orderId === orderId ? contextError.message : null;
+  const statusMessage = replyNotice?.orderId === orderId ? replyNotice.message : null;
+  const isLoading = loading || (!context && !error);
 
-  const suggestedReply = React.useMemo(() => {
-    if (!context?.impactReview.hasRisk) return null;
-    if (context.impactReview.rejectedCount > 0) {
-      return (
-        renderContentMessageByLayer('support_impact_rejected_macro', { layer: 'base' })?.body ??
-        'A revisao operacional do item foi rejeitada e o time esta ajustando os parametros com seguranca.'
-      );
-    }
-    if (context.impactReview.overduePendingCount > 0) {
-      return (
-        renderContentMessageByLayer('support_impact_overdue_macro', { layer: 'base' })?.body ??
-        'Identificamos revisao operacional critica acima do SLA e o time administrativo ja atua em prioridade maxima.'
-      );
-    }
-    return (
-      renderContentMessageByLayer('support_impact_pending_macro', { layer: 'base' })?.body ??
-      'Seu pedido esta em revisao operacional preventiva e seguiremos com atualizacao no proximo status.'
-    );
-  }, [context]);
+  React.useEffect(() => {
+    currentOrderId.current = orderId;
+  }, [orderId]);
 
-  const loadContext = React.useCallback(async () => {
-    if (!orderId) return;
+  const loadContext = React.useCallback(async (): Promise<SupportContextResponse | null> => {
+    if (!orderId) return null;
+    const requestedOrderId = orderId;
+    const generation = ++contextRequestGeneration.current;
     setLoading(true);
-    setError(null);
+    setContextError(null);
     try {
-      const data = await getJson<SupportContextResponse>(`/api/support/orders/${encodeURIComponent(orderId)}/context`);
-      setContext(data);
+      const data = await getJson<SupportContextResponse>(`/api/support/orders/${encodeURIComponent(requestedOrderId)}/context`);
+      if (generation !== contextRequestGeneration.current || currentOrderId.current !== requestedOrderId) return null;
+      setContextState({ orderId: requestedOrderId, data });
+      return data;
     } catch (err) {
-      if (err instanceof HttpRequestError && (err.status === 401 || err.status === 403)) {
-        setError('Sessão inválida para atendimento. Atualize a página para renovar a sessão.');
-        return;
-      }
-      if (err instanceof HttpRequestError && err.status === 404) {
-        setError('Pedido nao encontrado para contexto operacional.');
+      if (generation !== contextRequestGeneration.current || currentOrderId.current !== requestedOrderId) return null;
+      if (err instanceof HttpRequestError && err.status === 401) {
+        setContextError({ orderId: requestedOrderId, message: 'Sua sessão expirou. Entre novamente para consultar o pedido.' });
+      } else if (err instanceof HttpRequestError && err.status === 403) {
+        setContextError({ orderId: requestedOrderId, message: 'Seu papel atual não tem permissão para consultar este pedido.' });
+      } else if (err instanceof HttpRequestError && err.status === 404) {
+        setContextError({ orderId: requestedOrderId, message: 'Pedido não encontrado para contexto operacional.' });
       } else {
-        setError('Falha ao carregar contexto operacional.');
+        setContextError({ orderId: requestedOrderId, message: 'Falha ao carregar contexto operacional.' });
       }
-      setContext(null);
+      setContextState(null);
+      return null;
     } finally {
-      setLoading(false);
+      if (generation === contextRequestGeneration.current && currentOrderId.current === requestedOrderId) {
+        setLoading(false);
+      }
     }
   }, [orderId]);
 
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadContext();
+    return () => {
+      contextRequestGeneration.current += 1;
+    };
   }, [loadContext]);
 
   const handleReply = async (ticketId: string) => {
-    const message = (replyByTicket[ticketId] ?? '').trim();
-    if (!message) return;
+    const submittedMessage = (replyByTicket[ticketId] ?? '').trim();
+    if (!submittedMessage) return;
+    const payloadBytes = new TextEncoder().encode(JSON.stringify({ message: submittedMessage })).byteLength;
+    if (payloadBytes > 16 * 1024) {
+      setReplyError({ orderId, ticketId, message: 'A resposta excede o limite de 16 KiB. Reduza o texto antes de enviar.' });
+      return;
+    }
+    const submittedOrderId = orderId;
+    const baselineMessageCount = context?.tickets.find((ticket) => ticket.ticketId === ticketId)?.messages.length ?? 0;
     setReplyingTicketId(ticketId);
-    setError(null);
+    setReplyError(null);
+    setReplyNotice(null);
     try {
-      await postJson(`/api/tickets/${encodeURIComponent(ticketId)}/reply`, { message });
+      await postJson(`/api/tickets/${encodeURIComponent(ticketId)}/reply`, { message: submittedMessage });
+      if (currentOrderId.current !== submittedOrderId) return;
       setReplyByTicket((prev) => ({ ...prev, [ticketId]: '' }));
-      await loadContext();
-    } catch (err) {
-      if (err instanceof HttpRequestError && (err.status === 401 || err.status === 403)) {
-        setError('Sua sessão não permite responder ticket agora. Atualize a página para renovar a sessão.');
-      } else {
-        setError('Não foi possível registrar a resposta do ticket.');
+      const refreshed = await loadContext();
+      if (currentOrderId.current === submittedOrderId) {
+        setReplyNotice({
+          orderId: submittedOrderId,
+          message: refreshed
+            ? 'Resposta registrada e contexto atualizado.'
+            : 'Resposta enviada. Não foi possível atualizar o contexto; tente carregar novamente para conferir.',
+        });
       }
+    } catch (err) {
+      if (currentOrderId.current !== submittedOrderId) return;
+      let message = 'Não foi possível registrar a resposta do ticket.';
+      if (err instanceof HttpRequestError && err.status === 401) {
+        message = 'Sua sessão expirou. Entre novamente para responder ao ticket.';
+      } else if (err instanceof HttpRequestError && err.status === 403) {
+        message = 'Seu papel atual não tem permissão para responder a este ticket.';
+      } else if (err instanceof HttpRequestError && err.status === 413) {
+        message = 'A resposta excede o limite de 16 KiB. Reduza o texto antes de enviar.';
+      } else if (err instanceof HttpRequestError && err.status === 422) {
+        message = 'A resposta não foi aceita. Confira o texto e tente novamente.';
+      } else if (!(err instanceof HttpRequestError) || err.status >= 500) {
+        setReplyNeedsReconciliation((prev) => ({ ...prev, [ticketId]: true }));
+        setReplyNotFoundAfterRefresh((prev) => ({ ...prev, [ticketId]: false }));
+        setAmbiguousReply((prev) => ({ ...prev, [ticketId]: { message: submittedMessage, baselineMessageCount } }));
+        message = 'O envio pode ter sido registrado. Atualize a conversa e confira antes de tentar novamente.';
+      }
+      setReplyError({ orderId: submittedOrderId, ticketId, message });
     } finally {
       setReplyingTicketId(null);
     }
+  };
+
+  const reconcileReply = async (ticketId: string) => {
+    const refreshed = await loadContext();
+    if (!refreshed || currentOrderId.current !== orderId) return;
+    setReplyError(null);
+    const uncertain = ambiguousReply[ticketId];
+    const refreshedMessages = refreshed.tickets.find((ticket) => ticket.ticketId === ticketId)?.messages ?? [];
+    const matchingMessage = refreshedMessages
+      .slice(uncertain?.baselineMessageCount ?? refreshedMessages.length)
+      .some((message) => message.message === uncertain?.message);
+    if (matchingMessage) {
+      setReplyNeedsReconciliation((prev) => ({ ...prev, [ticketId]: false }));
+      setReplyNotFoundAfterRefresh((prev) => ({ ...prev, [ticketId]: false }));
+      setReplyByTicket((prev) => ({ ...prev, [ticketId]: '' }));
+      setReplyNotice({ orderId, message: 'Uma resposta igual apareceu na conversa após a tentativa; o rascunho duplicado foi removido.' });
+      return;
+    }
+    setReplyNotFoundAfterRefresh((prev) => ({ ...prev, [ticketId]: true }));
+    setReplyNotice({ orderId, message: 'A mensagem não apareceu nesta atualização. Ela ainda pode ter sido gravada; atualize novamente ou confirme conscientemente o reenvio.' });
+  };
+
+  const allowAmbiguousResend = (ticketId: string) => {
+    setReplyNeedsReconciliation((prev) => ({ ...prev, [ticketId]: false }));
+    setReplyNotFoundAfterRefresh((prev) => ({ ...prev, [ticketId]: false }));
+    setReplyNotice({ orderId, message: 'Reenvio liberado por decisão do operador; uma mensagem duplicada ainda é possível.' });
   };
 
   return (
@@ -156,44 +191,29 @@ export default function SupportOrderContextPage() {
           </div>
         </header>
 
-        {loading && <p className='text-xs text-ruah-400 uppercase tracking-widest'>Carregando contexto...</p>}
+        {isLoading && <p role='status' aria-live='polite' className='text-xs text-ruah-400 uppercase tracking-widest'>Carregando contexto...</p>}
 
         {error && (
-          <div className='bg-white border border-red-200 rounded-2xl p-4 flex items-center gap-2 text-red-700 text-xs font-semibold uppercase tracking-[0.1em]'>
+          <div role='alert' className='bg-white border border-red-200 rounded-2xl p-4 flex flex-col items-start gap-3 text-red-700 text-xs font-semibold uppercase tracking-[0.1em]'>
             <AlertCircle size={14} />
             {error}
+            <button type='button' onClick={loadContext} className='rounded-xl border border-red-200 px-4 py-3 text-[10px] font-bold tracking-[0.1em] text-red-800'>
+              Tentar carregar novamente
+            </button>
           </div>
         )}
 
-        {!loading && !error && context && (
-          <>
-            {context.impactReview.hasRisk && (
-              <section className='bg-red-50 border border-red-200 rounded-3xl p-6 flex flex-col gap-3'>
-                <p className='text-xs font-bold uppercase tracking-[0.1em] text-red-700'>
-                  Pendência operacional no pedido: {context.impactReview.pendingCount} pendente(s), {context.impactReview.overduePendingCount} atrasada(s), {context.impactReview.rejectedCount} rejeitada(s)
-                </p>
-                <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-                  {context.impactReview.reviewsByCatalogItem.map((row) => (
-                    <div key={row.catalogItemId} className='rounded-xl border border-red-200 bg-white p-3'>
-                      <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-500'>CatalogItem</p>
-                      <p className='text-sm font-semibold text-ruah-950'>{row.catalogItemId}</p>
-                      <p className='text-xs font-semibold uppercase tracking-[0.1em] text-red-700 mt-1'>
-                        {row.latestReview ? `${row.latestReview.status} | prioridade ${row.latestReview.priority}` : 'sem review'}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <Link href={supportHomeHref} className='text-xs font-semibold uppercase tracking-[0.1em] text-red-700 hover:opacity-80'>
-                  Voltar para a central de suporte
-                </Link>
-              </section>
-            )}
+        {statusMessage ? <p role='status' aria-live='polite' className='text-xs font-semibold text-green-700'>{statusMessage}</p> : null}
 
-            <section className='bg-white border border-ruah-100 rounded-3xl p-6 grid grid-cols-1 md:grid-cols-4 gap-4'>
+        {!isLoading && !error && context && (
+          <>
+            <section className='bg-white border border-ruah-100 rounded-3xl p-6 grid grid-cols-1 md:grid-cols-3 gap-4'>
               <StatusCard label='Pedido' value={context.order.status} />
-              <StatusCard label='Pagamento' value={context.payment?.status ?? 'n/a'} />
               <StatusCard label='Producao' value={context.production?.status ?? 'n/a'} />
-              <StatusCard label='Envio' value={context.shipment?.trackingCode ? 'rastreavel' : 'n/a'} />
+              <StatusCard
+                label='Envio'
+                value={context.shipment ? `${context.shipment.status} · ${context.shipment.carrier} · ${context.shipment.trackingCode}` : 'n/a'}
+              />
             </section>
 
             <section className='bg-white border border-ruah-100 rounded-3xl p-6 flex flex-col gap-4'>
@@ -224,25 +244,43 @@ export default function SupportOrderContextPage() {
                       ))}
                     </div>
 
+                    {replyError?.orderId === orderId && replyError.ticketId === ticket.ticketId ? (
+                      <p role='alert' className='text-xs font-semibold text-red-700'>{replyError.message}</p>
+                    ) : null}
+                    {replyNeedsReconciliation[ticket.ticketId] ? (
+                      <div className='flex flex-col items-start gap-2'>
+                        <button
+                          type='button'
+                          onClick={() => reconcileReply(ticket.ticketId)}
+                          disabled={isLoading}
+                          className='rounded-xl border border-amber-300 px-4 py-3 text-[10px] font-bold tracking-[0.1em] text-amber-900 disabled:opacity-50'
+                        >
+                          Atualizar conversa e verificar resposta
+                        </button>
+                        {replyNotFoundAfterRefresh[ticket.ticketId] ? (
+                          <button
+                            type='button'
+                            onClick={() => allowAmbiguousResend(ticket.ticketId)}
+                            className='rounded-xl border border-red-300 px-4 py-3 text-[10px] font-bold tracking-[0.1em] text-red-800'
+                          >
+                            Não aparece; liberar reenvio mesmo com risco de duplicar
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
                     <div className='flex flex-col md:flex-row gap-3'>
                       <input
                         value={replyByTicket[ticket.ticketId] ?? ''}
                         onChange={(event) => setReplyByTicket((prev) => ({ ...prev, [ticket.ticketId]: event.target.value }))}
+                        aria-label={`Resposta para o ticket ${ticket.ticketId}`}
                         placeholder='Resposta operacional para o cliente'
                         className='flex-1 px-4 py-3 border border-ruah-100 rounded-xl text-sm outline-none focus:border-accent-gold'
                       />
-                      {suggestedReply && (
-                        <button
-                          type='button'
-                          onClick={() => setReplyByTicket((prev) => ({ ...prev, [ticket.ticketId]: suggestedReply }))}
-                          className='px-4 py-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-700 text-xs font-semibold uppercase tracking-[0.1em] hover:bg-amber-100 transition-all'
-                        >
-                          Usar resposta padrão
-                        </button>
-                      )}
                       <button
+                        type='button'
                         onClick={() => handleReply(ticket.ticketId)}
-                        disabled={replyingTicketId === ticket.ticketId}
+                        disabled={replyingTicketId === ticket.ticketId || Boolean(replyNeedsReconciliation[ticket.ticketId])}
+                        aria-busy={replyingTicketId === ticket.ticketId}
                         className='px-5 py-3 rounded-xl bg-ruah-950 text-white text-xs font-semibold uppercase tracking-[0.1em] hover:bg-accent-gold transition-all disabled:opacity-50'
                       >
                         <span className='inline-flex items-center gap-2'>
@@ -268,7 +306,7 @@ function StatusCard({ label, value }: { label: string; value: string }) {
       <CheckCircle2 size={16} className='text-accent-gold' />
       <div>
         <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-400'>{label}</p>
-        <p className='text-sm font-semibold text-ruah-950 uppercase'>{value}</p>
+        <p className='break-all text-sm font-semibold text-ruah-950 uppercase'>{value}</p>
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { cache } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/navigation/Header';
@@ -6,13 +8,69 @@ import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { AppImage } from '@/components/shared/AppImage';
 import { appendAuditLog } from '@/lib/audit-log-store';
 import { getPublicCampaignDetail } from '@/lib/campaign-public';
+import { formatCampaignDateForDisplay } from '@/lib/campaign-availability';
+import { createNonIndexablePageMetadata, createPublicPageMetadata } from '@/lib/seo/metadata';
+
+const getCachedPublicCampaignDetail = cache(getPublicCampaignDetail);
+
+export async function generateMetadata(props: { params: Promise<{ campaignId: string }> }): Promise<Metadata> {
+  const { campaignId } = await props.params;
+  const detail = await getCachedPublicCampaignDetail(campaignId);
+
+  if (detail.state !== 'active') {
+    return createNonIndexablePageMetadata({
+      title: 'Campanha indisponível',
+      description: detail.message,
+    });
+  }
+
+  return createPublicPageMetadata({
+    title: detail.campaign.name,
+    description: detail.campaign.description,
+    path: `/c/${encodeURIComponent(campaignId)}`,
+  });
+}
 
 export default async function PublicCampaignPage(props: { params: Promise<{ campaignId: string }> }) {
   const { campaignId } = await props.params;
-  const detail = await getPublicCampaignDetail(campaignId);
+  const detail = await getCachedPublicCampaignDetail(campaignId);
 
   if (detail.state === 'not_found') {
     notFound();
+  }
+
+  if (detail.state === 'inactive') {
+    appendAuditLog({
+      actor_id: 'public-visitor',
+      actor_role: 'public',
+      action: 'campaign.public_viewed',
+      entity_type: 'Campaign',
+      entity_id: campaignId,
+      reason: 'state:inactive',
+    });
+
+    return (
+      <>
+        <Header />
+        <main className="min-h-screen bg-white page-header-offset">
+        <section className="section-container py-24">
+          <Breadcrumbs items={[{ label: 'Campanhas' }]} className="mb-10 text-accent-gold" />
+          <div className="max-w-2xl rounded-[2.5rem] border border-ruah-100 bg-ruah-50 p-10">
+            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-gold">Campanha indisponível</span>
+            <h1 className="mt-4 text-4xl font-serif italic uppercase text-ruah-950">Vitrine indisponível</h1>
+            <p className="mt-4 text-sm font-medium leading-relaxed text-ruah-500">{detail.message}</p>
+            <Link
+              href="/shop"
+              className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-ruah-950 px-7 text-xs font-bold uppercase tracking-[0.14em] text-white transition hover:bg-accent-gold"
+            >
+              Ver catálogo geral
+            </Link>
+          </div>
+        </section>
+        </main>
+        <Footer />
+      </>
+    );
   }
 
   appendAuditLog({
@@ -27,8 +85,9 @@ export default async function PublicCampaignPage(props: { params: Promise<{ camp
   const previewProducts = detail.products.slice(0, 3);
 
   return (
-    <main className="min-h-screen bg-white page-header-offset">
+    <>
       <Header />
+      <main className="min-h-screen bg-white page-header-offset">
 
       <section className="relative overflow-hidden border-b border-ruah-100 bg-ruah-50 py-12 lg:py-20">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(197,160,89,0.12),transparent_32%),radial-gradient(circle_at_82%_12%,rgba(23,44,54,0.08),transparent_28%)]" />
@@ -85,11 +144,11 @@ export default async function PublicCampaignPage(props: { params: Promise<{ camp
                 <div className="mt-8 grid grid-cols-2 gap-4 border-t border-ruah-100 pt-6">
                   <div className="rounded-2xl border border-ruah-100 bg-ruah-50/70 p-4">
                     <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Início</p>
-                    <p className="mt-2 text-sm font-semibold text-ruah-700">{detail.campaign?.startsAt ? new Date(detail.campaign.startsAt).toLocaleDateString('pt-BR') : 'Sem data'}</p>
+                    <p className="mt-2 text-sm font-semibold text-ruah-700">{formatCampaignDateForDisplay(detail.campaign?.startsAt) ?? 'Sem data'}</p>
                   </div>
                   <div className="rounded-2xl border border-ruah-100 bg-ruah-50/70 p-4">
                     <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ruah-400">Fim</p>
-                    <p className="mt-2 text-sm font-semibold text-ruah-700">{detail.campaign?.endsAt ? new Date(detail.campaign.endsAt).toLocaleDateString('pt-BR') : 'Sem data'}</p>
+                    <p className="mt-2 text-sm font-semibold text-ruah-700">{formatCampaignDateForDisplay(detail.campaign?.endsAt) ?? 'Sem data'}</p>
                   </div>
                 </div>
               </div>
@@ -150,7 +209,8 @@ export default async function PublicCampaignPage(props: { params: Promise<{ camp
         </div>
       </section>
 
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

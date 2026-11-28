@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { encodeSessionToken } from '@/lib/session-token';
+import { AUTH_SESSION_TTL_SECONDS, encodeSessionToken, shouldUseSecureSessionCookie } from '@/lib/session-token';
 import { isUserRole, type AuthSession, type UserRole } from '@/lib/auth-session';
 import { registerUser } from '@/lib/user-identity-store';
 import { registerTermsAcceptance } from '@/lib/terms-acceptance-store';
-import { upsertRegistration, type RegistrationPersona } from '@/lib/registration-store';
+import type { RegistrationPersona } from '@/lib/registration-persona';
+import { upsertRegistration } from '@/lib/registration-store';
 import {
   evaluateRegistrationCompleteness,
   PERSONA_ROLE,
@@ -12,30 +13,22 @@ import {
   resolveRegistrationStatus,
 } from '@/lib/registration-flow';
 import { appendAuditLog } from '@/lib/audit-log-store';
-
-interface RegisterPayload {
-  persona: RegistrationPersona;
-  fullName: string;
-  email: string;
-  password: string;
-  termsAccepted: boolean;
-  draft: Record<string, unknown>;
-}
-
-function isValidPayload(payload: unknown): payload is RegisterPayload {
-  if (!payload || typeof payload !== 'object') return false;
-  const body = payload as Record<string, unknown>;
-  if (body.persona !== 'ALMA' && body.persona !== 'FAROL' && body.persona !== 'SOPRO') return false;
-  if (typeof body.fullName !== 'string' || body.fullName.trim().length < 3) return false;
-  if (typeof body.email !== 'string' || body.email.trim().length < 5) return false;
-  if (typeof body.password !== 'string' || body.password.length < 6) return false;
-  if (typeof body.termsAccepted !== 'boolean') return false;
-  return typeof body.draft === 'object' && body.draft !== null;
-}
+import { canonicalizeRegistrationDraft, isValidRegistrationPayload, MAX_REGISTRATION_BODY_BYTES } from '@/lib/registration-contract';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+import { isTermPublished } from '@/lib/term-publication';
 
 export async function POST(request: Request) {
-  const payload = await request.json().catch(() => null);
-  if (!isValidPayload(payload)) return NextResponse.json({ error: 'validation_error' }, { status: 422 });
+  const csrfError = sameOriginMutationErrorResponse(request, { requireOrigin: true });
+  if (csrfError) return csrfError;
+  const body = await readJsonRequest(request, MAX_REGISTRATION_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
+  if (!isValidRegistrationPayload(payload)) return NextResponse.json({ error: 'validation_error' }, { status: 422 });
 
   const personaRole = PERSONA_ROLE[payload.persona];
   if (!isUserRole(personaRole)) return NextResponse.json({ error: 'invalid_role' }, { status: 422 });
@@ -67,7 +60,7 @@ export async function POST(request: Request) {
     fullName: payload.fullName.trim(),
     email: normalizedEmail,
     metadata: {
-      ...payload.draft,
+      ...canonicalizeRegistrationDraft(payload.draft, payload.termsAccepted),
       matrixMissingFields: completeness.missing,
       matrixComplete: completeness.complete,
     },
@@ -86,15 +79,17 @@ export async function POST(request: Request) {
 
   if (payload.termsAccepted) {
     const termType = PERSONA_TERM[payload.persona];
-    await registerTermsAcceptance({
-      userId: user.userId,
-      entityType: payload.persona === 'ALMA' ? 'consumer' : payload.persona === 'FAROL' ? 'industry' : 'artist',
-      entityId: user.userId,
-      termType,
-      termVersion: normalizeTermVersion(termType),
-      ipAddress: request.headers.get('x-forwarded-for') ?? undefined,
-      userAgent: request.headers.get('user-agent') ?? undefined,
-    });
+    if (isTermPublished(termType)) {
+      await registerTermsAcceptance({
+        userId: user.userId,
+        entityType: payload.persona === 'ALMA' ? 'consumer' : payload.persona === 'FAROL' ? 'industry' : 'artist',
+        entityId: user.userId,
+        termType,
+        termVersion: normalizeTermVersion(termType),
+        ipAddress: request.headers.get('x-forwarded-for') ?? undefined,
+        userAgent: request.headers.get('user-agent') ?? undefined,
+      });
+    }
   }
 
   const session: AuthSession = {
@@ -108,14 +103,14 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json(
     { ok: true, status, session, matrix: { complete: completeness.complete, missingFields: completeness.missing } },
-    { status: 201 }
+    { status: 201, headers: PRIVATE_NO_STORE_HEADERS }
   );
   response.cookies.set('ruah_session', encodeSessionToken(session), {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureSessionCookie(),
     path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: AUTH_SESSION_TTL_SECONDS,
   });
   return response;
 }

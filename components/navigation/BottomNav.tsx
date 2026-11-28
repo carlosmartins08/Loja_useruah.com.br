@@ -8,11 +8,13 @@ import { Home, ShoppingBag, ShoppingCart, User, Compass } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useUser } from '@/context/UserContext';
 import { resolveHomeByRole } from '@/lib/role-routing/access-routing';
+import { useStyleGuide } from '@/context/StyleGuideContext';
 
 export function BottomNav() {
   const pathname = usePathname();
   const { setIsCartOpen, cart } = useCart();
   const { userRole } = useUser();
+  const { openStyleGuide, isStyleGuideOpen } = useStyleGuide();
   const cartItemCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const accountHref = resolveHomeByRole(userRole);
 
@@ -25,22 +27,31 @@ export function BottomNav() {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-sticky bg-white/90 backdrop-blur-xl border-t border-ruah-100 pb-safe shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+    <nav aria-label="Navegação móvel" className="md:hidden fixed bottom-0 left-0 right-0 z-sticky bg-white/90 backdrop-blur-xl border-t border-ruah-100 pb-safe shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
       <div className="flex items-center justify-around h-16 px-4">
         {navItems.map((item) => {
-          const isActive = pathname === item.href;
+          const isHome = item.href === '/';
+          const isShop = item.href === '/shop';
+          const isActive = Boolean(
+            item.href && (
+              (isHome && pathname === '/') ||
+              (!isHome && (pathname === item.href || pathname.startsWith(`${item.href}/`))) ||
+              (isShop && ['/product', '/category', '/c'].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)))
+            ),
+          );
+          const isSelected = isActive || Boolean(item.isGuide && isStyleGuideOpen);
           const Icon = item.icon;
 
           const content = (
             <div className="flex flex-col items-center justify-center gap-1 relative w-full h-full">
               <div
                 className={`p-2 rounded-xl transition-all duration-300 ${
-                  isActive || (item.isGuide && pathname === '/guide') ? 'bg-ruah-950 text-white scale-110' : 'text-ruah-300'
+                  isSelected ? 'bg-ruah-950 text-white scale-110' : 'text-ruah-300'
                 }`}
               >
                 <Icon size={20} strokeWidth={isActive ? 2.5 : 2} />
               </div>
-              <span className={`text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors ${isActive ? 'text-ruah-950' : 'text-ruah-400'}`}>
+              <span className={`text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors ${isSelected ? 'text-ruah-950' : 'text-ruah-400'}`}>
                 {item.label}
               </span>
 
@@ -50,7 +61,7 @@ export function BottomNav() {
                 </span>
               )}
 
-              {isActive && (
+              {isSelected && (
                 <motion.div
                   layoutId="bottom-nav-indicator"
                   className="absolute -top-1 w-1 h-1 bg-accent-gold rounded-full"
@@ -73,9 +84,11 @@ export function BottomNav() {
               <button
                 key={item.label}
                 onClick={() => {
-                  const btn = document.querySelector('[data-guide-trigger="true"]') as HTMLButtonElement;
-                  if (btn) btn.click();
+                  openStyleGuide();
                 }}
+                aria-label="Abrir guia de estilo"
+                aria-haspopup="dialog"
+                aria-expanded={isStyleGuideOpen}
                 className="flex-1 h-full flex items-center justify-center active:scale-90 transition-transform"
               >
                 {content}
@@ -84,7 +97,7 @@ export function BottomNav() {
           }
 
           return (
-            <Link key={item.label} href={item.href || '#'} className="flex-1 h-full flex items-center justify-center active:scale-90 transition-transform">
+            <Link key={item.label} href={item.href || '#'} aria-current={isActive ? 'page' : undefined} className="flex-1 h-full flex items-center justify-center active:scale-90 transition-transform">
               {content}
             </Link>
           );

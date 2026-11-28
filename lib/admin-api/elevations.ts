@@ -3,6 +3,7 @@ import { getActorFromRequest } from '@/lib/access-control';
 import { canManageFinancialOperations } from '@/lib/role-matrix/permission-matrix';
 import type { ElevationStatus } from '@/lib/privilege-elevation-store';
 import { expireStalePrivilegeElevations, listPrivilegeElevations } from '@/lib/privilege-elevation-store';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
 
 export async function handleAdminElevationsGet(request: Request) {
   const actor = getActorFromRequest(request);
@@ -18,5 +19,5 @@ export async function handleAdminElevationsGet(request: Request) {
   const rows = allowed.includes(status as ElevationStatus)
     ? listPrivilegeElevations({ status: status as ElevationStatus })
     : listPrivilegeElevations();
-  return NextResponse.json({ ok: true, elevations: rows });
+  return NextResponse.json({ ok: true, elevations: rows }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

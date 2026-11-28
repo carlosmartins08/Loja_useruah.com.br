@@ -1,4 +1,5 @@
 ﻿import type { Metadata, Viewport } from 'next';
+import { DEFAULT_OPEN_GRAPH_IMAGE } from '@/lib/seo/metadata';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -30,14 +31,7 @@ export const metadata: Metadata = {
     title: 'UseRuah | Moda Cristã com Propósito',
     description: 'Conectando a comunidade cristã através da moda autoral e design com propósito.',
     siteName: 'UseRuah',
-    images: [
-      {
-        url: 'https://useruah.com.br/brand/92ppi/logo-wordmark-dark1200x630.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'UseRuah Moda Cristã',
-      },
-    ],
+    images: [DEFAULT_OPEN_GRAPH_IMAGE],
   },
   icons: {
     icon: [
@@ -65,6 +59,8 @@ import { ExitIntent } from '@/components/commerce/ExitIntent';
 
 import { PageTransition } from '@/components/navigation/PageTransition';
 import { BottomNav } from '@/components/navigation/BottomNav';
+import { StyleGuideProvider } from '@/context/StyleGuideContext';
+import { MotionPreferenceProvider } from '@/components/providers/MotionPreferenceProvider';
 
 export default function RootLayout({
   children,
@@ -74,22 +70,26 @@ export default function RootLayout({
   return (
     <html lang="pt-BR">
        <body className="font-sans antialiased bg-white text-gray-900 overflow-x-hidden">
-        <Suspense fallback={null}>
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ''} />
-        </Suspense>
-        <UserProvider>
-          <CartProvider>
-            <PageTransition>
-              <div className="mobile-app-shell">
-                {children}
-              </div>
-            </PageTransition>
-            <CartDrawer />
-            <BottomNav />
-            <WhatsAppSticky />
-            <ExitIntent />
-          </CartProvider>
-        </UserProvider>
+        <MotionPreferenceProvider>
+          <Suspense fallback={null}>
+            <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ''} />
+          </Suspense>
+          <UserProvider>
+            <CartProvider>
+              <StyleGuideProvider>
+                <PageTransition>
+                  <div className="mobile-app-shell">
+                    {children}
+                  </div>
+                </PageTransition>
+                <CartDrawer />
+                <BottomNav />
+                <WhatsAppSticky />
+                <ExitIntent />
+              </StyleGuideProvider>
+            </CartProvider>
+          </UserProvider>
+        </MotionPreferenceProvider>
       </body>
     </html>
   );

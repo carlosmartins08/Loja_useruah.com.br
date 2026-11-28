@@ -6,6 +6,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   quality-and-smoke:
     runs-on: ubuntu-latest
@@ -13,21 +16,172 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true # Required for PR base/head fetch; removed before project scripts run.
+
+      - name: Prepare PR Gate Context
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          : "${PR_BASE_SHA:?Missing pull request base SHA}"
+          : "${PR_HEAD_SHA:?Missing pull request head SHA}"
+          : "${PR_NUMBER:?Missing pull request number}"
+
+          git fetch --no-tags origin "$PR_BASE_SHA"
+          if ! git cat-file -e "${PR_HEAD_SHA}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "refs/pull/${PR_NUMBER}/head:refs/remotes/origin/pr-${PR_NUMBER}-head"
+          fi
+          git cat-file -e "${PR_BASE_SHA}^{commit}"
+          git cat-file -e "${PR_HEAD_SHA}^{commit}"
+
+          merge_base="$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")"
+          changed_files_file="$RUNNER_TEMP/changed-files.nul"
+          pr_body_file="$RUNNER_TEMP/pr-body.md"
+          git diff --no-renames --name-only -z "$merge_base" "$PR_HEAD_SHA" -- > "$changed_files_file"
+          printf '%s' "${PR_BODY:-}" > "$pr_body_file"
+
+          {
+            echo "CHANGED_FILES_FILE=$changed_files_file"
+            echo "PR_BODY_FILE=$pr_body_file"
+          } >> "$GITHUB_ENV"
+
+      - name: Remove Checkout Credentials Before Running Project Code
+        run: |
+          set -euo pipefail
+          runner_temp="${RUNNER_TEMP:?RUNNER_TEMP is required}"
+          find "$runner_temp" -mindepth 1 -maxdepth 1 -type f -name 'git-credentials-*.config' -delete
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install
         run: npm ci
 
+      - name: Session Token Tests
+        run: npm run test:session-token
+
+      - name: Registration Contract Tests
+        run: npm run test:registration-contract
+
+      - name: Registration Action Response Tests
+        run: npm run test:registration-action-response
+
+      - name: Admin Registrations Handler Tests
+        run: npm run test:admin-registrations-handler
+
+      - name: Ops Alerts Handler Tests
+        run: npm run test:ops-alerts-handler
+
+      - name: Admin Dimona Test Handler Tests
+        run: npm run test:admin-dimona-test-handler
+
+      - name: Admin Supplier Intelligence Handler Tests
+        run: npm run test:admin-supplier-intelligence-handler
+
+      - name: Dimona Client Security Tests
+        run: npm run test:dimona-client
+
+      - name: Campaign Availability Tests
+        run: npm run test:campaign-availability
+
+      - name: Campaign List Loader Tests
+        run: npm run test:campaign-list-loader
+
+      - name: Catalog Presentation Tests
+        run: npm run test:catalog-presentation
+
+      - name: Agent Route Tests
+        run: npm run test:agent-route
+
+      - name: Access Control Policy Tests
+        run: npm run test:access-control-policies
+
+      - name: Campaign Product Handler Tests
+        run: npm run test:campaign-product-handlers
+
+      - name: Campaign Lifecycle Handler Tests
+        run: npm run test:campaign-lifecycle-handlers
+
+      - name: Artwork POST Handler Tests
+        run: npm run test:artwork-post-handler
+
+      - name: Artwork List Handler Tests
+        run: npm run test:artwork-list-handler
+
+      - name: Artwork Review Handler Tests
+        run: npm run test:artwork-review-handler
+
+      - name: Public Campaign Handler Tests
+        run: npm run test:public-campaign-handler
+
+      - name: Catalog Items GET Handler Tests
+        run: npm run test:catalog-items-get-handler
+
+      - name: Catalog Item Publish Handler Tests
+        run: npm run test:catalog-item-publish-handler
+
+      - name: Catalog Item Ready Handler Tests
+        run: npm run test:catalog-item-ready-handler
+
+      - name: Catalog Item Reopen Handler Tests
+        run: npm run test:catalog-item-reopen-handler
+
+      - name: Campaign Product Readiness Tests
+        run: npm run test:campaign-product-readiness
+
+      - name: Product Purchase Readiness Tests
+        run: npm run test:product-purchase-readiness
+
+      - name: Campaign Reject Handler Tests
+        run: npm run test:campaign-reject-handler
+
+      - name: Ticket Reply Handler Tests
+        run: npm run test:ticket-reply-handler
+
+      - name: Ticket Ambiguous Reconciliation Tests
+        run: npm run test:ticket-ambiguous-reconciliation
+
+      - name: Affiliate Link Status Handler Tests
+        run: npm run test:affiliate-link-status-handler
+
+      - name: Production Job Detail Handler Tests
+        run: npm run test:production-job-detail-handler
+
+      - name: Production Eligible Orders Handler Tests
+        run: npm run test:production-eligible-orders-handler
+
+      - name: Terms Acceptance Handler Tests
+        run: npm run test:terms-accept-handler
+
+      - name: Admin Matrix Audit Handler Tests
+        run: npm run test:admin-matrix-audit-handler
+
+      - name: SEO Metadata Tests
+        run: npm run test:seo-metadata
+
+      - name: Registration Draft Progress Tests
+        run: npm run test:registration-draft-progress
+
+      - name: Cart Storage Tests
+        run: npm run test:cart-storage
+
       - name: Pre-Merge Gate
-        env:
-          EXECUTED_CHECKS: check,pr:gate,pr:impact
+        if: github.event_name == 'pull_request'
         run: npm run pr:premerge
+
+      - name: Push Quality Checks
+        if: github.event_name == 'push'
+        run: npm run check
 
       - name: Critical Alerts
         run: npm run alert:critical
@@ -57,6 +211,7 @@ jobs:
           curl -fsS http://127.0.0.1:3000/shop >/dev/null
           curl -fsS http://127.0.0.1:3000/product/1 >/dev/null
           curl -fsS http://127.0.0.1:3000/checkout >/dev/null
+          npm run qa:public:smoke
 
       - name: Stop App
         if: always()

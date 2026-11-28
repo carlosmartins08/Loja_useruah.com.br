@@ -4,6 +4,9 @@ import { join } from 'path';
 import { readdirSync } from 'fs';
 import { createHash } from 'crypto';
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { isProductionLikeEnvironment } from '@/lib/runtime-environment';
+
+export { isProductionLikeEnvironment } from '@/lib/runtime-environment';
 
 type MysqlModule = {
   createPool: (config: {
@@ -154,35 +157,6 @@ function ensureTmpDirForDrivers() {
 
 function normalizeEnvironment(value: string | undefined) {
   return value?.trim().toLowerCase() ?? '';
-}
-
-function isExternalBaseUrl(value: string | undefined) {
-  if (!value?.trim()) return false;
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === 'https:' && !['localhost', '127.0.0.1', '::1'].includes(url.hostname);
-  } catch {
-    return false;
-  }
-}
-
-export function isProductionLikeEnvironment() {
-  const markedEnvironment = [
-    process.env.NODE_ENV,
-    process.env.APP_ENV,
-    process.env.APP_ENVIRONMENT,
-    process.env.DEPLOY_ENV,
-    process.env.VERCEL_ENV,
-  ].some((value) => {
-    const normalized = normalizeEnvironment(value);
-    return ['production', 'prod', 'hml', 'homolog', 'homologacao', 'staging', 'stage'].includes(normalized);
-  });
-
-  const externalBaseConfigured = [process.env.HML_BASE_URL, process.env.APP_BASE_URL, process.env.PUBLIC_APP_URL].some((value) =>
-    isExternalBaseUrl(value)
-  );
-
-  return markedEnvironment || externalBaseConfigured;
 }
 
 function assertProductionPersistenceConfiguration() {

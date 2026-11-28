@@ -159,7 +159,7 @@ async function run() {
     'POST',
     '/api/artworks',
     {
-      sourceAsset: 'qa://artwork/catalog-integration',
+      sourceAsset: 'https://artwork.test.invalid/catalog-integration.svg',
       metadata: {
         theme: 'Catalogo integrado',
         category: 'manifesto',

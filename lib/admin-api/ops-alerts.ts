@@ -1,15 +1,67 @@
 import { NextResponse } from 'next/server';
-import { getActorFromRequest, isRbacActive } from '@/lib/access-control';
+import { getActorFromRequest, isRbacConfigured, type AccessActor } from '@/lib/access-control';
 import { appendIntegrationLog, listIntegrationLogs } from '@/lib/integration-log-store';
 import { emitOpsOverdueAlert } from '@/lib/ops-alert-overdue-alerts';
 import { isOpsAlertOverdue, readOpsAlertSla } from '@/lib/ops-alert-sla';
 import { getOpsAlertState, listOpsAlertStates, upsertOpsAlertState, type OpsAlertWorkflowStatus } from '@/lib/ops-alert-state-store';
-import { canApproveImpactReviews, canManageFinancialOperations } from '@/lib/role-matrix/permission-matrix';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+import { canAccessOpsAlertAction, canReadOpsAlertsRole, getOpsAlertActionPrefixes } from '@/lib/ops-alert-scope';
 
 interface UpdateOpsAlertPayload {
   workflowStatus: OpsAlertWorkflowStatus;
   owner: string;
   note?: string;
+}
+
+type OpsAlertActor = AccessActor;
+
+interface OpsAlertLog {
+  id: string;
+  action: string;
+  createdAt: string;
+  provider: string;
+  success: boolean;
+  requestPayload?: unknown;
+  responsePayload?: unknown;
+  statusCode?: number;
+  errorMessage?: string;
+}
+
+interface OpsAlertState {
+  alertId: string;
+  workflowStatus: OpsAlertWorkflowStatus;
+  owner: string;
+  updatedAt: string;
+  updatedBy: string;
+  note?: string;
+}
+
+interface OpsAlertSlaConfig {
+  newHours: number;
+  inProgressHours: number;
+}
+
+export interface AdminOpsAlertsDependencies {
+  isRbacConfigured: () => boolean;
+  getActorFromRequest: (request: Request) => OpsAlertActor | null;
+  listIntegrationLogs: (filter: { provider: string; actionPrefix: string; limit: number }) => OpsAlertLog[];
+  appendIntegrationLog: (input: {
+    provider: string;
+    action: string;
+    requestPayload?: unknown;
+    responsePayload?: unknown;
+    statusCode?: number;
+    success: boolean;
+    errorMessage?: string;
+  }) => Promise<unknown>;
+  emitOpsOverdueAlert: (summary: { overdue: number; total: number; critical: number; impactAlerts: number; payoutRiskAlerts: number }) => Promise<unknown>;
+  isOpsAlertOverdue: (input: { createdAt: string; workflowStatus: OpsAlertWorkflowStatus; sla: OpsAlertSlaConfig }) => boolean;
+  readOpsAlertSla: () => OpsAlertSlaConfig;
+  getOpsAlertState: (id: string) => OpsAlertState | null;
+  listOpsAlertStates: () => Record<string, OpsAlertState>;
+  upsertOpsAlertState: (input: { alertId: string; workflowStatus: OpsAlertWorkflowStatus; owner: string; note?: string; updatedBy: string }) => OpsAlertState;
+  json?: (body: unknown, init?: ResponseInit) => Response;
+  privateNoStoreHeaders?: HeadersInit;
 }
 
 function parsePayload(payload: unknown): UpdateOpsAlertPayload | null {
@@ -24,45 +76,44 @@ function parsePayload(payload: unknown): UpdateOpsAlertPayload | null {
   return { workflowStatus: status, owner: owner.trim(), note: typeof row.note === 'string' ? row.note : undefined };
 }
 
-function ensureAdminOpsAccess(request: Request) {
-  const actor = getActorFromRequest(request);
-  if (isRbacActive()) {
-    const allowed = canManageFinancialOperations(actor?.actorRole) || canApproveImpactReviews(actor?.actorRole);
-    if (!allowed) return { actor, error: NextResponse.json({ error: 'forbidden' }, { status: 403 }) };
+export function createAdminOpsAlertsHandlers(deps: AdminOpsAlertsDependencies) {
+  const json = deps.json ?? ((body, init) => NextResponse.json(body, init));
+  const privateNoStoreHeaders = deps.privateNoStoreHeaders ?? PRIVATE_NO_STORE_HEADERS;
+  const privateJson = (body: unknown, status?: number) => json(body, {
+    ...(status ? { status } : {}),
+    headers: privateNoStoreHeaders,
+  });
+
+  function ensureAdminOpsAccess(request: Request):
+    | { ok: true; actor: AccessActor }
+    | { ok: false; error: Response } {
+    if (!deps.isRbacConfigured()) return { ok: false, error: privateJson({ error: 'service_unavailable' }, 503) };
+    const actor = deps.getActorFromRequest(request);
+    if (!actor) return { ok: false, error: privateJson({ error: 'unauthorized' }, 401) };
+    if (!canReadOpsAlertsRole(actor.actorRole)) return { ok: false, error: privateJson({ error: 'forbidden' }, 403) };
+
+    return { ok: true, actor };
   }
 
-  return { actor, error: null };
-}
-
-export async function handleAdminOpsAlertsGet(request: Request) {
-  const { error } = ensureAdminOpsAccess(request);
-  if (error) return error;
+  async function handleAdminOpsAlertsGet(request: Request) {
+  const access = ensureAdminOpsAccess(request);
+  if (!access.ok) return access.error;
+  const { actor } = access;
 
   const { searchParams } = new URL(request.url);
   const limitRaw = Number(searchParams.get('limit') ?? '40');
   const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 200) : 40;
 
-  const impact = listIntegrationLogs({
-    provider: 'internal_ops',
-    actionPrefix: 'impact_review_notify.',
-    limit: 200,
-  });
-  const payoutRisk = listIntegrationLogs({
-    provider: 'internal_ops',
-    actionPrefix: 'payout_batch_settlement.alert.at_risk',
-    limit: 200,
-  });
-  const overdueOps = listIntegrationLogs({
-    provider: 'internal_ops',
-    actionPrefix: 'ops_alerts.alert.overdue',
-    limit: 200,
-  });
+  const scopedLogs = getOpsAlertActionPrefixes(actor.actorRole).flatMap((actionPrefix) =>
+    deps.listIntegrationLogs({ provider: 'internal_ops', actionPrefix, limit: 200 })
+  );
 
-  const merged = [...impact, ...payoutRisk, ...overdueOps]
+  const merged = scopedLogs
+    .filter((row) => canAccessOpsAlertAction(actor.actorRole, row.action))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit);
-  const states = listOpsAlertStates();
-  const sla = readOpsAlertSla();
+  const states = deps.listOpsAlertStates();
+  const sla = deps.readOpsAlertSla();
   const alerts = merged
     .map((row) => ({
       ...row,
@@ -76,7 +127,7 @@ export async function handleAdminOpsAlertsGet(request: Request) {
     }))
     .map((row) => ({
       ...row,
-      isOverdue: isOpsAlertOverdue({
+      isOverdue: deps.isOpsAlertOverdue({
         createdAt: row.createdAt,
         workflowStatus: row.state.workflowStatus,
         sla,
@@ -96,27 +147,39 @@ export async function handleAdminOpsAlertsGet(request: Request) {
     sla,
   };
 
-  await emitOpsOverdueAlert({
-    overdue: summary.overdue,
-    total: summary.total,
-    critical: summary.critical,
-    impactAlerts: summary.impactAlerts,
-    payoutRiskAlerts: summary.payoutRiskAlerts,
-  });
+  if (actor.actorRole === 'platform_admin') {
+    await deps.emitOpsOverdueAlert({
+      overdue: summary.overdue,
+      total: summary.total,
+      critical: summary.critical,
+      impactAlerts: summary.impactAlerts,
+      payoutRiskAlerts: summary.payoutRiskAlerts,
+    });
+  }
 
-  return NextResponse.json({ ok: true, summary, alerts });
-}
+    return privateJson({ ok: true, summary, alerts });
+  }
 
-export async function handleAdminOpsAlertPatch(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { actor, error } = ensureAdminOpsAccess(request);
-  if (error) return error;
-
-  const payload = parsePayload(await request.json().catch(() => null));
-  if (!payload) return NextResponse.json({ error: 'validation_error' }, { status: 422 });
+  async function handleAdminOpsAlertPatch(request: Request, context: { params: Promise<{ id: string }> }) {
+  const access = ensureAdminOpsAccess(request);
+  if (!access.ok) return access.error;
+  const { actor } = access;
 
   const { id } = await context.params;
-  const previous = getOpsAlertState(id);
-  const state = upsertOpsAlertState({
+  if (actor.actorRole !== 'platform_admin') {
+    const visibleAlert = getOpsAlertActionPrefixes(actor.actorRole).some((actionPrefix) =>
+      deps.listIntegrationLogs({ provider: 'internal_ops', actionPrefix, limit: 200 }).some(
+        (row) => row.id === id && canAccessOpsAlertAction(actor.actorRole, row.action)
+      )
+    );
+    if (!visibleAlert) return privateJson({ error: 'not_found' }, 404);
+  }
+
+  const payload = parsePayload(await request.json().catch(() => null));
+  if (!payload) return privateJson({ error: 'validation_error' }, 422);
+
+  const previous = deps.getOpsAlertState(id);
+  const state = deps.upsertOpsAlertState({
     alertId: id,
     workflowStatus: payload.workflowStatus,
     owner: payload.owner,
@@ -124,7 +187,7 @@ export async function handleAdminOpsAlertPatch(request: Request, context: { para
     updatedBy: actor?.actorId ?? 'unknown',
   });
 
-  await appendIntegrationLog({
+  await deps.appendIntegrationLog({
     provider: 'internal_ops',
     action: 'ops_alerts.workflow.updated',
     requestPayload: {
@@ -143,5 +206,24 @@ export async function handleAdminOpsAlertPatch(request: Request, context: { para
     statusCode: 200,
     success: true,
   });
-  return NextResponse.json({ ok: true, state });
+  return privateJson({ ok: true, state });
+  }
+
+  return { handleAdminOpsAlertsGet, handleAdminOpsAlertPatch };
 }
+
+const productionHandlers = createAdminOpsAlertsHandlers({
+  isRbacConfigured,
+  getActorFromRequest,
+  listIntegrationLogs,
+  appendIntegrationLog,
+  emitOpsOverdueAlert,
+  isOpsAlertOverdue,
+  readOpsAlertSla,
+  getOpsAlertState,
+  listOpsAlertStates,
+  upsertOpsAlertState,
+});
+
+export const handleAdminOpsAlertsGet = productionHandlers.handleAdminOpsAlertsGet;
+export const handleAdminOpsAlertPatch = productionHandlers.handleAdminOpsAlertPatch;

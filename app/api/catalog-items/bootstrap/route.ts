@@ -1,20 +1,54 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
 import { appendAuditLog } from '@/lib/audit-log-store';
-import { canManageCatalog, getActorFromRequest } from '@/lib/access-control';
-import { createCatalogItem, markCatalogItemReady, publishCatalogItem } from '@/lib/catalog-item-store';
+import { canManageCatalog, getActorFromRequest, isRbacActive } from '@/lib/access-control';
+import { createCatalogItem, getCatalogItem, markCatalogItemReady, publishCatalogItem } from '@/lib/catalog-item-store';
 import { upsertApprovedArtwork } from '@/lib/artwork-store';
 import { approveImpactReview, createImpactReview, getPendingImpactReviewByEntity } from '@/lib/impact-review-store';
 import { BRAND_BOOTSTRAP_SEEDS } from '@/lib/brand-assets';
+import { isProductionLikeEnvironment, isVercelPreviewEnvironment } from '@/lib/runtime-environment';
+
+function isIsolatedCatalogQaRuntime() {
+  if (process.env.QA_REQUIRE_ISOLATED_DATABASE !== 'true') return false;
+  if (!/^\.tmp-store[\\/]qa-next-[a-z0-9-]+$/i.test(process.env.QA_NEXT_DIST_DIR ?? '')) return false;
+
+  try {
+    const databaseUrl = new URL(process.env.DATABASE_URL ?? '');
+    const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\//, ''));
+    return ['mysql:', 'mysql2:'].includes(databaseUrl.protocol) && /(qa|test|disposable|ephemeral)/i.test(databaseName);
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
+  if ((isProductionLikeEnvironment() || isVercelPreviewEnvironment()) && !isIsolatedCatalogQaRuntime()) {
+    return NextResponse.json({ error: 'not_found' }, { status: 404 });
+  }
+
   const actor = getActorFromRequest(request);
-  if (!canManageCatalog(actor)) {
+  // Keep the documented anonymous seed path isolated to local non-RBAC development.
+  // Catalog management APIs themselves always require curator/admin authorization.
+  const canRunLocalBootstrap = !actor && !isRbacActive();
+  if (!canRunLocalBootstrap && !canManageCatalog(actor)) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
   const results: Array<{ catalogItemId: string; created: boolean; published: boolean }> = [];
 
   for (const seed of BRAND_BOOTSTRAP_SEEDS) {
+    const existing = await getCatalogItem(seed.id);
+    if (existing) {
+      results.push({
+        catalogItemId: existing.catalogItemId,
+        created: false,
+        published: existing.publicationStatus === 'published',
+      });
+      continue;
+    }
+
     const artworkId = `ART-SEED-${seed.id}`;
     await upsertApprovedArtwork({
       artworkId,
@@ -29,7 +63,6 @@ export async function POST(request: Request) {
 
     const { item, created } = await createCatalogItem({
       catalogItemId: seed.id,
-      overwriteExisting: true,
       artworkId,
       productBaseId: seed.productBaseId,
       name: seed.name,
@@ -94,7 +127,7 @@ export async function POST(request: Request) {
     entity_type: 'CatalogItem',
     entity_id: 'seed-batch',
     previous_status: 'none',
-    new_status: 'published',
+    new_status: results.every((result) => result.published) ? 'published' : 'partial',
     reason: 'bootstrap_seed',
   });
 

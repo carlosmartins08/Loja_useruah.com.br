@@ -15,7 +15,6 @@ import Link from 'next/link';
 interface ProductInteractiveProps {
   id: string;
   name: string;
-  price: number;
   basePrice: number;
   image: string;
   variantId: string;
@@ -29,6 +28,7 @@ interface ProductInteractiveProps {
   campaignContext?: ShopCampaignContext | null;
   selectedColor?: string;
   colorOptions?: string[];
+  purchaseEnabled: boolean;
   onColorChange?: (color: string) => void;
 }
 
@@ -44,12 +44,11 @@ const COLOR_SWATCHES: Record<string, string> = {
 export function ProductInteractive({
   id,
   name,
-  price,
   basePrice,
   image,
   variantId,
   variantLabel,
-  productionDays = 7,
+  productionDays,
   installmentCount = 3,
   sizeOptions = ['P', 'M', 'G', 'GG'],
   printOptions = ['Serigrafia'],
@@ -58,6 +57,7 @@ export function ProductInteractive({
   campaignContext,
   selectedColor,
   colorOptions,
+  purchaseEnabled,
   onColorChange,
 }: ProductInteractiveProps) {
   const router = useRouter();
@@ -99,8 +99,8 @@ export function ProductInteractive({
   });
 
   const handleAddToCart = () => {
+    if (!purchaseEnabled) return;
     addToCart({
-      lineId: `${id}:${variantId}:${size} | ${color} | ${printType} | ${packaging}`,
       id,
       variantId,
       variantLabel,
@@ -111,6 +111,7 @@ export function ProductInteractive({
       quantity,
       spec: `${size} | ${color} | ${printType} | ${packaging}`,
       productionDays,
+      productionDaysOrigin: productionDays === undefined ? undefined : 'merchandising',
       pricingPolicyMinPrice,
       campaignId: campaignContext?.campaignId,
       campaignName: campaignContext?.campaignName,
@@ -130,11 +131,13 @@ export function ProductInteractive({
   };
 
   const handleBuyNow = () => {
+    if (!purchaseEnabled) return;
     handleAddToCart();
     router.push('/checkout');
   };
 
   const handleInstantCheckout = (method: 'pix' | 'wallet') => {
+    if (!purchaseEnabled) return;
     handleAddToCart();
     router.push(`/checkout?instant=${method}`);
   };
@@ -190,12 +193,12 @@ export function ProductInteractive({
 
                   <div className="p-6 bg-accent-gold/5 rounded-2xl border border-accent-gold/20 flex flex-col gap-2">
                      <p className="text-xs text-accent-gold font-bold uppercase tracking-[0.1em] leading-relaxed">
-                        Ao confirmar, seu item segue para produção em até {productionDays} dias úteis. Depois da aprovação, alterações de arte, cor ou tamanho podem ficar indisponíveis.
+                         Confira as opções de arte, cor e tamanho e consulte o prazo deste produto antes de confirmar.
                      </p>
                   </div>
 
                   <div className="flex flex-col gap-4">
-                     <button type="button" onClick={handleAddToCart}
+                     <button type="button" disabled={!purchaseEnabled} onClick={handleAddToCart}
                        className="w-full bg-ruah-950 text-white py-6 rounded-2xl font-bold uppercase text-xs tracking-[0.1em] hover:bg-accent-gold transition-all"
                      >
                         Confirmar e adicionar ao carrinho
@@ -215,7 +218,7 @@ export function ProductInteractive({
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-accent-gold pulse-soft" />
-              <span className="text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold">Produção sob demanda</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold">Prazo por produto</span>
             </div>
           </div>
           <span className="text-5xl font-serif text-ruah-950 tracking-tighter">R$ {unitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
@@ -229,12 +232,7 @@ export function ProductInteractive({
                    {priceComposition.tierLabel}
                  </span>
                </>
-             ) : (
-               <>
-                 <span className="text-xs text-ruah-300 line-through font-bold tracking-[0.1em] uppercase">DE R$ {(price * 1.4).toFixed(2)}</span>
-                 <span className="bg-ruah-50 text-ruah-950 text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-[0.1em]">Oferta atual</span>
-               </>
-             )}
+             ) : null}
           </div>
           <p className="text-sm font-medium text-ruah-500 mt-2">
             ou {installmentCount}x de R$ {installmentValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -252,20 +250,22 @@ export function ProductInteractive({
 
        <div className="bg-ruah-950 text-white p-6 rounded-3xl flex flex-col gap-4 shadow-xl">
           <div className="flex justify-between items-center">
-             <span className="text-xs font-bold uppercase tracking-[0.1em] text-white/40 italic">Prazo estimado</span>
+              <span className="text-xs font-bold uppercase tracking-[0.1em] text-white/40 italic">Prazo de produção</span>
              <div className="flex items-center gap-2">
-                <span className="text-lg font-serif italic">{productionDays}</span>
-                <span className="text-xs font-bold uppercase text-white/40">Dias Úteis</span>
+                 <span className="text-lg font-serif italic">{productionDays ?? 'Sob consulta'}</span>
+                 {productionDays !== undefined ? <span className="text-xs font-bold uppercase text-white/40">Dias Úteis</span> : null}
              </div>
           </div>
-          <div className="flex gap-1 h-1.5">
-             <div className="flex-[3] bg-accent-gold rounded-full" />
-             <div className="flex-[1] bg-white/20 rounded-full" />
-             <div className="flex-[1] bg-white/10 rounded-full" />
-          </div>
+           {productionDays !== undefined ? (
+             <div className="flex gap-1 h-1.5">
+                <div className="flex-[3] bg-accent-gold rounded-full" />
+                <div className="flex-[1] bg-white/20 rounded-full" />
+                <div className="flex-[1] bg-white/10 rounded-full" />
+             </div>
+           ) : null}
           <div className="flex justify-between text-xs font-bold uppercase tracking-[0.1em]">
-             <span className="text-accent-gold">Produção ({productionDays}d)</span>
-             <span className="text-white/40">Entrega (2d)</span>
+              <span className="text-accent-gold">{productionDays === undefined ? 'Prazo sob consulta' : `Produção (${productionDays}d)`}</span>
+             <span className="text-white/40">Entrega: depende do endereço</span>
           </div>
        </div>
 
@@ -275,7 +275,7 @@ export function ProductInteractive({
             <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400 mb-4">Cores disponíveis</h3>
             <div className="flex gap-3">
                {resolvedColorOptions.map((option) => (
-                 <button type="button" key={option}
+                 <button type="button" key={option} aria-pressed={color === option}
                   onClick={() => {
                     if (onColorChange) {
                       onColorChange(option);
@@ -308,7 +308,7 @@ export function ProductInteractive({
             </div>
             <div className="flex gap-3">
                {sizeOptions.map((s) => (
-                 <button type="button" key={s}
+                 <button type="button" key={s} aria-pressed={size === s}
                    onClick={() => setInternalSize(s)}
                   className={`w-12 h-12 rounded-xl text-xs font-bold tracking-[0.1em] transition-all border flex items-center justify-center ${
                     size === s 
@@ -326,7 +326,7 @@ export function ProductInteractive({
             <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400 mb-4">Técnica de Estamparia</h3>
              <div className="flex flex-wrap gap-3">
                 {printOptions.map((p) => (
-                  <button type="button" key={p}
+                  <button type="button" key={p} aria-pressed={printType === p}
                    onClick={() => setInternalPrintType(p)}
                    className={`px-6 py-3 rounded-xl text-xs font-bold tracking-[0.1em] transition-all border ${
                      printType === p 
@@ -344,7 +344,7 @@ export function ProductInteractive({
              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400 mb-4">Embalagem</h3>
              <div className="flex gap-4">
                 {packagingOptions.map((option) => (
-                  <button type="button" key={option.name}
+                  <button type="button" key={option.name} aria-pressed={packaging === option.name}
                    onClick={() => setInternalPackaging(option.name)}
                    className={`flex-1 p-5 rounded-2xl border-2 transition-all text-left flex flex-col gap-2 ${
                      packaging === option.name
@@ -363,36 +363,41 @@ export function ProductInteractive({
        <div className="flex flex-col gap-4">
           <div className="p-6 border border-dashed border-ruah-200 rounded-3xl bg-ruah-50/30">
              <p className="text-sm font-medium text-ruah-500 leading-relaxed">
-                <span className="text-ruah-950">Produção do pedido</span>: seu item é preparado sob demanda. O prazo de {productionDays} dias úteis cobre produção, acabamento e conferência.
+                 <span className="text-ruah-950">Prazo deste produto</span>: {productionDays === undefined ? 'sob consulta.' : `${productionDays} dias úteis, conforme informado na página do produto.`}
              </p>
           </div>
           <div className="flex items-center gap-4 bg-ruah-50 rounded-2xl p-2 px-4 self-start">
-             <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-lg transition-colors text-ruah-950"><Minus size={14} /></button>
-             <span className="font-mono font-bold w-4 text-center text-ruah-950">{quantity}</span>
-             <button type="button" onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-lg transition-colors text-ruah-950"><Plus size={14} /></button>
+             <button type="button" aria-label="Diminuir quantidade" onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-lg transition-colors text-ruah-950"><Minus size={14} /></button>
+             <output aria-label={`Quantidade de ${name}: ${quantity}`} className="font-mono font-bold w-4 text-center text-ruah-950">{quantity}</output>
+             <button type="button" aria-label="Aumentar quantidade" onClick={() => setQuantity(quantity + 1)} className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-lg transition-colors text-ruah-950"><Plus size={14} /></button>
           </div>
-          <button type="button" onClick={() => setIsReviewing(true)}
-            className="w-full bg-ruah-950 text-white py-6 rounded-2xl font-bold uppercase text-[11px] tracking-[0.1em] hover:bg-accent-gold transition-all active:scale-[0.98] shadow-2xl flex items-center justify-center gap-3 group"
+          {!purchaseEnabled ? (
+            <p id="purchase-unavailable" role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-950">
+              Compra temporariamente indisponível: cor e tamanho ainda não têm vínculo verificável com o SKU enviado no pedido.
+            </p>
+          ) : null}
+          <button type="button" disabled={!purchaseEnabled} aria-describedby={!purchaseEnabled ? 'purchase-unavailable' : undefined} onClick={() => setIsReviewing(true)}
+            className="w-full bg-ruah-950 text-white py-6 rounded-2xl font-bold uppercase text-[11px] tracking-[0.1em] hover:bg-accent-gold transition-all active:scale-[0.98] shadow-2xl flex items-center justify-center gap-3 group disabled:cursor-not-allowed disabled:opacity-50"
           >
              ADICIONAR AO CARRINHO 
              <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
           </button>
-          <button type="button" id="buy-now"
+          <button type="button" id="buy-now" disabled={!purchaseEnabled} aria-describedby={!purchaseEnabled ? 'purchase-unavailable' : undefined}
             onClick={handleBuyNow}
-            className="w-full bg-white border border-ruah-100 py-6 rounded-2xl font-bold uppercase text-[11px] tracking-[0.1em] hover:border-accent-gold transition-all active:scale-[0.98] text-ruah-950 flex items-center justify-center gap-3"
+            className="w-full bg-white border border-ruah-100 py-6 rounded-2xl font-bold uppercase text-[11px] tracking-[0.1em] hover:border-accent-gold transition-all active:scale-[0.98] text-ruah-950 flex items-center justify-center gap-3 disabled:cursor-not-allowed disabled:opacity-50"
           >
              <ShoppingBag size={18} className="text-accent-gold" />
              Comprar Agora
           </button>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button type="button" onClick={() => handleInstantCheckout('pix')}
-              className="w-full bg-accent-gold text-white py-4 rounded-2xl font-bold uppercase text-xs tracking-[0.2em] hover:brightness-105 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+            <button type="button" disabled={!purchaseEnabled} aria-describedby={!purchaseEnabled ? 'purchase-unavailable' : undefined} onClick={() => handleInstantCheckout('pix')}
+              className="w-full bg-accent-gold text-white py-4 rounded-2xl font-bold uppercase text-xs tracking-[0.2em] hover:brightness-105 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <QrCode size={16} />
               1 Clique Pix
             </button>
-            <button type="button" onClick={() => handleInstantCheckout('wallet')}
-              className="w-full bg-ruah-950 text-white py-4 rounded-2xl font-bold uppercase text-xs tracking-[0.2em] hover:bg-ruah-800 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+            <button type="button" disabled={!purchaseEnabled} aria-describedby={!purchaseEnabled ? 'purchase-unavailable' : undefined} onClick={() => handleInstantCheckout('wallet')}
+              className="w-full bg-ruah-950 text-white py-4 rounded-2xl font-bold uppercase text-xs tracking-[0.2em] hover:bg-ruah-800 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Wallet size={16} />
               1 Clique Carteira

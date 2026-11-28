@@ -16,8 +16,8 @@ interface TimelineStep {
 
 const STEPS: TimelineStep[] = [
   { id: 'received', label: 'Pedido recebido', description: 'Pedido e detalhes da peça confirmados.', icon: Check },
-  { id: 'production', label: 'Em confecção', description: 'A peça está sendo produzida sob demanda.', icon: Factory },
-  { id: 'quality', label: 'Revisão e acabamento', description: 'Estampa, costura e acabamento passam por conferência.', icon: ShieldCheck },
+  { id: 'production', label: 'Em produção', description: 'O pedido está na etapa de produção.', icon: Factory },
+  { id: 'quality', label: 'Revisão', description: 'O pedido está na etapa de revisão.', icon: ShieldCheck },
   { id: 'ready', label: 'Pronto para envio', description: 'A peça foi embalada e está aguardando despacho.', icon: Box },
   { id: 'shipped', label: 'Enviado', description: 'O pedido está em trânsito para o endereço informado.', icon: Truck },
 ];
@@ -81,7 +81,7 @@ export function ProductionTimeline({ currentStatus }: { currentStatus: OrderStat
               <div className="mt-8 p-4 bg-ruah-50 rounded-xl border border-ruah-100 flex items-center gap-4">
                  <Factory size={18} className="text-accent-gold" />
                  <p className="text-xs font-bold text-ruah-950 uppercase tracking-[0.1em] leading-relaxed">
-                    PRODUÇÃO SOB DEMANDA: Sua peça está em fase de confecção manual.
+                    Seu pedido está na etapa de produção.
                  </p>
               </div>
             )}

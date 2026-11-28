@@ -196,7 +196,6 @@ async function run() {
   assert(orderWrongRole.status === 403, `order wrong role expected 403, got ${orderWrongRole.status}`);
   report.push('AUTH-07 non-customer session blocked with 403');
 
-  report.push('AUTH-08 session expiry not applicable (no expiry claim in session payload)');
 
   console.log(JSON.stringify({ status: 'PASS', baseUrl, report }, null, 2));
 }

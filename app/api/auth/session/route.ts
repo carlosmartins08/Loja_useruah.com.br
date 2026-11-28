@@ -1,28 +1,31 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { normalizeAuthSession, type AuthSession } from '@/lib/auth-session';
-import { decodeSessionToken } from '@/lib/session-token';
-
-function parseSession(raw: string | undefined): AuthSession | null {
-  const parsed = decodeSessionToken(raw);
-  return normalizeAuthSession(parsed);
-}
+import { normalizeAuthSession } from '@/lib/auth-session';
+import { decodeSessionTokenClaims, sessionCookieMaxAge, shouldUseSecureSessionCookie } from '@/lib/session-token';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
 
 export async function GET() {
   const store = await cookies();
-  const session = parseSession(store.get('ruah_session')?.value);
-  if (!session) {
-    return NextResponse.json({ ok: true, authenticated: false, session: null });
+  const claims = decodeSessionTokenClaims(store.get('ruah_session')?.value);
+  const session = normalizeAuthSession(claims?.session ?? null);
+  if (!claims || !session) {
+    return NextResponse.json({ ok: true, authenticated: false, session: null }, { headers: PRIVATE_NO_STORE_HEADERS });
   }
-  return NextResponse.json({ ok: true, authenticated: true, session });
+  return NextResponse.json(
+    { ok: true, authenticated: true, session, expiresInSeconds: sessionCookieMaxAge(claims.expiresAt) },
+    { headers: PRIVATE_NO_STORE_HEADERS }
+  );
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
   const response = NextResponse.json({ ok: true });
   response.cookies.set('ruah_session', '', {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureSessionCookie(),
     path: '/',
     maxAge: 0,
   });

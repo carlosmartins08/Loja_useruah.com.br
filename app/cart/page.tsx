@@ -6,6 +6,7 @@ import { Trash2, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { AppImage } from '@/components/shared/AppImage';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export default function CartPage() {
   const { cart, subtotal, total, discount, updateQuantity, removeFromCart } = useCart();
@@ -38,8 +39,9 @@ export default function CartPage() {
   };
 
   return (
-    <main className="bg-ruah-50 min-h-screen pb-32 font-sans page-header-offset">
+    <>
       <Header />
+      <main className="bg-ruah-50 min-h-screen pb-32 font-sans page-header-offset">
 
       <div className="pt-8 pb-16">
         <div className="section-container">
@@ -96,12 +98,8 @@ export default function CartPage() {
                             <span>{item.spec}</span>
                           </>
                         ) : null}
-                        {item.productionDays ? (
-                          <>
-                            <span className="text-accent-gold">•</span>
-                            <span>Produção estimada: {item.productionDays} dias úteis</span>
-                          </>
-                        ) : null}
+                        <span className="text-accent-gold">•</span>
+                        <span>{item.productionDays ? `Produção estimada: ${item.productionDays} dias úteis` : 'Prazo de produção: sob consulta'}</span>
                         {item.campaignName ? (
                           <>
                             <span className="text-accent-gold">•</span>
@@ -157,8 +155,7 @@ export default function CartPage() {
             <div className="relative z-10">
               <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-accent-gold mb-2">Compromisso Ruah</h4>
               <p className="text-xs text-ruah-400 font-medium uppercase tracking-widest leading-loose">
-                Este item pode ser produzido sob demanda após a confirmação do pagamento.
-                O prazo de produção é uma estimativa. Frete e entrega dependem de confirmação operacional.
+                O prazo de produção aparece como estimativa quando informado na ficha do produto; sem essa informação, fica sob consulta. O prazo de entrega depende do endereço.
               </p>
             </div>
           </div>
@@ -195,9 +192,20 @@ export default function CartPage() {
               </div>
             </div>
 
-            <Link href="/checkout" aria-disabled={cart.length === 0} className={`w-full py-6 rounded-2xl font-black uppercase tracking-[0.3em] text-[10px] shadow-2xl shadow-ruah-950/20 transition-all flex items-center justify-center gap-3 active:scale-[0.98] group ${cart.length === 0 ? 'bg-ruah-200 text-ruah-400 pointer-events-none' : 'bg-ruah-950 text-white hover:bg-accent-gold'}`}>
-              Ir para checkout <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform" />
-            </Link>
+            {PRODUCT_PURCHASE_READINESS.canPurchase && cart.length > 0 ? (
+              <Link href="/checkout" className="w-full py-6 rounded-2xl font-black uppercase tracking-[0.3em] text-[10px] shadow-2xl shadow-ruah-950/20 transition-all flex items-center justify-center gap-3 active:scale-[0.98] group bg-ruah-950 text-white hover:bg-accent-gold">
+                Ir para checkout <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform" />
+              </Link>
+            ) : (
+              <button type="button" disabled aria-describedby={cart.length > 0 ? 'cart-checkout-unavailable' : undefined} className="w-full py-6 rounded-2xl font-black uppercase tracking-[0.3em] text-[10px] flex items-center justify-center gap-3 bg-ruah-200 text-ruah-400 cursor-not-allowed">
+                {cart.length === 0 ? 'Carrinho vazio' : 'Compra indisponível'}
+              </button>
+            )}
+            {cart.length > 0 && !PRODUCT_PURCHASE_READINESS.canPurchase && (
+              <p id="cart-checkout-unavailable" role="note" className="mt-3 text-xs leading-relaxed text-ruah-400">
+                {PRODUCT_PURCHASE_READINESS.message}
+              </p>
+            )}
 
             <div className="mt-10 pt-10 border-t border-ruah-50">
               <div className="flex items-center gap-3 text-[9px] font-black uppercase tracking-widest text-ruah-400">
@@ -210,6 +218,7 @@ export default function CartPage() {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

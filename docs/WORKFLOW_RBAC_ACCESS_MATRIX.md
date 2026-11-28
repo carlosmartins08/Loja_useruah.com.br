@@ -33,7 +33,7 @@ Padronizar acesso por papel com namespaces canonicos por ambiente, evitando mist
 ## Matriz de acesso por namespace
 | Namespace | customer | artist | community_manager | affiliate | supplier | curator | support_agent | production_operator | finance_admin | platform_admin |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/account/*` | permitido | permitido (conta pessoal) | permitido (conta pessoal) | permitido (conta pessoal) | permitido (conta pessoal) | permitido (conta pessoal) | permitido (conta pessoal) | permitido (conta pessoal) | permitido (conta pessoal) | permitido |
+| `/account/*` | permitido | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado |
 | `/artist/*` | bloqueado | permitido | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | permitido |
 | `/community/*` | bloqueado | bloqueado | permitido | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | permitido |
 | `/affiliate/*` | bloqueado | bloqueado | bloqueado | permitido | bloqueado | bloqueado | bloqueado | bloqueado | bloqueado | permitido |

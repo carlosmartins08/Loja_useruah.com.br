@@ -7,26 +7,12 @@ import { useCart } from '@/context/CartContext';
 import { AppImage } from '@/components/shared/AppImage';
 import Link from 'next/link';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
-import { BRAND_PRODUCT_SEEDS } from '@/lib/brand-assets';
+import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export function CartDrawer() {
   const { isCartOpen, setIsCartOpen, cart, removeFromCart, updateQuantity, total, subtotal, discount } = useCart();
+  const itemCount = cart.reduce((count, item) => count + (Number.isFinite(item.quantity) ? Math.max(0, item.quantity) : 0), 0);
   const drawerRef = React.useRef<HTMLDivElement>(null);
-  const cartUpsellItems = [
-    {
-      id: BRAND_PRODUCT_SEEDS[4].id,
-      name: BRAND_PRODUCT_SEEDS[4].name,
-      price: BRAND_PRODUCT_SEEDS[4].price,
-      image: BRAND_PRODUCT_SEEDS[4].image,
-    },
-    {
-      id: BRAND_PRODUCT_SEEDS[5].id,
-      name: BRAND_PRODUCT_SEEDS[5].name,
-      price: BRAND_PRODUCT_SEEDS[5].price,
-      image: BRAND_PRODUCT_SEEDS[5].image,
-    },
-  ];
-
   useFocusTrap({
     active: isCartOpen,
     containerRef: drawerRef,
@@ -65,10 +51,11 @@ export function CartDrawer() {
                 <ShoppingBag size={20} className="text-accent-gold" />
                 <h2 className="text-lg font-serif italic uppercase tracking-tighter">Seu Carrinho</h2>
                 <span className="bg-ruah-50 text-ruah-400 text-xs font-bold px-2 py-0.5 rounded-full">
-                  {cart.length} peças
+                  {itemCount} {itemCount === 1 ? 'peça' : 'peças'}
                 </span>
               </div>
               <button type="button" onClick={() => setIsCartOpen(false)}
+                aria-label="Fechar carrinho"
                 className="w-10 h-10 flex items-center justify-center hover:bg-ruah-50 rounded-full transition-colors"
               >
                 <X size={20} />
@@ -105,18 +92,13 @@ export function CartDrawer() {
                     <div key={item.lineId || `${item.id}-${idx}`} className="flex gap-6 group">
                       <div className="relative w-24 h-32 rounded-2xl overflow-hidden bg-ruah-50 border border-ruah-100 shadow-sm">
                         <AppImage context="content-banner" src={item.image} alt={item.name} fill className="object-cover" />
-                        {item.productionDays && (
-                          <div className="absolute top-2 left-2 bg-accent-gold text-white text-[7px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-[0.1em]">
-                             Bespoke
-                          </div>
-                        )}
                       </div>
                       <div className="flex flex-col flex-1 py-1">
                         <div className="flex justify-between items-start mb-1 text-ruah-950 font-bold">
                           <h3 className="text-xs font-bold uppercase tracking-tight text-ruah-950 group-hover:text-accent-gold transition-colors">
                             {item.name}
                           </h3>
-                          <button type="button" onClick={() => removeFromCart(item.lineId)}
+                          <button type="button" aria-label={`Remover ${item.name} do carrinho`} onClick={() => removeFromCart(item.lineId)}
                             className="text-ruah-300 hover:text-red-500 transition-colors"
                           >
                             <Trash2 size={14} />
@@ -132,22 +114,20 @@ export function CartDrawer() {
                                 Customização: {item.spec}
                              </span>
                            )}
-                           {item.productionDays && (
-                             <span className="text-xs font-bold text-ruah-400 uppercase tracking-[0.1em] italic">
-                                Produção estimada: {item.productionDays} dias úteis
-                             </span>
-                           )}
+                           <span className="text-xs font-bold text-ruah-400 uppercase tracking-[0.1em] italic">
+                             {item.productionDays ? `Produção estimada: ${item.productionDays} dias úteis` : 'Prazo de produção: sob consulta'}
+                           </span>
                         </div>
                         
                         <div className="flex items-center justify-between mt-auto">
                           <div className="flex items-center gap-4 bg-ruah-50 rounded-full px-3 py-1">
-                            <button type="button" onClick={() => updateQuantity(item.lineId, item.quantity - 1)}
+                            <button type="button" aria-label={`Diminuir quantidade de ${item.name}`} onClick={() => updateQuantity(item.lineId, item.quantity - 1)}
                               className="text-ruah-400 hover:text-ruah-950"
                             >
                               <Minus size={12} />
                             </button>
-                            <span className="text-xs font-mono font-bold w-4 text-center">{item.quantity}</span>
-                            <button type="button" onClick={() => updateQuantity(item.lineId, item.quantity + 1)}
+                            <output aria-label={`Quantidade de ${item.name}: ${item.quantity}`} className="text-xs font-mono font-bold w-4 text-center">{item.quantity}</output>
+                            <button type="button" aria-label={`Aumentar quantidade de ${item.name}`} onClick={() => updateQuantity(item.lineId, item.quantity + 1)}
                               className="text-ruah-400 hover:text-ruah-950"
                             >
                               <Plus size={12} />
@@ -167,26 +147,6 @@ export function CartDrawer() {
                   ))}
                 </div>
 
-                {/* Upselling Section */}
-                <div className="pt-12 border-t border-ruah-50">
-                   <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-ruah-300 mb-6 font-bold">Complete sua Experiência</h4>
-                   <div className="grid grid-cols-1 gap-4">
-                      {cartUpsellItems.map((acc) => (
-                        <div key={acc.id} className="flex items-center gap-4 p-4 bg-ruah-50 rounded-2xl border border-ruah-100 group cursor-pointer hover:border-accent-gold/30 transition-all font-bold">
-                           <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-white shrink-0">
-                              <AppImage context="content-banner" src={acc.image} alt={acc.name} fill className="object-cover" />
-                           </div>
-                           <div className="flex-1 flex flex-col gap-0.5">
-                              <span className="text-xs font-bold uppercase tracking-tight text-ruah-950">{acc.name}</span>
-                              <span className="text-xs font-mono text-accent-gold">R$ {acc.price.toLocaleString('pt-BR')}</span>
-                           </div>
-                           <button type="button" className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-ruah-400 hover:bg-accent-gold hover:text-white transition-all">
-                              <Plus size={14} />
-                           </button>
-                        </div>
-                      ))}
-                   </div>
-                </div>
                 </>
               )}
             </div>
@@ -217,13 +177,24 @@ export function CartDrawer() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-3">
-                  <Link 
-                    href="/checkout"
-                    onClick={() => setIsCartOpen(false)}
-                    className="w-full bg-ruah-950 text-white py-5 rounded-2xl font-bold uppercase text-xs tracking-[0.1em] hover:bg-accent-gold transition-all flex items-center justify-center gap-3 active:scale-[0.98] shadow-xl shadow-ruah-950/10"
-                  >
-                    Confirmar Handover <ArrowRight size={16} />
-                  </Link>
+                  {PRODUCT_PURCHASE_READINESS.canPurchase ? (
+                    <Link
+                      href="/checkout"
+                      onClick={() => setIsCartOpen(false)}
+                      className="w-full bg-ruah-950 text-white py-5 rounded-2xl font-bold uppercase text-xs tracking-[0.1em] hover:bg-accent-gold transition-all flex items-center justify-center gap-3 active:scale-[0.98] shadow-xl shadow-ruah-950/10"
+                    >
+                      Confirmar Handover <ArrowRight size={16} />
+                    </Link>
+                  ) : (
+                    <>
+                      <button type="button" disabled aria-describedby="cart-drawer-checkout-unavailable" className="w-full bg-ruah-200 text-ruah-400 py-5 rounded-2xl font-bold uppercase text-xs tracking-[0.1em] flex items-center justify-center gap-3 cursor-not-allowed">
+                        Compra indisponível
+                      </button>
+                      <p id="cart-drawer-checkout-unavailable" role="note" className="text-xs leading-relaxed text-ruah-400">
+                        {PRODUCT_PURCHASE_READINESS.message}
+                      </p>
+                    </>
+                  )}
                   <button type="button" onClick={() => setIsCartOpen(false)}
                     className="w-full bg-white border border-ruah-100 py-4 rounded-xl font-bold uppercase text-xs tracking-[0.2em] text-ruah-400 hover:text-ruah-950 hover:border-ruah-200 transition-all font-bold"
                   >

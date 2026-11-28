@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Bell, Search } from 'lucide-react';
 import { useUser } from '@/context/UserContext';
 
 type CockpitSummary = {
@@ -135,18 +134,7 @@ export default function AdminHubPage() {
     <div className="min-h-screen rounded-3xl border border-[#e6e8f5] bg-[#f4f5fb] p-4 md:p-6">
       <header className="rounded-2xl border border-[#ececf6] bg-white px-4 py-3 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-[260px] flex-1 items-center gap-2 rounded-xl border border-[#ececf6] bg-[#fafbff] px-3 py-2">
-            <Search size={15} className="text-[#7d8197]" />
-            <input
-              className="w-full bg-transparent text-sm text-[#1d2033] outline-none placeholder:text-[#a0a4b8]"
-              placeholder="Buscar pedido, cliente, ticket, payout..."
-              aria-label="busca-global-admin"
-            />
-          </div>
           <div className="flex items-center gap-3">
-            <button className="rounded-full border border-[#ececf6] bg-white p-2 text-[#7d8197] hover:bg-[#f8f9ff]" aria-label="notificacoes">
-              <Bell size={16} />
-            </button>
             <div className="text-right">
               <p className="text-sm font-bold text-[#1d2033]">{userName}</p>
               <p className="text-[11px] uppercase tracking-[0.08em] text-[#7d8197]">{userRole}</p>

@@ -18,6 +18,9 @@ Use este template em todo PR que altere fluxo, estado, contrato, permissao ou co
 ## 1) Contexto e objetivo
 - Problema que este PR resolve:
 - Resultado esperado:
+- Tipo da mudanca: `feat | fix | docs | chore` (obrigatorio; selecione exatamente um)
+- Nivel de risco: `low | medium | high | critical` (obrigatorio; selecione exatamente um)
+- Documento fonte:
 - Dominio principal afetado (escolha 1):
   - [ ] Pagamentos
   - [ ] Pedidos/Logistica
@@ -47,7 +50,8 @@ Use este template em todo PR que altere fluxo, estado, contrato, permissao ou co
   - [ ] Nao (descrever ajuste de compatibilidade)
 
 Observacao de gate automatizado:
-- Para PR sensivel, `npm run pr:gate` exige `PR_BODY_FILE` apontando para o arquivo do corpo de PR preenchido com esta secao 2.1.
+- O workflow de PR fornece o corpo real e a lista completa de arquivos alterados aos gates. Hoje, o gate exige a secao 2.1 para qualquer arquivo em `app/api/**`, `app/account/**` ou `app/admin/**`, para os modulos centrais de sessao/acesso/papeis e para os documentos de contrato/matriz de papel listados no gate.
+- As mudancas criticas tambem exigem Tipo da mudanca, Nivel de risco e Documento fonte. Tipo e risco devem corresponder aos valores enumerados acima.
 
 ## 3) Mudanca de estado/contrato
 - Este PR altera estado canonico?

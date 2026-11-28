@@ -3,7 +3,11 @@
 import { listCampaignCatalogItemIds } from '@/lib/campaign-product-store';
 import { getCampaign, type CampaignRecord } from '@/lib/campaign-store';
 import { listCatalogItems, type CatalogItemRecord } from '@/lib/catalog-item-store';
-import type { ShopProduct } from '@/components/shop/shop-data';
+import { findBrandProductMerchandising } from '@/lib/brand-assets';
+import type { ShopProduct } from '@/lib/storefront-view-models';
+import { isCampaignPubliclyAvailable } from '@/lib/campaign-availability';
+import { selectCatalogDisplayVariant } from '@/lib/catalog-presentation';
+import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export interface ShopCampaignContext {
   campaignId: string;
@@ -42,7 +46,7 @@ function toShopCampaignSummary(campaign: CampaignRecord): ShopCampaignSummary {
 
 async function toShopCampaignContext(campaignId: string) {
   const campaign = await getCampaign(campaignId);
-  if (!campaign || campaign.status !== 'active') return null;
+  if (!campaign || !isCampaignPubliclyAvailable(campaign)) return null;
   const summary = toShopCampaignSummary(campaign);
   return {
     campaignId: summary.campaignId,
@@ -50,10 +54,6 @@ async function toShopCampaignContext(campaignId: string) {
     organizationId: summary.organizationId,
     progressivePriceRule: summary.progressivePriceRule,
   } satisfies ShopCampaignContext;
-}
-
-function pickPrimaryVariant(item: CatalogItemRecord) {
-  return item.variants.find((variant) => variant.inStock) ?? item.variants[0] ?? null;
 }
 
 function pickHoverImage(item: CatalogItemRecord) {
@@ -68,7 +68,7 @@ function pickHoverImage(item: CatalogItemRecord) {
 }
 
 function mapCatalogItemToShopProduct(item: CatalogItemRecord): ShopProduct {
-  const primaryVariant = pickPrimaryVariant(item);
+  const primaryVariant = selectCatalogDisplayVariant(item.variants);
   const basePrice = primaryVariant?.price ?? item.price;
   const category = item.category ?? 'Autoral';
   const segment = item.segment ?? 'Customizada';
@@ -76,6 +76,7 @@ function mapCatalogItemToShopProduct(item: CatalogItemRecord): ShopProduct {
   return {
     id: item.catalogItemId,
     name: item.name,
+    productionDays: findBrandProductMerchandising(item.catalogItemId)?.productionDays,
     price: basePrice,
     basePrice,
     category,
@@ -91,6 +92,7 @@ function mapCatalogItemToShopProduct(item: CatalogItemRecord): ShopProduct {
     tags: item.tags ?? [],
     variantId: primaryVariant?.variantId ?? 'default',
     variantLabel: primaryVariant?.label ?? 'Padrão',
+    purchaseEnabled: PRODUCT_PURCHASE_READINESS.canPurchase,
     pricingPolicyMinPrice: item.pricingPolicy?.minPrice,
   };
 }
@@ -123,16 +125,16 @@ export async function resolveShopCampaign(input?: { campaignId?: string }): Prom
     };
   }
 
-  const campaignSummary = toShopCampaignSummary(campaign);
-  if (campaign.status !== 'active') {
+  if (!isCampaignPubliclyAvailable(campaign)) {
     return {
-      requestedCampaignId: campaignId,
       storefrontState: 'inactive',
-      message: 'Esta campanha existe, mas a vitrine pública não está ativa agora.',
-      campaignSummary,
+      message: 'Esta vitrine está indisponível no momento.',
+      campaignSummary: null,
       campaignContext: null,
     };
   }
+
+  const campaignSummary = toShopCampaignSummary(campaign);
 
   return {
     requestedCampaignId: campaignId,

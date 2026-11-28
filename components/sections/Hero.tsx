@@ -19,7 +19,7 @@ export function Hero() {
                   <AppImage
                     context="content-banner"
                     src={BRAND_EDITORIAL_ASSETS.heroLeft}
-                    alt="Fé 1"
+                    alt="Mockup frontal de camiseta regular em Preto Ruah."
                     fill
                     sizes="(max-width: 1024px) 33vw, 25vw"
                     className="object-cover"
@@ -29,7 +29,7 @@ export function Hero() {
                   <AppImage
                     context="content-banner"
                     src={BRAND_EDITORIAL_ASSETS.heroCenter}
-                    alt="Fé 2"
+                    alt="Arte editorial: Fé com direção; coleção que respira marca."
                     fill
                     priority
                     sizes="(max-width: 1024px) 66vw, 50vw"
@@ -73,7 +73,7 @@ export function Hero() {
               <AppImage
                 context="content-banner"
                 src={BRAND_EDITORIAL_ASSETS.heroRight}
-                alt="Fé 3"
+                alt="Arte do manifesto UseRuah: Cada oração é única."
                 fill
                 sizes="(max-width: 1024px) 100vw, 33vw"
                 className="object-cover"
@@ -85,7 +85,7 @@ export function Hero() {
 
             <div className="flex flex-col gap-6 lg:gap-4 px-2 lg:px-0">
               <p className="text-base text-ruah-600 leading-relaxed max-w-sm lg:max-w-xs font-medium">
-                A UseRuah reúne peças autorais já publicadas, produzidas sob demanda e organizadas por uma leitura editorial clara. Menos promessa abstrata, mais catálogo que você realmente consegue comprar hoje.
+                A UseRuah reúne peças autorais publicadas em um catálogo com leitura editorial clara. Consulte as informações específicas de cada produto.
               </p>
               <Link href="/quem-somos" className="text-[11px] font-bold uppercase tracking-[0.2em] text-ruah-950 border-b-2 border-accent-gold inline-block self-start pb-2 hover:text-accent-gold transition-colors">
                 Entender a Marca

@@ -6,8 +6,8 @@ export const HOME_FAQ: HomeFaqItem[] = [
     a: 'Ruah é um termo hebraico ligado a sopro, vento e espírito. Na marca, ele funciona como a ideia central de uma moda cristã com linguagem contemplativa e direção visual própria.',
   },
   {
-    q: 'Como funciona a produção sob demanda?',
-    a: 'As peças publicadas entram em produção depois da compra. Isso reduz estoque parado, evita excesso de material e mantém a operação alinhada ao catálogo realmente disponível.',
+    q: 'Como funciona o prazo de produção e entrega?',
+    a: 'O prazo de produção aparece na página de cada peça quando existe um valor específico. Quando não existe, a página informa "Prazo sob consulta". O prazo logístico depende do endereço de entrega.',
   },
   {
     q: 'Posso personalizar para meu grupo ou pastoral?',
@@ -15,7 +15,7 @@ export const HOME_FAQ: HomeFaqItem[] = [
   },
   {
     q: 'Como funciona para artistas e parceiros?',
-    a: 'O cadastro já serve para concentrar interesse de parceiros e futuras colaborações, mas ativação comercial e publicação ainda passam por curadoria interna. Melhor isso do que prometer entrada automática que não existe.',
+    a: 'O cadastro registra interesse em futuras colaborações; ativação e publicação passam pela curadoria. No momento, o envio de obras está suspenso até que exista um termo versionado publicado para leitura e aceite.',
   },
 ];
 

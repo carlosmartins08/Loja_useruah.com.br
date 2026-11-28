@@ -4,26 +4,32 @@ import { appendAuditLog } from '@/lib/audit-log-store';
 import { appendDecisionLog } from '@/lib/decision-log-store';
 import { rejectPrivilegeElevation } from '@/lib/privilege-elevation-store';
 import { canManageFinancialOperations } from '@/lib/role-matrix/permission-matrix';
-
-interface RejectPayload {
-  rationale: string;
-}
-
-function isValidPayload(payload: unknown): payload is RejectPayload {
-  if (!payload || typeof payload !== 'object') return false;
-  const row = payload as Record<string, unknown>;
-  return typeof row.rationale === 'string' && row.rationale.trim().length > 0;
-}
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import {
+  isPrivilegeElevationDecisionPayload,
+  PRIVILEGE_ELEVATION_DECISION_BODY_MAX_BYTES,
+} from '@/lib/privilege-elevation-contract';
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
+
   const actor = getActorFromRequest(request);
   if (!actor) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!canManageFinancialOperations(actor.actorRole) && actor.actorRole !== 'platform_admin') {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
 
-  const payload = await request.json().catch(() => null);
-  if (!isValidPayload(payload)) return NextResponse.json({ error: 'validation_error' }, { status: 422 });
+  const body = await readJsonRequest(request, PRIVILEGE_ELEVATION_DECISION_BODY_MAX_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  const payload = body.value;
+  if (!isPrivilegeElevationDecisionPayload(payload)) {
+    return NextResponse.json({ error: 'validation_error' }, { status: 422 });
+  }
 
   const { id } = await context.params;
   const result = rejectPrivilegeElevation(id, { actorId: actor.actorId });

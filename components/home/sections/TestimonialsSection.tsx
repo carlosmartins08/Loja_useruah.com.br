@@ -63,7 +63,7 @@ export function TestimonialsSection({ activeTestimonial, onNext, onPrev }: Testi
                 </AnimatePresence>
 
                 <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-ruah-950 p-2 rounded-full shadow-xl">
-                  <button onClick={onPrev} className="w-12 h-12 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-accent-gold transition-colors">
+                  <button type="button" aria-label="Leitura anterior" onClick={onPrev} className="w-12 h-12 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-accent-gold transition-colors">
                     <ChevronLeft size={20} />
                   </button>
                   <div className="flex gap-2">
@@ -71,7 +71,7 @@ export function TestimonialsSection({ activeTestimonial, onNext, onPrev }: Testi
                       <div key={index} className={`w-1.5 h-1.5 rounded-full transition-all ${activeTestimonial === index ? 'bg-accent-gold w-4' : 'bg-white/30'}`} />
                     ))}
                   </div>
-                  <button onClick={onNext} className="w-12 h-12 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-accent-gold transition-colors">
+                  <button type="button" aria-label="Próxima leitura" onClick={onNext} className="w-12 h-12 bg-white/10 text-white rounded-full flex items-center justify-center hover:bg-accent-gold transition-colors">
                     <ChevronRight size={20} />
                   </button>
                 </div>

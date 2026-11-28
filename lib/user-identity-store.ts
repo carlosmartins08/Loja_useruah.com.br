@@ -78,7 +78,9 @@ function loadFixtureUsers(): FixtureUser[] {
   if (isProductionLikeEnvironment()) return [];
 
   const raw = process.env.AUTH_LOCAL_USERS_JSON?.trim();
-  if (!raw) return DEV_TEST_USERS;
+  if (!raw) {
+    return process.env.VERCEL_ENV?.trim().toLowerCase() === 'preview' ? [] : DEV_TEST_USERS;
+  }
 
   try {
     const parsed = JSON.parse(raw) as FixtureUser[];

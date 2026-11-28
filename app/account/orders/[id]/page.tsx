@@ -48,7 +48,11 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
   const resolved = React.use(params);
   const [data, setData] = React.useState<OrderStatusPayload | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [requestError, setRequestError] = React.useState<{ orderId: string; message: string } | null>(null);
+  const [loadAttempt, setLoadAttempt] = React.useState(0);
+  const currentData = data?.orderId === resolved.id ? data : null;
+  const currentError = requestError?.orderId === resolved.id ? requestError.message : null;
+  const isLoading = loading || (!currentData && !currentError);
 
   React.useEffect(() => {
     let active = true;
@@ -62,14 +66,14 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
         .catch((err) => {
           if (!active) return;
           if (err instanceof HttpRequestError && err.status === 401) {
-            setError('Sua sessao expirou. Entre novamente para acompanhar seu pedido.');
+            setRequestError({ orderId: resolved.id, message: 'Sua sessao expirou. Entre novamente para acompanhar seu pedido.' });
             return;
           }
           if (err instanceof HttpRequestError && err.status === 403) {
-            setError('Este pedido nao esta disponivel para a sua conta.');
+            setRequestError({ orderId: resolved.id, message: 'Este pedido nao esta disponivel para a sua conta.' });
             return;
           }
-          setError('Nao foi possivel carregar o acompanhamento deste pedido.');
+          setRequestError({ orderId: resolved.id, message: 'Nao foi possivel carregar o acompanhamento deste pedido.' });
         })
         .finally(() => {
           if (!active) return;
@@ -81,7 +85,7 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
       active = false;
       window.clearTimeout(timeoutId);
     };
-  }, [resolved.id]);
+  }, [loadAttempt, resolved.id]);
 
   return (
     <main className="min-h-screen bg-ruah-25 p-6 md:p-10">
@@ -91,26 +95,33 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
           Voltar para pedidos
         </Link>
 
-        {loading ? <p className="text-xs font-semibold uppercase tracking-widest text-ruah-400">Carregando acompanhamento...</p> : null}
-        {error ? <p className="text-xs font-semibold uppercase tracking-widest text-red-600">{error}</p> : null}
+        <h1 className="text-4xl font-serif italic text-ruah-950">Acompanhamento do pedido</h1>
+        {isLoading ? <p role="status" aria-live="polite" className="text-xs font-semibold uppercase tracking-widest text-ruah-400">Carregando acompanhamento...</p> : null}
+        {currentError ? (
+          <div role="alert" className="flex flex-col items-start gap-3 text-xs font-semibold uppercase tracking-widest text-red-600">
+            <p>{currentError}</p>
+            <button type="button" onClick={() => { setRequestError(null); setData(null); setLoading(true); setLoadAttempt((attempt) => attempt + 1); }} className="rounded-xl border border-ruah-200 px-4 py-3 text-[10px] font-bold tracking-[0.1em] text-ruah-800">
+              Tentar novamente
+            </button>
+          </div>
+        ) : null}
 
-        {data ? (
+        {currentData ? (
           <>
             <section className="rounded-[2rem] border border-ruah-100 bg-white p-8 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-ruah-400">Pedido {data.orderId}</p>
-              <h1 className="mt-3 text-4xl font-serif italic text-ruah-950">Acompanhamento do pedido</h1>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-ruah-400">Pedido {currentData.orderId}</p>
               <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
                   <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ruah-400">Pedido</p>
-                  <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{humanizeOrderStatus(data.status)}</p>
+                  <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{humanizeOrderStatus(currentData.status)}</p>
                 </div>
                 <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
                   <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ruah-400">Pagamento</p>
-                  <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{humanizePaymentStatus(data.paymentStatus)}</p>
+                  <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{humanizePaymentStatus(currentData.paymentStatus)}</p>
                 </div>
                 <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
                   <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ruah-400">Producao</p>
-                  <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{humanizeProductionStatus(data.productionStatus)}</p>
+                  <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{humanizeProductionStatus(currentData.productionStatus)}</p>
                 </div>
               </div>
             </section>
@@ -123,7 +134,7 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
                     <h2 className="text-lg font-bold text-ruah-950">Itens congelados do pedido</h2>
                   </div>
                   <div className="mt-6 space-y-4">
-                    {data.items.map((item) => (
+                    {currentData.items.map((item) => (
                       <div key={item.orderItemId} className="flex items-center gap-4 rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
                         <div className="relative h-20 w-20 overflow-hidden rounded-2xl bg-white">
                           <AppImage
@@ -157,10 +168,10 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
                     <h2 className="text-lg font-bold text-ruah-950">Linha do tempo oficial</h2>
                   </div>
                   <div className="mt-6 space-y-4">
-                    {data.timeline.length === 0 ? (
+                    {currentData.timeline.length === 0 ? (
                       <p className="text-xs font-semibold uppercase tracking-widest text-ruah-400">Sem eventos registrados.</p>
                     ) : (
-                      data.timeline.map((entry, index) => (
+                      currentData.timeline.map((entry, index) => (
                         <div key={`${entry.event}-${entry.createdAt}-${index}`} className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
                           <p className="text-xs font-bold uppercase tracking-[0.1em] text-ruah-950">{humanizeTimelineEvent(entry.event)}</p>
                           <p className="mt-2 text-xs text-ruah-500">{new Date(entry.createdAt).toLocaleString('pt-BR')}</p>
@@ -177,11 +188,11 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
                     <Truck size={18} className="text-accent-gold" />
                     <h2 className="text-lg font-bold text-ruah-950">Rastreio</h2>
                   </div>
-                  {data.shipment ? (
+                  {currentData.shipment ? (
                     <div className="mt-6 space-y-3 text-sm">
-                      <p><span className="font-semibold text-ruah-950">Transportadora:</span> {data.shipment.carrier}</p>
-                      <p><span className="font-semibold text-ruah-950">Codigo:</span> {data.shipment.trackingCode}</p>
-                      <p><span className="font-semibold text-ruah-950">Status:</span> {humanizeShipmentStatus(data.shipment.status)}</p>
+                      <p><span className="font-semibold text-ruah-950">Transportadora:</span> {currentData.shipment.carrier}</p>
+                      <p><span className="font-semibold text-ruah-950">Codigo:</span> {currentData.shipment.trackingCode}</p>
+                      <p><span className="font-semibold text-ruah-950">Status:</span> {humanizeShipmentStatus(currentData.shipment.status)}</p>
                     </div>
                   ) : (
                     <p className="mt-6 text-xs font-semibold uppercase tracking-widest text-ruah-400">Rastreio ainda nao disponivel.</p>
@@ -194,7 +205,7 @@ export default function AccountOrderDetailPage({ params }: { params: Promise<{ i
                     <h2 className="text-lg font-bold text-ruah-950">Pagamento</h2>
                   </div>
                   <p className="mt-6 text-sm text-ruah-700">
-                    Status atual: <span className="font-semibold uppercase text-ruah-950">{humanizePaymentStatus(data.paymentStatus)}</span>
+                    Status atual: <span className="font-semibold uppercase text-ruah-950">{humanizePaymentStatus(currentData.paymentStatus)}</span>
                   </p>
                 </div>
               </div>

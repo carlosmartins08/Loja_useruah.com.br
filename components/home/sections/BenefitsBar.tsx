@@ -1,9 +1,9 @@
-import { Cpu, Star, Truck, UserCircle } from 'lucide-react';
+import { Star, Truck, UserCircle } from 'lucide-react';
 import { TrustBadgeGrid } from '@/components/shared/TrustBadgeGrid';
 
 const BENEFITS = [
   { label: 'Arte com Propósito', detail: 'Curadoria Cristã', icon: Star },
-  { label: 'Produção Consciente', detail: 'Sob Demanda em SP', icon: Cpu },
+  { label: 'Prazo por Produto', detail: 'Consulte cada item', icon: Truck },
   { label: 'Catálogo Publicado', detail: 'Peças Reais à Venda', icon: Truck },
   { label: 'Compra com Contexto', detail: 'Coleção, Preço e Leitura', icon: UserCircle },
 ];

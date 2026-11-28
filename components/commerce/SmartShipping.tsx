@@ -9,7 +9,7 @@ export function SmartShipping() {
         <Truck size={18} />
       </div>
       <div className="flex flex-col flex-1">
-        <span className="text-xs font-bold uppercase tracking-[0.1em] text-ruah-950">Entrega sob demanda</span>
+        <span className="text-xs font-bold uppercase tracking-[0.1em] text-ruah-950">Entrega e frete</span>
         <p className="text-xs text-ruah-500 font-medium uppercase tracking-[0.1em]">
           Prazo e frete serão informados quando o cálculo de entrega estiver disponível.
         </p>

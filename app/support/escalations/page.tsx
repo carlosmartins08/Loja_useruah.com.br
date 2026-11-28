@@ -1,5 +1,5 @@
-import ImpactReviewsPage from '@/components/operations/impact/ImpactReviewsPage';
+import { redirect } from 'next/navigation';
 
 export default function SupportEscalationsPage() {
-  return <ImpactReviewsPage />;
+  redirect('/support/tickets');
 }

@@ -130,12 +130,12 @@ Definir a fonte normativa unica para estados, transicoes, bloqueios, eventos, au
 - `production` so pode ser criada quando `order` estiver `paid`.
 - Cancelamentos administrativos exigem `reason`.
 
-Observação semântica:
-`production.in_progress` representa o estado interno de execução operacional da produção.
+ObservaÃ§Ã£o semÃ¢ntica:
+`production.in_progress` representa o estado interno de execuÃ§Ã£o operacional da produÃ§Ã£o.
 
-`order.in_production` representa o reflexo desse avanço na visão do cliente e do suporte.
+`order.in_production` representa o reflexo desse avanÃ§o na visÃ£o do cliente e do suporte.
 
-Os dois estados não devem ser renomeados automaticamente para padronização superficial, pois pertencem a domínios diferentes.
+Os dois estados nÃ£o devem ser renomeados automaticamente para padronizaÃ§Ã£o superficial, pois pertencem a domÃ­nios diferentes.
 
 ### Notificacao/demanda gerada
 - `production.started`: notificar customer (status atualizado) e suporte.
@@ -154,7 +154,6 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 - `under_review`
 - `approved`
 - `rejected`
-- `archived`
 
 ### Transicoes validas
 | De | Para | Gatilho | Executor | Evento | AuditLog |
@@ -162,8 +161,6 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 | `submitted` | `under_review` | item entra na fila | curator/backend | `artwork.review_started` | sim |
 | `under_review` | `approved` | aprovacao de curadoria | curator/platform_admin | `artwork.approved` | sim |
 | `under_review` | `rejected` | rejeicao de curadoria | curator/platform_admin | `artwork.rejected` | sim |
-| `rejected` | `submitted` | reenvio com ajuste | artist/community_manager | `artwork.resubmitted` | sim |
-| `approved` | `archived` | retirada administrativa | platform_admin/curator | `artwork.archived` | sim |
 
 ### Transicoes proibidas
 - `submitted -> approved` (sem review)
@@ -172,13 +169,13 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 ### Regras e bloqueios
 - Rejeicao exige `reason` obrigatorio.
 - Nenhum `CatalogItem` pode ser publicado com `artwork` em `rejected`.
+- **Fluxos nao implementados:** o codigo atual nao oferece `rejected -> submitted`, edicao/ressubmissao do mesmo artwork nem `approved -> archived`. `POST /api/artworks` cria novo ID; nao confirma uma nova versao ligada ao registro rejeitado. Nao tratar essas transicoes como disponiveis ate definir e implementar o ciclo de versoes.
 
 ### Notificacao/demanda gerada
-- `artwork.review_started`: notificar curator.
-- `artwork.approved`/`artwork.rejected`: notificar autor.
+- **Intencao nao verificada em runtime:** notificar curadoria ao iniciar e autor apos decisao. Os handlers observados registram AuditLog, mas nao foi localizado consumidor de notificacao; entrega permanece UNKNOWN.
 
 ### Idempotencia/reconciliacao
-- Eventos de curadoria duplicados nao podem sobrepor estado final de forma invalida.
+- Retries sequenciais no mesmo estado-alvo retornam sucesso sem novo AuditLog. A store ainda nao garante concorrencia entre transicoes diferentes; CAS/atomicidade estao adiados para a fase de persistencia.
 
 ---
 
@@ -186,6 +183,7 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 
 ### Estados permitidos
 - `draft`
+- `pending_review`
 - `ready`
 - `published`
 - `archived`
@@ -194,6 +192,7 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 | De | Para | Gatilho | Executor | Evento | AuditLog |
 | --- | --- | --- | --- | --- | --- |
 | `draft` | `ready` | validacao de curadoria/catalogacao | curator/platform_admin | `catalog_item_ready` | sim |
+| `pending_review` | `ready` | revisao de impacto concluida e validacao de curadoria | curator/platform_admin | `catalog_item_ready` | sim |
 | `ready` | `published` | publicacao no catalogo publico | curator/platform_admin | `catalog_item_published` | sim |
 | `published` | `archived` | despublicacao com motivo | curator/platform_admin | `catalog_item_archived` | sim |
 | `archived` | `draft` | reabertura controlada para novo ciclo | curator/platform_admin | `catalog_item_reopened` | sim |
@@ -204,12 +203,14 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 
 ### Regras e bloqueios
 - `CatalogItem` so pode ser criado com `artwork.status=approved`.
+- A transicao `ready -> published` exige revisao de impacto liberada, arte aprovada/aplicavel, politica de preco e regras de catalogacao validas; a lista detalhada de condicoes e erros pertence ao contrato `POST /api/catalog-items/:id/publish` em `docs/API_CONTRACTS.md`.
 - Publicacao e proibida quando `artwork.status=rejected`.
+- **Politica aprovada, ainda nao implementada:** quando uma revisao de impacto de `CatalogItem` for rejeitada, o item deve voltar a `draft` para correcao e nova submissao. A implementacao do ciclo de correcao/edicao e reenvio esta reservada a fase final de persistencia; hoje o item permanece `pending_review` e sem recuperacao observada.
 - Despublicacao exige `reason`.
-- Reabertura de item arquivado exige `reason`.
+- Reabertura de item arquivado exige justificativa real do operador em `reason`; repetir a acao quando o item ja esta em `draft` retorna sucesso idempotente sem duplicar o AuditLog.
 
 ### Notificacao/demanda gerada
-- `catalog_item_published`: notificar operacao comercial e conteudo.
+- A publicacao registra o evento `catalog_item_published` no AuditLog. Uma notificacao explicita para operacao comercial/conteudo nao foi localizada; consumidor downstream permanece UNKNOWN.
 - `catalog_item_archived`: notificar suporte e operacao.
 
 ### Idempotencia/reconciliacao
@@ -231,25 +232,32 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 ### Transicoes validas
 | De | Para | Gatilho | Executor | Evento | AuditLog |
 | --- | --- | --- | --- | --- | --- |
-| `draft` | `pending_review` | submissao para aprovacao | community_manager | `campaign.submitted` | sim |
+| `draft` | `pending_review` | submissao para aprovacao | community_manager/platform_admin | `campaign.submitted` | sim |
+| `rejected` | `pending_review` | nova submissao apos ajustes | community_manager/platform_admin | `campaign.submitted` | sim |
 | `pending_review` | `active` | aprovacao | curator/platform_admin | `campaign.approved` | sim |
 | `pending_review` | `rejected` | rejeicao | curator/platform_admin | `campaign.rejected` | sim |
 | `active` | `paused` | pausa operacional | platform_admin/curator | `campaign.paused` | sim |
 | `paused` | `active` | reativacao | platform_admin/curator | `campaign.reactivated` | sim |
-| `active` | `closed` | termino natural | backend/community_manager | `campaign.closed` | sim |
+| `active` | `closed` | encerramento pelo dono ou admin | dono community_manager/platform_admin | `campaign.closed` | sim |
+| `paused` | `closed` | encerramento pelo dono ou admin | dono community_manager/platform_admin | `campaign.closed` | sim |
 | `active` | `cancelled` | cancelamento administrativo | platform_admin | `campaign.cancelled` | sim |
+| `paused` | `cancelled` | cancelamento administrativo | platform_admin | `campaign.cancelled` | sim |
 
 ### Transicoes proibidas
 - `draft -> active` (sem revisao quando exigida)
 - `rejected -> active` (sem novo ciclo)
 
 ### Regras e bloqueios
-- Acoes administrativas criticas exigem `reason`.
+- Submissao (`draft|rejected -> pending_review`) e ativacao (`pending_review|paused -> active`) exigem ao menos um vinculo com `CatalogItem.publicationStatus=published`.
+- Ativacao e reativacao tambem exigem ultima ImpactReview existente e `approved`; ausencia retorna `409 impact_review_required`. Campanhas legadas ou parcialmente submetidas sem review precisam de regularizacao antes de ativar.
+- A disponibilidade publica tambem exige status `active` e a janela inclusiva de datas; ativacao interna pode ocorrer antes de `startsAt`.
+- `reject` e `cancel` exigem motivo nao vazio; `pause` e `close` nao exigem motivo.
+
+- Rejeicao direta pending_review -> rejected so e permitida quando nao houver ImpactReview pendente para a campanha; revisoes pendentes sao decididas na rota de governanca por platform_admin, que sincroniza o status da campanha.
+- `active` antes de `startsAt` ou depois de `endsAt` permanece `active` no ciclo interno, mas a vitrine publica fica indisponivel fora da janela inclusiva.
 
 ### Notificacao/demanda gerada
-- `campaign.submitted`: notificar curadoria/admin.
-- `campaign.approved`/`campaign.rejected`: notificar community_manager.
-- `campaign.paused`/`campaign.cancelled`: notificar responsavel da organizacao.
+- A entrega de notificacoes de submissao, decisao e mudancas operacionais nao foi confirmada. Os handlers registram AuditLog; os eventos de ImpactReview geram IntegrationLog interno, sem consumidor de entrega localizado. Tratar destinatarios listados anteriormente como intencao, nao comportamento verificado.
 
 ### Idempotencia/reconciliacao
 - Repeticao de evento externo nao pode duplicar mudanca de estado.
@@ -378,22 +386,22 @@ Os dois estados não devem ser renomeados automaticamente para padronização su
 | `open` | `in_progress` | resposta inicial de suporte | support_agent/platform_admin | `ticket.reply_by_support` | sim |
 | `in_progress` | `in_progress` | interacao de suporte/cliente | support_agent/platform_admin/customer | `ticket.reply_by_support` ou `ticket.reply_by_customer` | sim |
 | `in_progress` | `resolved` | resolucao operacional do ticket | support_agent/platform_admin | `ticket.resolved` | sim |
+| `resolved` | `open` | resposta do cliente ao ticket resolvido | customer | `ticket.reply_by_customer` | sim |
+| `resolved` | `resolved` | resposta de suporte/admin a ticket resolvido | support_agent/platform_admin | `ticket.reply_by_support` | sim |
 
 ### Transicoes proibidas
 - `open -> resolved` (sem atendimento)
-- `resolved -> open` (sem fluxo formal de reabertura)
 
 ### Regras e bloqueios
 - Responder ticket nao pode alterar automaticamente estados de `order`, `payment`, `production` ou `shipment`.
 - Endpoint de suporte 360 (`GET /api/support/orders/:orderId/context`) e estritamente leitura.
 
-### Notificacao/demanda gerada
-- `ticket.created`: notificar suporte.
-- `ticket.reply_by_support`: notificar customer.
-- `ticket.resolved`: notificar customer.
+### Intencao de notificacao (entrega nao validada)
+- Os handlers registram AuditLog para criacao/resposta. Nenhum consumidor de entrega externa de notificacoes foi encontrado; envio permanece UNKNOWN.
 
 ### Idempotencia/reconciliacao
-- Reenvio de resposta nao pode criar alteracao operacional fora da entidade `ticket`.
+- POST reply nao e idempotente e cada chamada aceita acrescenta uma mensagem. A interface de suporte exige atualizar a conversa apos falha ambigua antes de liberar novo envio.
+- AuditLog e append da mensagem nao sao atomicos; falha de auditoria pode ocorrer depois da mensagem ser gravada. A leitura nao corrige atomicidade nem concorrencia de mensagens.
 
 ## Machine: commission_ledger
 

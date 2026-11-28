@@ -1,55 +1,54 @@
 import { NextResponse } from 'next/server';
 import { registerTermsAcceptance } from '@/lib/terms-acceptance-store';
 import { getActorFromRequest } from '@/lib/access-control';
+import { normalizeTermVersion } from '@/lib/registration-flow';
+import type { UserRole } from '@/lib/auth-session';
+import type { TermType } from '@/lib/terms-acceptance-store';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+import { isTermPublished } from '@/lib/term-publication';
 
-interface AcceptTermsPayload {
-  userId: string;
-  entityType: 'industry' | 'artist' | 'consumer';
-  entityId: string;
-  termType: 'industry_base' | 'artist_base' | 'consumer_base';
-  termVersion: string;
-}
+const MAX_TERMS_ACCEPT_BODY_BYTES = 2 * 1024;
 
-function isValidPayload(payload: unknown): payload is AcceptTermsPayload {
-  if (!payload || typeof payload !== 'object') return false;
-  const body = payload as Record<string, unknown>;
-  const entityTypeValid = body.entityType === 'industry' || body.entityType === 'artist' || body.entityType === 'consumer';
-  const termTypeValid = body.termType === 'industry_base' || body.termType === 'artist_base' || body.termType === 'consumer_base';
-  return (
-    typeof body.userId === 'string' &&
-    body.userId.trim().length > 0 &&
-    entityTypeValid &&
-    typeof body.entityId === 'string' &&
-    body.entityId.trim().length > 0 &&
-    termTypeValid &&
-    typeof body.termVersion === 'string' &&
-    body.termVersion.trim().length > 0
-  );
-}
+const TERMS_BY_ROLE: Partial<Record<UserRole, { entityType: 'industry' | 'artist' | 'consumer'; termType: TermType }>> = {
+  customer: { entityType: 'consumer', termType: 'consumer_base' },
+  community_manager: { entityType: 'industry', termType: 'industry_base' },
+  artist: { entityType: 'artist', termType: 'artist_base' },
+};
 
 export async function POST(request: Request) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
   const actor = getActorFromRequest(request);
   if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
 
-  const payload = await request.json().catch(() => null);
-  if (!isValidPayload(payload)) {
+  const body = await readJsonRequest(request, MAX_TERMS_ACCEPT_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+  if (!body.value || typeof body.value !== 'object' || Array.isArray(body.value) || Object.keys(body.value).length > 0) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
-  if (payload.userId.trim() !== actor.actorId || payload.entityId.trim() !== actor.actorId) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 });
+
+  const terms = TERMS_BY_ROLE[actor.actorRole];
+  if (!terms) return NextResponse.json({ error: 'forbidden_role_context' }, { status: 403 });
+  if (!isTermPublished(terms.termType)) {
+    return NextResponse.json({ error: 'term_not_published' }, { status: 409, headers: PRIVATE_NO_STORE_HEADERS });
   }
 
   const accepted = await registerTermsAcceptance({
     userId: actor.actorId,
-    entityType: payload.entityType,
+    entityType: terms.entityType,
     entityId: actor.actorId,
-    termType: payload.termType,
-    termVersion: payload.termVersion.trim(),
+    termType: terms.termType,
+    termVersion: normalizeTermVersion(terms.termType),
     ipAddress: request.headers.get('x-forwarded-for') ?? undefined,
     userAgent: request.headers.get('user-agent') ?? undefined,
   });
 
-  return NextResponse.json({ ok: true, acceptance: accepted }, { status: 201 });
+  return NextResponse.json({ ok: true, acceptance: accepted }, { status: 201, headers: PRIVATE_NO_STORE_HEADERS });
 }

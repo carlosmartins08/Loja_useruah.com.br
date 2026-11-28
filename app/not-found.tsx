@@ -7,8 +7,9 @@ import { ArrowRight, Search, Home, ShoppingBag } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-white page-header-offset">
+    <>
       <Header />
+      <main className="min-h-screen bg-white page-header-offset">
       <div className="section-container min-h-[70vh] flex flex-col items-center justify-center text-center">
          
          <div className="relative mb-12">
@@ -37,12 +38,12 @@ export default function NotFound() {
                <span className="text-[10px] font-bold uppercase tracking-widest">Ver Coleção</span>
             </Link>
 
-            <div className="group p-10 bg-ruah-50 rounded-[2.5rem] border border-ruah-100 hover:border-accent-gold transition-all flex flex-col items-center gap-6 cursor-pointer">
+            <Link href="/help-center" className="group p-10 bg-ruah-50 rounded-[2.5rem] border border-ruah-100 hover:border-accent-gold transition-all flex flex-col items-center gap-6">
                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm text-accent-gold">
                   <Search size={20} />
                </div>
-               <span className="text-[10px] font-bold uppercase tracking-widest">Falar com Concierge</span>
-            </div>
+               <span className="text-[10px] font-bold uppercase tracking-widest">Abrir central de ajuda</span>
+            </Link>
          </div>
 
          <div className="mt-20">
@@ -52,6 +53,7 @@ export default function NotFound() {
          </div>
 
       </div>
-    </main>
+      </main>
+    </>
   );
 }

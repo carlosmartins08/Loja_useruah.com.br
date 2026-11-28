@@ -69,22 +69,11 @@ export default function GlobalError({
                 Ir para início
               </Link>
             </div>
-            <pre
-              style={{
-                marginTop: 16,
-                textAlign: 'left',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                background: '#fff',
-                border: '1px solid #e5e7eb',
-                borderRadius: 10,
-                padding: 12,
-                fontSize: 12,
-                color: '#6b7280',
-              }}
-            >
-              {error?.message ?? 'unknown_error'}
-            </pre>
+            {error?.digest ? (
+              <p style={{ marginTop: 16, fontSize: 12, color: '#6b7280' }}>
+                Codigo de referencia: {error.digest}
+              </p>
+            ) : null}
           </section>
         </main>
       </body>

@@ -1,18 +1,5 @@
 #!/usr/bin/env node
-import { execSync } from 'node:child_process';
-
-function getChangedFiles() {
-  const commands = ['git diff --name-only --cached', 'git diff --name-only HEAD'];
-  for (const cmd of commands) {
-    try {
-      const out = execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-      if (out) {
-        return out.split(/\r?\n/).filter(Boolean);
-      }
-    } catch {}
-  }
-  return [];
-}
+import { getChangedFiles, parsePrField, readPullRequestBody } from '../lib/pr-gate-context.mjs';
 
 const criticalMatchers = [
   /^app\/api\/payments\//,
@@ -37,13 +24,36 @@ if (!criticalTouched) {
 const requiredFiles = ['docs/EXECUTION_TRACKING.md', 'docs/CHANGELOG_GOVERNANCE.md'];
 const missingFiles = requiredFiles.filter((requiredFile) => !normalizedFiles.includes(requiredFile));
 
-const requiredEnv = ['PR_CHANGE_TYPE', 'PR_RISK_LEVEL', 'PR_SOURCE_DOC'];
-const missingEnv = requiredEnv.filter((key) => {
-  const value = process.env[key];
-  return !value || !String(value).trim();
-});
+const prMetadata = process.env.GITHUB_EVENT_NAME === 'pull_request' ? readPullRequestBody() : '';
+const requiredEnv = [
+  ['PR_CHANGE_TYPE', 'Tipo da mudanca'],
+  ['PR_RISK_LEVEL', 'Nivel de risco'],
+  ['PR_SOURCE_DOC', 'Documento fonte'],
+];
+const allowedPrValues = {
+  PR_CHANGE_TYPE: new Set(['feat', 'fix', 'docs', 'chore']),
+  PR_RISK_LEVEL: new Set(['low', 'medium', 'high', 'critical']),
+};
+const missingEnv = [];
+const invalidDerivedEnv = [];
 
-if (missingFiles.length > 0 || missingEnv.length > 0) {
+for (const [key, label] of requiredEnv) {
+  const configuredValue = process.env[key]?.trim();
+  const derivedValue = !configuredValue && prMetadata ? parsePrField(prMetadata, label) : '';
+  const value = configuredValue || derivedValue;
+
+  if (!value) {
+    missingEnv.push(key);
+    continue;
+  }
+
+  const allowedValues = allowedPrValues[key];
+  if (derivedValue && allowedValues && !allowedValues.has(derivedValue.toLowerCase())) {
+    invalidDerivedEnv.push(key);
+  }
+}
+
+if (missingFiles.length > 0 || missingEnv.length > 0 || invalidDerivedEnv.length > 0) {
   console.error(
     JSON.stringify(
       {
@@ -52,6 +62,7 @@ if (missingFiles.length > 0 || missingEnv.length > 0) {
         criticalTouched,
         missingFiles,
         missingEnv,
+        invalidDerivedEnv,
       },
       null,
       2

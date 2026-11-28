@@ -4,8 +4,14 @@ import { canAccessProductionWorkspace, canMutateProductionOrder, getActorFromReq
 import { getOrder, updateOrderStatus } from '@/lib/order-store';
 import { getProductionJobById, updateProductionJobStatus } from '@/lib/production-store';
 import { dispatchProductionToSupplier } from '@/lib/supplier-production-dispatch';
+import { toSupplierDispatchSummary } from '@/lib/supplier-dispatch-view';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
+import { PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
+
   const actor = getActorFromRequest(request);
   if (!actor) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -40,10 +46,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json(
       {
         error: 'supplier_dispatch_failed',
-        detail: dispatchResult.dispatch.errorMessage ?? 'unknown',
-        dispatch: dispatchResult.dispatch,
+        dispatch: toSupplierDispatchSummary(dispatchResult.dispatch),
       },
-      { status: 502 }
+      { status: 502, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 
@@ -79,5 +84,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     reason: 'production_started',
   });
 
-  return NextResponse.json({ ok: true, job: updatedJob, order: updatedOrder, dispatch: dispatchResult.dispatch });
+  return NextResponse.json({
+    ok: true,
+    job: updatedJob,
+    order: { orderId: updatedOrder.orderId, status: updatedOrder.status },
+    dispatch: toSupplierDispatchSummary(dispatchResult.dispatch),
+  }, { headers: PRIVATE_NO_STORE_HEADERS });
 }

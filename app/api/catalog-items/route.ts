@@ -1,12 +1,24 @@
 import { NextResponse } from 'next/server';
+import { sameOriginMutationErrorResponse } from '@/lib/csrf-protection';
 import { appendAuditLog } from '@/lib/audit-log-store';
 import { canManageCatalog, getActorFromRequest } from '@/lib/access-control';
 import { createCatalogItem, listCatalogItems, type CatalogItemStatus, validateCatalogItemBusinessRules } from '@/lib/catalog-item-store';
 import { getArtwork } from '@/lib/artwork-store';
-import { isTermsGateEnabledFor, validateTermsAcceptance } from '@/lib/terms-enforcement';
 import { detectImpactSensitiveFields, evaluateRequiredFieldsCompletion } from '@/lib/role-matrix/registration-matrix';
 import { createImpactReview } from '@/lib/impact-review-store';
 import { notifyImpactReviewEvent } from '@/lib/impact-notification-service';
+import { isCatalogCategory, isCatalogSegment, type CatalogCategory, type CatalogSegment } from '@/lib/catalog-taxonomy';
+import { jsonRequestErrorResponse, readJsonRequest } from '@/lib/json-request';
+import { NO_STORE_HEADERS, PRIVATE_NO_STORE_HEADERS } from '@/lib/http-cache';
+import { hasOnlyKeys } from '@/lib/object-validation';
+import { createCatalogItemsGetHandler } from '@/lib/catalog-items-get-handler';
+
+const MAX_CATALOG_ITEM_BODY_BYTES = 128 * 1024;
+const CREATE_CATALOG_ITEM_FIELDS = [
+  'artworkId', 'productBaseId', 'name', 'price', 'image', 'colorImages', 'fit', 'fabric',
+  'printTypeDescription', 'washGuide', 'installmentCount', 'detailImages', 'modelMockups',
+  'variants', 'category', 'segment', 'tags', 'pricingPolicy',
+] as const;
 
 interface CreateCatalogItemPayload {
   artworkId: string;
@@ -23,8 +35,8 @@ interface CreateCatalogItemPayload {
   detailImages: Array<{ label: string; src: string }>;
   modelMockups: Array<{ label: string; src: string }>;
   variants: Array<{ variantId: string; label: string; price: number; image: string; inStock: boolean }>;
-  category?: 'Autoral' | 'Campanhas' | 'Fardamento' | 'Acessórios';
-  segment?: 'Base' | 'Customizada';
+  category?: CatalogCategory;
+  segment?: CatalogSegment;
   tags?: string[];
   pricingPolicy?: {
     minPrice: number;
@@ -33,15 +45,14 @@ interface CreateCatalogItemPayload {
   };
 }
 
-function parseStatus(input: string | null): CatalogItemStatus | undefined {
-  if (!input) return undefined;
-  if (input === 'draft' || input === 'pending_review' || input === 'ready' || input === 'published' || input === 'archived') return input;
-  return undefined;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isValidPayload(payload: unknown): payload is CreateCatalogItemPayload {
-  if (!payload || typeof payload !== 'object') return false;
-  const body = payload as Record<string, unknown>;
+  if (!isRecord(payload)) return false;
+  const body = payload;
+  if (!hasOnlyKeys(body, CREATE_CATALOG_ITEM_FIELDS)) return false;
   if (
     typeof body.artworkId !== 'string' ||
     typeof body.productBaseId !== 'string' ||
@@ -57,22 +68,24 @@ function isValidPayload(payload: unknown): payload is CreateCatalogItemPayload {
   }
   if (body.fit !== 'slim' && body.fit !== 'regular' && body.fit !== 'oversized') return false;
 
-  const colorImages = body.colorImages as Record<string, unknown> | undefined;
-  if (!colorImages || typeof colorImages !== 'object' || Object.keys(colorImages).length === 0) return false;
+  const colorImages = body.colorImages;
+  if (!isRecord(colorImages) || Object.keys(colorImages).length === 0) return false;
   if (!Object.values(colorImages).every((value) => typeof value === 'string' && value.length > 0)) return false;
 
-  const detailImages = body.detailImages as Array<Record<string, unknown>> | undefined;
+  const detailImages = body.detailImages;
   if (!Array.isArray(detailImages)) return false;
-  if (!detailImages.every((row) => typeof row.label === 'string' && typeof row.src === 'string')) return false;
+  if (!detailImages.every((row) => isRecord(row) && hasOnlyKeys(row, ['label', 'src']) && typeof row.label === 'string' && typeof row.src === 'string')) return false;
 
-  const modelMockups = body.modelMockups as Array<Record<string, unknown>> | undefined;
+  const modelMockups = body.modelMockups;
   if (!Array.isArray(modelMockups)) return false;
-  if (!modelMockups.every((row) => typeof row.label === 'string' && typeof row.src === 'string')) return false;
+  if (!modelMockups.every((row) => isRecord(row) && hasOnlyKeys(row, ['label', 'src']) && typeof row.label === 'string' && typeof row.src === 'string')) return false;
 
-  const variants = body.variants as Array<Record<string, unknown>> | undefined;
+  const variants = body.variants;
   if (!Array.isArray(variants) || variants.length === 0) return false;
   const variantsOk = variants.every(
     (row) =>
+      isRecord(row) &&
+      hasOnlyKeys(row, ['variantId', 'label', 'price', 'image', 'inStock']) &&
       typeof row.variantId === 'string' &&
       typeof row.label === 'string' &&
       typeof row.price === 'number' &&
@@ -81,22 +94,24 @@ function isValidPayload(payload: unknown): payload is CreateCatalogItemPayload {
   );
   if (!variantsOk) return false;
 
-  if (body.segment !== undefined && body.segment !== 'Base' && body.segment !== 'Customizada') return false;
+  if (body.category !== undefined && !isCatalogCategory(body.category)) return false;
+  if (body.segment !== undefined && !isCatalogSegment(body.segment)) return false;
   if (body.tags !== undefined && (!Array.isArray(body.tags) || !body.tags.every((tag) => typeof tag === 'string'))) return false;
 
   if (body.pricingPolicy !== undefined) {
-    if (typeof body.pricingPolicy !== 'object' || body.pricingPolicy === null) return false;
-    const pricing = body.pricingPolicy as Record<string, unknown>;
-    if (typeof pricing.minPrice !== 'number' || pricing.minPrice <= 0) return false;
-    if (typeof pricing.suggestedPrice !== 'number' || pricing.suggestedPrice <= 0) return false;
-    if (typeof pricing.promoPriceFloor !== 'number' || pricing.promoPriceFloor <= 0) return false;
+    if (!isRecord(body.pricingPolicy)) return false;
+    const pricing = body.pricingPolicy;
+    if (!hasOnlyKeys(pricing, ['minPrice', 'suggestedPrice', 'promoPriceFloor'])) return false;
+    if (typeof pricing.minPrice !== 'number' || !Number.isFinite(pricing.minPrice) || pricing.minPrice <= 0) return false;
+    if (typeof pricing.suggestedPrice !== 'number' || !Number.isFinite(pricing.suggestedPrice) || pricing.suggestedPrice <= 0) return false;
+    if (typeof pricing.promoPriceFloor !== 'number' || !Number.isFinite(pricing.promoPriceFloor) || pricing.promoPriceFloor <= 0) return false;
   }
 
   return true;
 }
 
 function buildPricingPolicy(payload: CreateCatalogItemPayload) {
-  const minVariantPrice = Math.min(...payload.variants.map((row) => row.price));
+  const minVariantPrice = payload.variants.reduce((minimum, row) => Math.min(minimum, row.price), Number.POSITIVE_INFINITY);
   const policy = payload.pricingPolicy ?? {
     minPrice: Number((minVariantPrice * 0.9).toFixed(2)),
     suggestedPrice: Number(payload.price.toFixed(2)),
@@ -110,59 +125,31 @@ function buildPricingPolicy(payload: CreateCatalogItemPayload) {
   };
 }
 
-function toPublicCatalogItem(item: Awaited<ReturnType<typeof listCatalogItems>>[number]) {
-  return {
-    catalogItemId: item.catalogItemId,
-    name: item.name,
-    price: item.price,
-    image: item.image,
-    colorImages: item.colorImages,
-    fit: item.fit,
-    fabric: item.fabric,
-    printTypeDescription: item.printTypeDescription,
-    washGuide: item.washGuide,
-    installmentCount: item.installmentCount,
-    detailImages: item.detailImages,
-    modelMockups: item.modelMockups,
-    variants: item.variants,
-    category: item.category,
-    segment: item.segment,
-    tags: item.tags ?? [],
-  };
-}
-
-export async function GET(request: Request) {
-  try {
-    const actor = getActorFromRequest(request);
-    const { searchParams } = new URL(request.url);
-    const requestedStatus = parseStatus(searchParams.get('publicationStatus'));
-    const artworkId = searchParams.get('artworkId') ?? undefined;
-
-    if (!canManageCatalog(actor)) {
-      const publicItems = await listCatalogItems({ publicationStatus: 'published' });
-      return NextResponse.json({ ok: true, items: publicItems.map(toPublicCatalogItem) });
-    }
-
-    const items = await listCatalogItems({ publicationStatus: requestedStatus, artworkId });
-    return NextResponse.json({ ok: true, items });
-  } catch {
-    return NextResponse.json({ error: 'catalog_persistence_unavailable' }, { status: 503 });
-  }
-}
+export const GET = createCatalogItemsGetHandler({
+  getActor: getActorFromRequest,
+  canManageCatalog,
+  listCatalogItems,
+  json: (body, init) => NextResponse.json(body, init),
+  publicNoStoreHeaders: NO_STORE_HEADERS,
+  privateNoStoreHeaders: PRIVATE_NO_STORE_HEADERS,
+});
 
 export async function POST(request: Request) {
+  const csrfError = sameOriginMutationErrorResponse(request);
+  if (csrfError) return csrfError;
   const actor = getActorFromRequest(request);
+  if (!actor) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
   if (!canManageCatalog(actor)) {
     return NextResponse.json({ error: 'forbidden' }, { status: 403 });
   }
-  if (actor?.actorId && isTermsGateEnabledFor('industry')) {
-    const accepted = await validateTermsAcceptance({ userId: actor.actorId, termType: 'industry_base' });
-    if (!accepted) {
-      return NextResponse.json({ error: 'forbidden', detail: 'terms_not_accepted' }, { status: 403 });
-    }
+  const body = await readJsonRequest(request, MAX_CATALOG_ITEM_BODY_BYTES);
+  if (!body.ok) {
+    const failure = jsonRequestErrorResponse(body.reason);
+    return NextResponse.json({ error: failure.error }, { status: failure.status });
   }
-
-  const payload = await request.json().catch(() => null);
+  const payload = body.value;
   if (!isValidPayload(payload)) {
     return NextResponse.json({ error: 'validation_error' }, { status: 422 });
   }
@@ -279,6 +266,6 @@ export async function POST(request: Request) {
         reviewDueAt: impactReview?.review.dueAt ?? null,
       },
     },
-    { status: created ? 201 : 200 }
+    { status: created ? 201 : 200, headers: PRIVATE_NO_STORE_HEADERS }
   );
 }

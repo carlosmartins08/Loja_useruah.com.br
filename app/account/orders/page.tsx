@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Package, RefreshCcw, ChevronRight, Truck, CheckCircle2, Sparkles } from 'lucide-react';
+import { Package, RefreshCcw, ChevronRight, Truck, CheckCircle2 } from 'lucide-react';
 import { AppImage } from '@/components/shared/AppImage';
 import { getJson, HttpRequestError } from '@/lib/http-client';
 import { humanizePaymentStatus, mapToUiStatus, type OrderStatusUi } from '@/lib/order-ui';
@@ -33,10 +33,10 @@ const STATUS_MAP: Record<OrderStatusUi, { label: string; color: string; icon: Re
 };
 
 export default function MyOrders() {
-  const [ratedOrders, setRatedOrders] = React.useState<string[]>([]);
   const [orders, setOrders] = React.useState<OrdersApiItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = React.useState(0);
 
   React.useEffect(() => {
     let active = true;
@@ -70,11 +70,7 @@ export default function MyOrders() {
       active = false;
       window.clearTimeout(timeoutId);
     };
-  }, []);
-
-  if (loading) return <div className='text-sm text-ruah-500'>Carregando pedidos...</div>;
-  if (error) return <div className='text-sm text-ruah-500'>{error}</div>;
-  if (!orders.length) return <div className='text-sm text-ruah-500'>Nenhum pedido encontrado.</div>;
+  }, [loadAttempt]);
 
   return (
     <div className='flex flex-col gap-8'>
@@ -83,6 +79,18 @@ export default function MyOrders() {
         <p className='text-sm font-medium text-ruah-500 mt-4'>Acompanhe seu historico de fe e arte.</p>
       </div>
 
+      {loading ? <p role="status" aria-live="polite" className='text-sm text-ruah-500'>Carregando pedidos...</p> : null}
+      {error ? (
+        <div role="alert" className='flex flex-col items-start gap-3 text-sm text-ruah-500'>
+          <p>{error}</p>
+          <button type="button" onClick={() => { setError(null); setLoading(true); setLoadAttempt((attempt) => attempt + 1); }} className='rounded-xl border border-ruah-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-ruah-800'>
+            Tentar novamente
+          </button>
+        </div>
+      ) : null}
+      {!loading && !error && !orders.length ? <p className='text-sm text-ruah-500'>Nenhum pedido encontrado.</p> : null}
+
+      {!loading && !error && orders.length > 0 ? (
       <div className='flex flex-col gap-6'>
         {orders.map((order) => {
           const uiStatus = mapToUiStatus(order);
@@ -133,20 +141,6 @@ export default function MyOrders() {
                   </div>
 
                   <div className='flex flex-col sm:flex-row gap-4 w-full lg:w-auto shrink-0'>
-                    {uiStatus === 'entregue' && (
-                      <div className='flex flex-col gap-4'>
-                        {ratedOrders.includes(order.orderId) ? (
-                          <div className='bg-green-50 px-6 py-4 rounded-2xl border border-green-100 flex items-center gap-3'>
-                            <Sparkles size={14} className='text-green-600' />
-                            <span className='text-xs font-semibold text-green-600'>Obrigado pelo seu feedback!</span>
-                          </div>
-                        ) : (
-                          <button onClick={() => setRatedOrders((prev) => [...prev, order.orderId])} className='bg-ruah-50 px-6 py-4 rounded-2xl border border-ruah-100 text-xs font-semibold text-ruah-950 uppercase tracking-[0.1em]'>
-                            Avaliar Experiencia
-                          </button>
-                        )}
-                      </div>
-                    )}
                     <Link href={`/account/orders/${order.orderId}`} className='flex items-center justify-center gap-3 bg-ruah-950 text-white px-8 py-5 rounded-2xl hover:bg-accent-gold transition-all shadow-fancy'>
                       <span className='text-xs font-semibold uppercase tracking-[0.1em] whitespace-nowrap'>Detalhes completos</span>
                       <ChevronRight size={14} />
@@ -158,6 +152,7 @@ export default function MyOrders() {
           );
         })}
       </div>
+      ) : null}
     </div>
   );
 }

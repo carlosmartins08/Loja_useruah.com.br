@@ -42,16 +42,17 @@ Definir quais papeis existem de fato no runtime atual, qual e a home canonica de
 | `artist` | portfolio, pedidos vinculados e comissoes | `/artist/portfolio`, `/artist/orders`, `/artist/commissions` | nao deve reaproveitar jornada de cliente como ambiente principal |
 | `community_manager` | campanhas e receita da comunidade | `/community/campaigns`, `/community/revenue` | nao pode operar campanha de outra comunidade |
 | `affiliate` | links, atribuicao e leitura de performance | `/affiliate`, `/affiliate/links`, `/af/[slug]` como captura publica | nao possui ledger financeiro proprio nem workspace de reward dedicado |
-| `supplier` | pedidos, producao e expedicao dentro do proprio escopo | `/supplier/orders`, `/supplier/production`, `/supplier/shipments` | nao pode ganhar visao global de producao nem mutar pedido multi-supplier fora de ownership estrito |
-| `curator` | triagem editorial e aprovacao de obra/catalogo | `/curation`, `/curation/artworks`, `/admin/impact-reviews` | curadoria editorial nao substitui governanca cross-role ampla |
-| `support_agent` | tickets e contexto 360 por pedido | `/support/tickets`, `/support/escalations`, `/support/[orderId]` | acesso deve continuar limitado ao escopo operacional de suporte |
+| `supplier` | itens proprios, producao e expedicao | `/supplier/orders`, `/supplier/production`, `/supplier/shipments` | pode ler suas linhas em pedido compartilhado; mutacoes e contexto de endereco exigem pedido com ownership unico do fornecedor |
+| `curator` | triagem editorial e aprovacao de obra/catalogo | `/curation`, `/curation/artworks`, `/admin/catalog`, `/admin/impact-reviews` | curadoria editorial nao substitui governanca cross-role ampla |
+| `support_agent` | tickets e contexto operacional limitado por pedido | `/support/tickets`, `/support/[orderId]` | contexto inclui pedido, producao/envio e tickets; sem pagamentos, cadastros ou fila geral de impact reviews |
 | `production_operator` | fila global de producao e envio | `/production`, `/production/jobs` | precisa bloquear transicao invalida e envio sem rastreio |
 | `finance_admin` | payouts, risco e conformidade | `/finance`, `/finance/payouts`, `/admin/impact-reviews` | nao deve depender de alias legado nem tomar decisao sem trilha de risco |
 | `platform_admin` | governanca, configuracao e auditoria | `/admin` e namespaces operacionais canonicos quando necessario | acesso transversal nao legitima uso de rota legada como fluxo interno |
 
 ## Superficies cross-role que continuam especiais
 - `/admin/impact-reviews` e a superficie canonica de governanca cross-role.
-- O acesso previsto hoje e para `curator`, `support_agent`, `finance_admin` e `platform_admin`.
+- `platform_admin` ve a fila completa; `curator` ve CatalogItem/Campaign; `finance_admin` ve somente o dominio `payout_finance` (Payout/Refund/Chargeback).
+- `support_agent` nao acessa a fila geral enquanto nao houver uma projecao ligada ao caso de atendimento e limitada aos dados necessarios.
 - `platform_admin` pode operar pelos namespaces canonicos dos outros ambientes quando necessario, sem depender de alias legado.
 
 ## Fontes de verdade relacionadas

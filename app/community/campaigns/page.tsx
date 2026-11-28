@@ -2,8 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, BarChart3, Box, CalendarClock, Megaphone, PackagePlus, Send, ShieldAlert, Unlink2 } from 'lucide-react';
+import { ArrowRight, BarChart3, Box, CalendarClock, Megaphone, PackagePlus, ShieldAlert, Unlink2 } from 'lucide-react';
 import { deleteJson, getJson, HttpRequestError, postJson } from '@/lib/http-client';
+import { getCampaignEligibilityErrorMessage } from '@/lib/campaign-api-errors';
+import { isCampaignPubliclyAvailable } from '@/lib/campaign-availability';
+import { createLatestCampaignListLoader } from '@/lib/campaign-list-loader';
 import { Header } from '@/components/navigation/Header';
 
 type CampaignStatus = 'draft' | 'pending_review' | 'active' | 'paused' | 'closed' | 'rejected' | 'cancelled';
@@ -21,7 +24,7 @@ interface CampaignRecord {
   organizationId: string;
   name: string;
   description: string;
-  budget: number;
+  budget?: number;
   progressivePriceRule: string;
   startsAt?: string;
   endsAt?: string;
@@ -37,6 +40,7 @@ interface CatalogItemOption {
   catalogItemId: string;
   name: string;
   price: number;
+  displayPrice: number;
   image: string;
   category?: string;
   segment?: string;
@@ -53,6 +57,7 @@ interface CampaignProductLink {
     catalogItemId: string;
     name: string;
     price: number;
+    displayPrice: number;
     image: string;
     category?: string;
     segment?: string;
@@ -116,61 +121,197 @@ function governanceLabel(governance: CampaignGovernanceSummary | null) {
 export default function CommunityCampaignsPage() {
   const [campaigns, setCampaigns] = React.useState<CampaignRecord[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [campaignsLoadError, setCampaignsLoadError] = React.useState(false);
+  const [campaignsRefreshing, setCampaignsRefreshing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
+  const [mutationInProgress, setMutationInProgress] = React.useState(false);
+  const mutationInProgressRef = React.useRef(false);
   const [actionByCampaign, setActionByCampaign] = React.useState<Record<string, boolean>>({});
+  const [actionsNeedReconciliation, setActionsNeedReconciliation] = React.useState(false);
+  const [reconciliationCampaignId, setReconciliationCampaignId] = React.useState<string | null>(null);
+  const [reconciliationNeedsLinks, setReconciliationNeedsLinks] = React.useState(false);
+  const [manualActionReleaseRequired, setManualActionReleaseRequired] = React.useState(false);
+  const [reconciliationRefreshSucceeded, setReconciliationRefreshSucceeded] = React.useState(false);
   const [selectedCampaignId, setSelectedCampaignId] = React.useState<string | null>(null);
+  const selectedCampaignIdRef = React.useRef<string | null>(null);
+  const campaignLinksRequestIdRef = React.useRef(0);
+  const campaignSelectionGenerationRef = React.useRef(0);
+  const catalogOptionsRequestIdRef = React.useRef(0);
   const [campaignLinks, setCampaignLinks] = React.useState<CampaignProductLink[]>([]);
   const [campaignLinksLoading, setCampaignLinksLoading] = React.useState(false);
   const [catalogOptions, setCatalogOptions] = React.useState<CatalogItemOption[]>([]);
   const [catalogOptionsLoading, setCatalogOptionsLoading] = React.useState(false);
   const [selectedCatalogItemIdByCampaign, setSelectedCatalogItemIdByCampaign] = React.useState<Record<string, string>>({});
   const [form, setForm] = React.useState(INITIAL_FORM);
+  const [createFieldErrors, setCreateFieldErrors] = React.useState<{
+    organizationId?: string;
+    name?: string;
+    description?: string;
+    progressivePriceRule?: string;
+  }>({});
 
-  const loadCampaigns = React.useCallback(async () => {
-    const response = await getJson<{ ok: true; campaigns: CampaignRecord[] }>('/api/campaigns');
-    setCampaigns(response.campaigns.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
-  }, []);
+  const beginCampaignMutation = () => {
+    if (mutationInProgressRef.current || actionsNeedReconciliation) return false;
+    mutationInProgressRef.current = true;
+    setMutationInProgress(true);
+    return true;
+  };
+
+  const finishCampaignMutation = () => {
+    mutationInProgressRef.current = false;
+    setMutationInProgress(false);
+  };
+
+  const loadCampaigns = React.useMemo(
+    () => createLatestCampaignListLoader<CampaignRecord>({
+      getCampaigns: async () => {
+        const response = await getJson<{ ok: true; campaigns: CampaignRecord[] }>('/api/campaigns');
+        return response.campaigns;
+      },
+      onCampaigns: (nextCampaigns) => {
+        setCampaigns([...nextCampaigns].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+        setCampaignsLoadError(false);
+        setLoading(false);
+      },
+      onCurrentRequestError: () => {
+        setCampaignsLoadError(true);
+        setLoading(false);
+      },
+    }),
+    []
+  );
 
   const loadCatalogOptions = React.useCallback(async () => {
+    const requestId = ++catalogOptionsRequestIdRef.current;
     setCatalogOptionsLoading(true);
     try {
       const response = await getJson<{ ok: true; items: CatalogItemOption[] }>('/api/catalog-items');
-      setCatalogOptions(response.items);
+      if (requestId === catalogOptionsRequestIdRef.current) setCatalogOptions(response.items);
     } finally {
-      setCatalogOptionsLoading(false);
+      if (requestId === catalogOptionsRequestIdRef.current) setCatalogOptionsLoading(false);
     }
   }, []);
 
   const loadCampaignLinks = React.useCallback(async (campaignId: string) => {
+    if (selectedCampaignIdRef.current !== campaignId) return;
+    const requestId = ++campaignLinksRequestIdRef.current;
     setCampaignLinksLoading(true);
     try {
       const response = await getJson<{ ok: true; links: CampaignProductLink[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/products`);
-      setCampaignLinks(response.links);
+      if (requestId === campaignLinksRequestIdRef.current && selectedCampaignIdRef.current === campaignId) {
+        setCampaignLinks(response.links);
+      }
     } finally {
-      setCampaignLinksLoading(false);
+      if (requestId === campaignLinksRequestIdRef.current) setCampaignLinksLoading(false);
     }
   }, []);
+
+  const reconcileCampaignMutation = async (
+    campaignId: string | null,
+    resultMessage: string,
+    requireOperatorReview = false,
+    refreshLinks = false
+  ) => {
+    setActionsNeedReconciliation(true);
+    setReconciliationCampaignId(campaignId);
+    setManualActionReleaseRequired(requireOperatorReview);
+    setReconciliationRefreshSucceeded(false);
+    setReconciliationNeedsLinks(refreshLinks);
+    setCampaignsRefreshing(true);
+    let refreshed = false;
+    try {
+      await loadCampaigns();
+      if (campaignId && refreshLinks) {
+        const linksResponse = await getJson<{ ok: true; links: CampaignProductLink[] }>(`/api/campaigns/${encodeURIComponent(campaignId)}/products`);
+        if (linksResponse.ok !== true || !Array.isArray(linksResponse.links)) throw new Error('invalid_campaign_links_response');
+        if (selectedCampaignIdRef.current === campaignId) {
+          campaignLinksRequestIdRef.current += 1;
+          setCampaignLinks(linksResponse.links);
+          setCampaignLinksLoading(false);
+        }
+      }
+      refreshed = true;
+    } catch {
+      setCampaignsLoadError(true);
+    } finally {
+      setCampaignsRefreshing(false);
+    }
+
+    if (refreshed && requireOperatorReview) {
+      setReconciliationRefreshSucceeded(true);
+      setError(`${resultMessage} A fila foi atualizada. Confira se a acao ja aparece antes de liberar novos envios.`);
+      return true;
+    }
+    if (refreshed) {
+      setActionsNeedReconciliation(false);
+      setReconciliationCampaignId(null);
+      setManualActionReleaseRequired(false);
+      setReconciliationNeedsLinks(false);
+      setError(`${resultMessage} Dados atualizados; confira o estado antes de tentar outra acao.`);
+      return true;
+    }
+    setError(`${resultMessage} Nao foi possivel reconciliar a fila. As acoes continuam bloqueadas ate uma atualizacao bem-sucedida.`);
+    return false;
+  };
+
+  const handleRefreshCampaigns = async () => {
+    if (actionsNeedReconciliation) {
+      await reconcileCampaignMutation(reconciliationCampaignId, 'Resultado anterior incerto.', manualActionReleaseRequired, reconciliationNeedsLinks);
+      return;
+    }
+    if (mutationInProgressRef.current) return;
+    setCampaignsRefreshing(true);
+    setError(null);
+    try {
+      await loadCampaigns();
+    } catch (err) {
+      setCampaignsLoadError(true);
+      if (err instanceof HttpRequestError && err.status === 401) {
+        setError('Sessao obrigatoria para abrir a mesa de campanhas.');
+      } else if (err instanceof HttpRequestError && err.status === 403) {
+        setError('Seu papel atual nao permite consultar a fila de campanhas.');
+      } else {
+        setError('Nao foi possivel carregar as campanhas agora.');
+      }
+    } finally {
+      setCampaignsRefreshing(false);
+    }
+  };
+
+  const releaseReconciledActions = () => {
+    if (!reconciliationRefreshSucceeded) return;
+    setActionsNeedReconciliation(false);
+    setReconciliationCampaignId(null);
+    setReconciliationNeedsLinks(false);
+    setManualActionReleaseRequired(false);
+    setReconciliationRefreshSucceeded(false);
+    setError('Acoes liberadas pelo operador apos revisar a fila atualizada; uma repeticao ainda pode duplicar o resultado.');
+  };
 
   React.useEffect(() => {
     let active = true;
     const timeoutId = window.setTimeout(() => {
       if (!active) return;
       loadCampaigns()
+        .then((isCurrentRequest) => {
+          if (active && isCurrentRequest) setLoading(false);
+        })
         .catch((err) => {
           if (!active) return;
           if (err instanceof HttpRequestError && err.status === 401) {
             setError('Sessao obrigatoria para abrir a mesa de campanhas.');
+            setCampaignsLoadError(true);
             return;
           }
           if (err instanceof HttpRequestError && err.status === 403) {
             setError('Seu papel atual nao permite consultar a fila de campanhas.');
+            setCampaignsLoadError(true);
             return;
           }
           setError('Nao foi possivel carregar as campanhas agora.');
-        })
-        .finally(() => {
-          if (active) setLoading(false);
+          setCampaignsLoadError(true);
+          setLoading(false);
         });
     }, 0);
 
@@ -182,92 +323,115 @@ export default function CommunityCampaignsPage() {
 
   const handleCreateCampaign = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const nextFieldErrors = {
+      organizationId: form.organizationId.trim() ? undefined : 'Informe o identificador da organização.',
+      name: form.name.trim() ? undefined : 'Informe o nome da campanha.',
+      description: form.description.trim() ? undefined : 'Informe o objetivo e a mensagem da campanha.',
+      progressivePriceRule: form.progressivePriceRule.trim() ? undefined : 'Informe a regra progressiva.',
+    };
+    setCreateFieldErrors(nextFieldErrors);
+    if (Object.values(nextFieldErrors).some(Boolean)) {
+      setError(null);
+      return;
+    }
+    if (!beginCampaignMutation()) return;
     setSubmitting(true);
     setError(null);
     try {
-      await postJson('/api/campaigns', {
-        organizationId: form.organizationId.trim(),
-        name: form.name.trim(),
-        description: form.description.trim(),
-        budget: Number(form.budget),
-        progressivePriceRule: form.progressivePriceRule.trim(),
-        startsAt: form.startsAt || undefined,
-        endsAt: form.endsAt || undefined,
-      });
-      setForm(INITIAL_FORM);
-      await loadCampaigns();
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 422) {
-        setError('Revise os campos da campanha. Faltou algum dado obrigatorio.');
-      } else if (err instanceof HttpRequestError && err.status === 403) {
-        setError('Seu papel atual nao pode criar campanha.');
-      } else {
-        setError('Nao foi possivel criar a campanha agora.');
+      try {
+        await postJson('/api/campaigns', {
+          organizationId: form.organizationId.trim(),
+          name: form.name.trim(),
+          description: form.description.trim(),
+          budget: Number(form.budget),
+          progressivePriceRule: form.progressivePriceRule.trim(),
+          startsAt: form.startsAt || undefined,
+          endsAt: form.endsAt || undefined,
+        });
+      } catch (err) {
+        const eligibilityMessage = getCampaignEligibilityErrorMessage(err);
+        if (eligibilityMessage) {
+          setError(eligibilityMessage);
+        } else if (err instanceof HttpRequestError && err.status === 422) {
+          setError('Revise os campos da campanha. Faltou algum dado obrigatorio.');
+        } else if (err instanceof HttpRequestError && err.status === 403) {
+          setError('Seu papel atual nao pode criar campanha.');
+        } else if (err instanceof HttpRequestError && err.status === 401) {
+          setError('Sua sessao expirou antes de criar a campanha.');
+        } else if (err instanceof HttpRequestError && err.status === 409) {
+          await reconcileCampaignMutation(null, 'O estado mudou durante a criacao.');
+        } else {
+          await reconcileCampaignMutation(null, 'Nao foi possivel confirmar se a campanha foi criada.', true);
+        }
+        return;
       }
+
+      setForm(INITIAL_FORM);
+      setCreateFieldErrors({});
+      await reconcileCampaignMutation(null, 'A campanha foi criada.');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleSubmitCampaign = async (campaignId: string) => {
-    setActionByCampaign((current) => ({ ...current, [campaignId]: true }));
-    setError(null);
-    try {
-      await postJson(`/api/campaigns/${encodeURIComponent(campaignId)}/submit`);
-      await loadCampaigns();
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 403) {
-        setError('Esta campanha nao pertence ao seu escopo atual.');
-      } else if (err instanceof HttpRequestError && err.status === 409) {
-        setError('A campanha nao pode ser submetida neste estado.');
-      } else {
-        setError('Falha ao submeter a campanha para revisao.');
-      }
-    } finally {
-      setActionByCampaign((current) => ({ ...current, [campaignId]: false }));
+      finishCampaignMutation();
     }
   };
 
   const handleCloseCampaign = async (campaignId: string) => {
+    if (!beginCampaignMutation()) return;
     setActionByCampaign((current) => ({ ...current, [`${campaignId}:close`]: true }));
     setError(null);
     try {
-      await postJson(`/api/campaigns/${encodeURIComponent(campaignId)}/close`);
-      await loadCampaigns();
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 403) {
-        setError('Esta campanha nao pertence ao seu escopo atual.');
-      } else if (err instanceof HttpRequestError && err.status === 409) {
-        setError('A campanha so pode ser encerrada quando estiver ativa ou pausada.');
-      } else {
-        setError('Nao foi possivel encerrar a campanha agora.');
+      try {
+        await postJson(`/api/campaigns/${encodeURIComponent(campaignId)}/close`);
+      } catch (err) {
+        if (err instanceof HttpRequestError && err.status === 403) {
+          setError('Esta campanha nao pertence ao seu escopo atual.');
+        } else if (err instanceof HttpRequestError && err.status === 409) {
+          await reconcileCampaignMutation(campaignId, 'O estado da campanha mudou.');
+        } else if (err instanceof HttpRequestError && err.status === 401) {
+          setError('Sua sessao expirou antes de encerrar a campanha.');
+        } else {
+          await reconcileCampaignMutation(campaignId, 'Nao foi possivel confirmar se a campanha foi encerrada.', true);
+        }
+        return;
       }
+      await reconcileCampaignMutation(campaignId, 'A campanha foi encerrada.');
     } finally {
       setActionByCampaign((current) => ({ ...current, [`${campaignId}:close`]: false }));
+      finishCampaignMutation();
     }
   };
 
   const handleOpenProducts = async (campaign: CampaignRecord) => {
     const nextCampaignId = selectedCampaignId === campaign.campaignId ? null : campaign.campaignId;
+    const selectionGeneration = ++campaignSelectionGenerationRef.current;
+    selectedCampaignIdRef.current = nextCampaignId;
+    campaignLinksRequestIdRef.current += 1;
     setSelectedCampaignId(nextCampaignId);
+    setCampaignLinks([]);
+    setCampaignLinksLoading(false);
     setError(null);
 
     if (!nextCampaignId) {
-      setCampaignLinks([]);
       return;
     }
 
-    try {
-      await Promise.all([
-        loadCampaignLinks(nextCampaignId),
-        catalogOptions.length === 0 ? loadCatalogOptions() : Promise.resolve(),
-      ]);
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 403) {
+    const [linksResult, catalogResult] = await Promise.allSettled([
+      loadCampaignLinks(nextCampaignId),
+      catalogOptions.length === 0 ? loadCatalogOptions() : Promise.resolve(),
+    ]);
+    if (
+      selectionGeneration !== campaignSelectionGenerationRef.current ||
+      selectedCampaignIdRef.current !== nextCampaignId
+    ) return;
+
+    if (linksResult.status === 'rejected') {
+      if (linksResult.reason instanceof HttpRequestError && linksResult.reason.status === 403) {
         setError('Seu papel atual nao pode abrir a vitrine desta campanha.');
       } else {
         setError('Nao foi possivel carregar a vitrine vinculada da campanha.');
       }
+    } else if (catalogResult.status === 'rejected') {
+      setError('A vitrine foi carregada, mas nao foi possivel carregar os itens do catalogo para novos vinculos.');
     }
   };
 
@@ -278,42 +442,59 @@ export default function CommunityCampaignsPage() {
       return;
     }
 
+    if (!beginCampaignMutation()) return;
     setActionByCampaign((current) => ({ ...current, [`${campaign.campaignId}:link`] : true }));
     setError(null);
     try {
-      await postJson(`/api/campaigns/${encodeURIComponent(campaign.campaignId)}/products`, { catalogItemId });
-      await Promise.all([loadCampaignLinks(campaign.campaignId), loadCampaigns()]);
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 403) {
-        setError('Esta campanha nao pertence ao seu escopo atual.');
-      } else if (err instanceof HttpRequestError && err.status === 409) {
-        setError('A campanha ou o item escolhido nao aceitam este vinculo agora.');
-      } else if (err instanceof HttpRequestError && err.status === 422) {
-        setError('Escolha um item valido antes de vincular a campanha.');
-      } else {
-        setError('Nao foi possivel vincular este item publicado a campanha.');
+      try {
+        await postJson(`/api/campaigns/${encodeURIComponent(campaign.campaignId)}/products`, { catalogItemId });
+      } catch (err) {
+        const eligibilityMessage = getCampaignEligibilityErrorMessage(err);
+        if (eligibilityMessage) {
+          setError(eligibilityMessage);
+        } else if (err instanceof HttpRequestError && err.status === 403) {
+          setError('Esta campanha nao pertence ao seu escopo atual.');
+        } else if (err instanceof HttpRequestError && err.status === 409) {
+          await reconcileCampaignMutation(campaign.campaignId, 'O estado da campanha ou do CatalogItem mudou.', false, true);
+        } else if (err instanceof HttpRequestError && err.status === 422) {
+          setError('Escolha um item valido antes de vincular a campanha.');
+        } else if (err instanceof HttpRequestError && err.status === 401) {
+          setError('Sua sessao expirou antes de vincular o item.');
+        } else {
+          await reconcileCampaignMutation(campaign.campaignId, 'Nao foi possivel confirmar se o produto foi vinculado.', true, true);
+        }
+        return;
       }
+      await reconcileCampaignMutation(campaign.campaignId, 'O produto foi vinculado.', false, true);
     } finally {
       setActionByCampaign((current) => ({ ...current, [`${campaign.campaignId}:link`] : false }));
+      finishCampaignMutation();
     }
   };
 
   const handleUnlinkProduct = async (campaign: CampaignRecord, catalogItemId: string) => {
+    if (!beginCampaignMutation()) return;
     setActionByCampaign((current) => ({ ...current, [`${campaign.campaignId}:unlink:${catalogItemId}`]: true }));
     setError(null);
     try {
-      await deleteJson(`/api/campaigns/${encodeURIComponent(campaign.campaignId)}/products`, { catalogItemId });
-      await Promise.all([loadCampaignLinks(campaign.campaignId), loadCampaigns()]);
-    } catch (err) {
-      if (err instanceof HttpRequestError && err.status === 403) {
-        setError('Esta campanha nao pertence ao seu escopo atual.');
-      } else if (err instanceof HttpRequestError && err.status === 409) {
-        setError('Esta campanha nao aceita mais remocao de vitrine neste estado.');
-      } else {
-        setError('Nao foi possivel remover este item da campanha.');
+      try {
+        await deleteJson(`/api/campaigns/${encodeURIComponent(campaign.campaignId)}/products`, { catalogItemId });
+      } catch (err) {
+        if (err instanceof HttpRequestError && err.status === 403) {
+          setError('Esta campanha nao pertence ao seu escopo atual.');
+        } else if (err instanceof HttpRequestError && err.status === 409) {
+          await reconcileCampaignMutation(campaign.campaignId, 'O estado da campanha mudou.', false, true);
+        } else if (err instanceof HttpRequestError && err.status === 401) {
+          setError('Sua sessao expirou antes de remover o item.');
+        } else {
+          await reconcileCampaignMutation(campaign.campaignId, 'Nao foi possivel confirmar se o produto foi removido.', true, true);
+        }
+        return;
       }
+      await reconcileCampaignMutation(campaign.campaignId, 'O produto foi removido.', false, true);
     } finally {
       setActionByCampaign((current) => ({ ...current, [`${campaign.campaignId}:unlink:${catalogItemId}`]: false }));
+      finishCampaignMutation();
     }
   };
 
@@ -321,7 +502,9 @@ export default function CommunityCampaignsPage() {
     (acc, campaign) => {
       acc.total += 1;
       acc.byStatus[campaign.status] = (acc.byStatus[campaign.status] ?? 0) + 1;
-      acc.totalBudget += campaign.budget;
+      if (typeof campaign.budget === 'number' && Number.isFinite(campaign.budget)) {
+        acc.totalBudget += campaign.budget;
+      }
       acc.totalLinkedProducts += campaign.productCount;
       return acc;
     },
@@ -338,8 +521,9 @@ export default function CommunityCampaignsPage() {
   const availableCatalogOptions = catalogOptions.filter((item) => !linkedCatalogItemIds.has(item.catalogItemId));
 
   return (
-    <main className="min-h-screen bg-ruah-50 page-header-offset">
+    <>
       <Header />
+      <main className="min-h-screen bg-ruah-50 page-header-offset">
       <section className="section-space bg-white border-b border-ruah-100">
         <div className="section-container flex flex-col gap-4">
           <span className="tech-label text-accent-gold">Community Workspace</span>
@@ -363,18 +547,37 @@ export default function CommunityCampaignsPage() {
             </div>
 
             {loading ? <p className="text-sm text-ruah-500">Carregando fila...</p> : null}
-            {error ? <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div> : null}
+            {error ? <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div> : null}
+            {!loading && (campaignsLoadError || actionsNeedReconciliation) ? (
+              <button type="button" onClick={() => void handleRefreshCampaigns()} disabled={campaignsRefreshing || mutationInProgress} className="mb-4 rounded-2xl border border-ruah-200 px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-ruah-950 disabled:opacity-50">
+                {campaignsRefreshing ? 'Atualizando...' : actionsNeedReconciliation ? 'Atualizar dados antes de tentar novamente' : 'Tentar carregar campanhas novamente'}
+              </button>
+            ) : null}
+            {actionsNeedReconciliation ? (
+              <p role="alert" className="mb-4 text-sm font-semibold text-amber-800">
+                O resultado de uma acao ainda nao foi confirmado. Novas alteracoes ficam bloqueadas ate a fila e, quando aplicavel, a vitrine vinculada serem atualizadas.
+              </p>
+            ) : null}
+            {manualActionReleaseRequired && reconciliationRefreshSucceeded ? (
+              <button
+                type="button"
+                onClick={releaseReconciledActions}
+                className="mb-4 rounded-2xl border border-amber-300 px-4 py-3 text-xs font-bold uppercase tracking-[0.1em] text-amber-900"
+              >
+                Revise a fila e libere ações mesmo com risco de duplicação
+              </button>
+            ) : null}
 
             {!loading ? (
-              campaigns.length === 0 ? (
+              campaignsLoadError && campaigns.length === 0 ? null : campaigns.length === 0 ? (
                 <p className="text-sm text-ruah-500">Nenhuma campanha criada ainda para este ambiente.</p>
               ) : (
                 <div className="space-y-4">
                   {campaigns.map((campaign) => {
-                    const canSubmit = campaign.status === 'draft' || campaign.status === 'rejected';
                     const productsMutable = canManageProducts(campaign.status);
                     const isSelected = selectedCampaignId === campaign.campaignId;
                     const canClose = campaign.status === 'active' || campaign.status === 'paused';
+                    const isPubliclyAvailable = isCampaignPubliclyAvailable(campaign);
 
                     return (
                       <article key={campaign.campaignId} className="rounded-3xl border border-ruah-100 bg-ruah-50/60 p-5">
@@ -390,15 +593,17 @@ export default function CommunityCampaignsPage() {
                           </div>
                         </div>
 
-                        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-5">
+                        <div className={`mt-4 grid grid-cols-1 gap-3 ${typeof campaign.budget === 'number' && Number.isFinite(campaign.budget) ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
                           <div className="rounded-2xl border border-ruah-100 bg-white p-4">
                             <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Organizacao</p>
                             <p className="mt-2 text-sm font-semibold text-ruah-950">{campaign.organizationId}</p>
                           </div>
-                          <div className="rounded-2xl border border-ruah-100 bg-white p-4">
-                            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Budget</p>
-                            <p className="mt-2 text-sm font-semibold text-ruah-950">{formatCurrency(campaign.budget)}</p>
-                          </div>
+                          {typeof campaign.budget === 'number' && Number.isFinite(campaign.budget) ? (
+                            <div className="rounded-2xl border border-ruah-100 bg-white p-4">
+                              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Budget</p>
+                              <p className="mt-2 text-sm font-semibold text-ruah-950">{formatCurrency(campaign.budget)}</p>
+                            </div>
+                          ) : null}
                           <div className="rounded-2xl border border-ruah-100 bg-white p-4">
                             <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400">Regra</p>
                             <p className="mt-2 text-sm font-semibold text-ruah-950">{campaign.progressivePriceRule}</p>
@@ -449,25 +654,11 @@ export default function CommunityCampaignsPage() {
                             </span>
                           </Link>
 
-                          {canSubmit ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleSubmitCampaign(campaign.campaignId)}
-                              disabled={Boolean(actionByCampaign[campaign.campaignId])}
-                              className="rounded-2xl bg-ruah-950 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white disabled:opacity-50"
-                            >
-                              <span className="inline-flex items-center gap-2">
-                                <Send size={14} />
-                                {actionByCampaign[campaign.campaignId] ? 'Enviando...' : 'Submeter para revisao'}
-                              </span>
-                            </button>
-                          ) : null}
-
                           {canClose ? (
                             <button
                               type="button"
                               onClick={() => void handleCloseCampaign(campaign.campaignId)}
-                              disabled={Boolean(actionByCampaign[`${campaign.campaignId}:close`])}
+                              disabled={Boolean(actionByCampaign[`${campaign.campaignId}:close`]) || actionsNeedReconciliation || mutationInProgress}
                               className="rounded-2xl border border-ruah-200 bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-950 disabled:opacity-50"
                             >
                               <span className="inline-flex items-center gap-2">
@@ -489,7 +680,7 @@ export default function CommunityCampaignsPage() {
                           </button>
 
                           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ruah-500">
-                            {campaign.status === 'active' ? `Rota publica /c/${campaign.campaignId}` : 'Rota publica libera quando a campanha ficar ativa'}
+                            {isPubliclyAvailable ? `Rota publica /c/${campaign.campaignId}` : 'Rota publica indisponivel enquanto inativa ou fora do periodo configurado'}
                           </span>
                           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ruah-500">
                             {productsMutable ? 'Vitrine editavel neste estado' : 'Vitrine congelada neste estado'}
@@ -511,7 +702,7 @@ export default function CommunityCampaignsPage() {
                                   O link publico da campanha agora aponta para uma vitrine filtrada. No checkout com contexto de campanha, so entram itens vinculados aqui.
                                 </p>
                               </div>
-                              {campaign.status === 'active' ? (
+                              {isPubliclyAvailable ? (
                                 <Link
                                   href={`/c/${campaign.campaignId}`}
                                   className="text-xs font-bold uppercase tracking-[0.1em] text-accent-gold inline-flex items-center gap-2"
@@ -536,14 +727,14 @@ export default function CommunityCampaignsPage() {
                                           <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-accent-gold">{link.catalogItemId}</p>
                                           <h5 className="mt-2 text-sm font-semibold text-ruah-950">{link.item?.name ?? 'Item indisponivel'}</h5>
                                           <p className="mt-2 text-xs text-ruah-500">
-                                            {link.item ? `${formatCurrency(link.item.price)} • ${link.item.publicationStatus}` : 'O catálogo foi removido ou deixou de existir.'}
+                                            {link.item ? `${formatCurrency(link.item.displayPrice)} • ${link.item.publicationStatus}` : 'O catálogo foi removido ou deixou de existir.'}
                                           </p>
                                         </div>
                                         {productsMutable ? (
                                           <button
                                             type="button"
                                             onClick={() => void handleUnlinkProduct(campaign, link.catalogItemId)}
-                                            disabled={Boolean(actionByCampaign[`${campaign.campaignId}:unlink:${link.catalogItemId}`])}
+                                            disabled={Boolean(actionByCampaign[`${campaign.campaignId}:unlink:${link.catalogItemId}`]) || actionsNeedReconciliation || mutationInProgress}
                                             className="rounded-2xl border border-ruah-200 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ruah-950 disabled:opacity-50"
                                           >
                                             <span className="inline-flex items-center gap-2">
@@ -582,14 +773,14 @@ export default function CommunityCampaignsPage() {
                                   <option value="">{catalogOptionsLoading ? 'Carregando catálogo...' : 'Selecione um CatalogItem publicado'}</option>
                                   {availableCatalogOptions.map((item) => (
                                     <option key={item.catalogItemId} value={item.catalogItemId}>
-                                      {item.name} • {formatCurrency(item.price)}
+                                      {item.name} • {formatCurrency(item.displayPrice)}
                                     </option>
                                   ))}
                                 </select>
                                 <button
                                   type="button"
                                   onClick={() => void handleLinkProduct(campaign)}
-                                  disabled={!productsMutable || !selectedCatalogItemIdByCampaign[campaign.campaignId] || Boolean(actionByCampaign[`${campaign.campaignId}:link`])}
+                                  disabled={!productsMutable || !selectedCatalogItemIdByCampaign[campaign.campaignId] || Boolean(actionByCampaign[`${campaign.campaignId}:link`]) || actionsNeedReconciliation || mutationInProgress}
                                   className="rounded-2xl bg-ruah-950 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white disabled:opacity-50"
                                 >
                                   <span className="inline-flex items-center gap-2">
@@ -619,7 +810,9 @@ export default function CommunityCampaignsPage() {
                 <li className="flex items-center justify-between"><span>Em revisao</span><strong className="text-ruah-950">{totals.byStatus.pending_review ?? 0}</strong></li>
                 <li className="flex items-center justify-between"><span>Ativas</span><strong className="text-ruah-950">{totals.byStatus.active ?? 0}</strong></li>
                 <li className="flex items-center justify-between"><span>Itens em vitrines</span><strong className="text-ruah-950">{totals.totalLinkedProducts}</strong></li>
-                <li className="flex items-center justify-between"><span>Budget agregado</span><strong className="text-ruah-950">{formatCurrency(totals.totalBudget)}</strong></li>
+                {campaigns.length > 0 && campaigns.every((campaign) => typeof campaign.budget === 'number' && Number.isFinite(campaign.budget)) ? (
+                  <li className="flex items-center justify-between"><span>Budget agregado</span><strong className="text-ruah-950">{formatCurrency(totals.totalBudget)}</strong></li>
+                ) : null}
               </ul>
             </article>
 
@@ -630,23 +823,50 @@ export default function CommunityCampaignsPage() {
               <form className="mt-4 space-y-3" onSubmit={handleCreateCampaign}>
                 <input
                   value={form.organizationId}
-                  onChange={(event) => setForm((current) => ({ ...current, organizationId: event.target.value }))}
+                  required
+                  onChange={(event) => {
+                    setForm((current) => ({ ...current, organizationId: event.target.value }));
+                    setCreateFieldErrors((current) => ({ ...current, organizationId: undefined }));
+                  }}
+                  aria-label="Identificador da organização"
+                  aria-invalid={Boolean(createFieldErrors.organizationId)}
+                  aria-describedby={createFieldErrors.organizationId ? 'campaign-create-organization-error' : undefined}
                   placeholder="organizationId"
                   className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                 />
+                {createFieldErrors.organizationId ? <p id="campaign-create-organization-error" role="alert" className="text-xs text-red-700">{createFieldErrors.organizationId}</p> : null}
                 <input
                   value={form.name}
-                  onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+                  required
+                  onChange={(event) => {
+                    setForm((current) => ({ ...current, name: event.target.value }));
+                    setCreateFieldErrors((current) => ({ ...current, name: undefined }));
+                  }}
+                  aria-label="Nome da campanha"
+                  aria-invalid={Boolean(createFieldErrors.name)}
+                  aria-describedby={createFieldErrors.name ? 'campaign-create-name-error' : undefined}
                   placeholder="Nome da campanha"
                   className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                 />
+                {createFieldErrors.name ? <p id="campaign-create-name-error" role="alert" className="text-xs text-red-700">{createFieldErrors.name}</p> : null}
                 <textarea
                   value={form.description}
-                  onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+                  required
+                  onChange={(event) => {
+                    setForm((current) => ({ ...current, description: event.target.value }));
+                    setCreateFieldErrors((current) => ({ ...current, description: undefined }));
+                  }}
+                  aria-label="Objetivo e mensagem da campanha"
+                  aria-invalid={Boolean(createFieldErrors.description)}
+                  aria-describedby={createFieldErrors.description ? 'campaign-create-description-error' : undefined}
                   placeholder="Objetivo e mensagem"
                   rows={4}
                   className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                 />
+                {createFieldErrors.description ? <p id="campaign-create-description-error" role="alert" className="text-xs text-red-700">{createFieldErrors.description}</p> : null}
+                <p id="campaign-date-window-help" className="text-xs text-ruah-500">
+                  A vitrine publica fica disponivel durante todo o periodo, incluindo as datas inicial e final, no fuso operacional da UseRuah.
+                </p>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <input
                     value={form.budget}
@@ -658,28 +878,46 @@ export default function CommunityCampaignsPage() {
                   />
                   <input
                     value={form.progressivePriceRule}
-                    onChange={(event) => setForm((current) => ({ ...current, progressivePriceRule: event.target.value }))}
+                    required
+                    onChange={(event) => {
+                      setForm((current) => ({ ...current, progressivePriceRule: event.target.value }));
+                      setCreateFieldErrors((current) => ({ ...current, progressivePriceRule: undefined }));
+                    }}
+                    aria-label="Regra progressiva de preço"
+                    aria-invalid={Boolean(createFieldErrors.progressivePriceRule)}
+                    aria-describedby={createFieldErrors.progressivePriceRule ? 'campaign-create-price-rule-error' : undefined}
                     placeholder="Regra progressiva"
                     className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
                   />
+                  {createFieldErrors.progressivePriceRule ? <p id="campaign-create-price-rule-error" role="alert" className="text-xs text-red-700">{createFieldErrors.progressivePriceRule}</p> : null}
                 </div>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  <input
-                    value={form.startsAt}
-                    onChange={(event) => setForm((current) => ({ ...current, startsAt: event.target.value }))}
-                    type="date"
-                    className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
-                  />
-                  <input
-                    value={form.endsAt}
-                    onChange={(event) => setForm((current) => ({ ...current, endsAt: event.target.value }))}
-                    type="date"
-                    className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
-                  />
+                  <label htmlFor="campaign-starts-at" className="flex flex-col gap-2 text-xs font-semibold text-ruah-600">
+                    Início da campanha
+                    <input
+                      id="campaign-starts-at"
+                      aria-describedby="campaign-date-window-help"
+                      value={form.startsAt}
+                      onChange={(event) => setForm((current) => ({ ...current, startsAt: event.target.value }))}
+                      type="date"
+                      className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
+                    />
+                  </label>
+                  <label htmlFor="campaign-ends-at" className="flex flex-col gap-2 text-xs font-semibold text-ruah-600">
+                    Último dia da campanha
+                    <input
+                      id="campaign-ends-at"
+                      aria-describedby="campaign-date-window-help"
+                      value={form.endsAt}
+                      onChange={(event) => setForm((current) => ({ ...current, endsAt: event.target.value }))}
+                      type="date"
+                      className="w-full rounded-2xl border border-ruah-100 px-4 py-3 text-sm outline-none focus:border-accent-gold"
+                    />
+                  </label>
                 </div>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || actionsNeedReconciliation || mutationInProgress}
                   className="w-full rounded-2xl bg-ruah-950 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white disabled:opacity-50"
                 >
                   {submitting ? 'Criando...' : 'Criar rascunho'}
@@ -708,6 +946,7 @@ export default function CommunityCampaignsPage() {
           </aside>
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

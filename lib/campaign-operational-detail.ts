@@ -10,6 +10,9 @@ import {
   type ImpactReviewStatus,
 } from '@/lib/impact-review-store';
 import { listCommunityCampaignRevenueByOwner } from '@/lib/community-campaign-revenue';
+import { getCampaignDateWindowState } from '@/lib/campaign-availability';
+import { getCatalogDisplayPrice } from '@/lib/catalog-presentation';
+import { buildCampaignReadiness, createCampaignProductReadinessReader } from '@/lib/campaign-product-readiness';
 
 const CAMPAIGN_TIMELINE_ACTIONS = new Set([
   'campaign.created',
@@ -25,6 +28,7 @@ const CAMPAIGN_TIMELINE_ACTIONS = new Set([
 ]);
 
 const IMPACT_TIMELINE_ACTIONS = new Set(['impact_review_approved', 'impact_review_rejected']);
+const getCampaignProductReadiness = createCampaignProductReadinessReader({ listCampaignProducts, getCatalogItem });
 
 export interface CampaignGovernanceDetail {
   reviewId: string;
@@ -62,11 +66,6 @@ export interface CampaignTimelineEvent {
   newStatus?: string;
   reason?: string;
   reviewId?: string;
-}
-
-export interface CampaignReadinessBlocker {
-  code: 'NO_LINKED_PRODUCTS' | 'IMPACT_REVIEW_PENDING' | 'IMPACT_REVIEW_REJECTED' | 'PUBLIC_STOREFRONT_OFFLINE';
-  message: string;
 }
 
 function toGovernanceSummary(review: ImpactReviewRecord, historyCount: number): CampaignGovernanceDetail {
@@ -115,86 +114,31 @@ function timelineLabel(type: CampaignTimelineEvent['type']) {
   }
 }
 
-function buildReadiness(input: {
-  campaignStatus: string;
-  linkedProductCount: number;
-  hasPendingImpactReview: boolean;
-  latestImpactRejected: boolean;
-}) {
-  const hasLinkedProducts = input.linkedProductCount > 0;
-  const isPublicStorefrontLive = input.campaignStatus === 'active';
-  const blockers: CampaignReadinessBlocker[] = [];
-
-  if (!hasLinkedProducts) {
-    blockers.push({
-      code: 'NO_LINKED_PRODUCTS',
-      message: 'Sem produtos vinculados na vitrine desta campanha.',
-    });
-  }
-
-  if (input.hasPendingImpactReview) {
-    blockers.push({
-      code: 'IMPACT_REVIEW_PENDING',
-      message: 'Existe impact review pendente para esta campanha.',
-    });
-  }
-
-  if (input.latestImpactRejected) {
-    blockers.push({
-      code: 'IMPACT_REVIEW_REJECTED',
-      message: 'A ultima decisao de impacto foi rejeitada.',
-    });
-  }
-
-  if (!isPublicStorefrontLive) {
-    blockers.push({
-      code: 'PUBLIC_STOREFRONT_OFFLINE',
-      message: 'A vitrine publica ainda nao esta ativa.',
-    });
-  }
-
-  return {
-    hasLinkedProducts,
-    hasPendingImpactReview: input.hasPendingImpactReview,
-    latestImpactRejected: input.latestImpactRejected,
-    isPublicStorefrontLive,
-    canSubmit: input.campaignStatus === 'draft' || input.campaignStatus === 'rejected',
-    canActivate:
-      (input.campaignStatus === 'pending_review' || input.campaignStatus === 'paused') &&
-      !input.hasPendingImpactReview &&
-      !input.latestImpactRejected,
-    canPause: input.campaignStatus === 'active',
-    canClose: input.campaignStatus === 'active' || input.campaignStatus === 'paused',
-    blockers,
-  };
-}
-
-export async function getCampaignOperationalDetail(campaignId: string) {
+export async function getCampaignOperationalDetail(campaignId: string, options?: { includeFinancialData?: boolean }) {
   const campaign = await getCampaign(campaignId);
   if (!campaign) return null;
 
-  const [links, campaignRevenue] = await Promise.all([
-    Promise.all(
-      (await listCampaignProducts(campaignId)).map(async (link) => {
-        const item = await getCatalogItem(link.catalogItemId);
-        return {
-          ...link,
-          item: item
-            ? {
-                catalogItemId: item.catalogItemId,
-                name: item.name,
-                price: item.price,
-                image: item.image,
-                category: item.category,
-                segment: item.segment,
-                publicationStatus: item.publicationStatus,
-              }
-            : null,
-        };
-      })
-    ),
-    listCommunityCampaignRevenueByOwner(campaign.createdBy, { includeOrders: true }),
+  const [productReadiness, campaignRevenue] = await Promise.all([
+    getCampaignProductReadiness(campaignId),
+    options?.includeFinancialData === false
+      ? Promise.resolve(null)
+      : listCommunityCampaignRevenueByOwner(campaign.createdBy, { includeOrders: true }),
   ]);
+  const links = productReadiness.linkedProducts.map(({ link, item }) => ({
+    ...link,
+    item: item
+      ? {
+          catalogItemId: item.catalogItemId,
+          name: item.name,
+          price: item.price,
+          displayPrice: getCatalogDisplayPrice(item),
+          image: item.image,
+          category: item.category,
+          segment: item.segment,
+          publicationStatus: item.publicationStatus,
+        }
+      : null,
+  }));
   const governanceHistory = (await listImpactReviewsByEntities('Campaign', [campaignId]))
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
     .map((review, index, history) => toGovernanceSummary(review, history.length));
@@ -265,7 +209,7 @@ export async function getCampaignOperationalDetail(campaignId: string) {
   timeline.sort((left, right) => right.occurredAt.localeCompare(left.occurredAt));
 
   const attributionSummary =
-    campaignRevenue.campaigns.find((row) => row.campaignId === campaignId) ??
+    campaignRevenue?.campaigns.find((row) => row.campaignId === campaignId) ??
     ({
       campaignId,
       campaignName: campaign.name,
@@ -277,24 +221,37 @@ export async function getCampaignOperationalDetail(campaignId: string) {
       latestOrderAt: null,
     } as const);
 
+  const campaignView = (() => {
+    if (options?.includeFinancialData !== false) return campaign;
+    const { budget, ...safeCampaign } = campaign;
+    void budget;
+    return safeCampaign;
+  })();
+
   return {
     campaign: {
-      ...campaign,
+      ...campaignView,
       productCount: links.length,
     },
     governance: latestGovernance,
     governanceHistory,
     timeline,
     linkedProducts: links,
-    readiness: buildReadiness({
+    readiness: buildCampaignReadiness({
       campaignStatus: campaign.status,
+      dateWindowState: getCampaignDateWindowState(campaign),
       linkedProductCount: links.length,
+      publishedProductCount: productReadiness.publishedProductCount,
       hasPendingImpactReview: Boolean(pendingGovernance),
       latestImpactRejected: latestImpactReview?.status === 'rejected',
     }),
-    attributionSummary: {
-      ...attributionSummary,
-      orders: (campaignRevenue.orders ?? []).filter((row) => row.campaignId === campaignId),
-    },
+    ...(options?.includeFinancialData === false
+      ? {}
+      : {
+          attributionSummary: {
+            ...attributionSummary,
+            orders: (campaignRevenue?.orders ?? []).filter((row) => row.campaignId === campaignId),
+          },
+        }),
   };
 }

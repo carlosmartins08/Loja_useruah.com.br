@@ -4,15 +4,7 @@ import React from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { AppImage } from '@/components/shared/AppImage';
 import Link from 'next/link';
-
-export interface SmartRecommendationItem {
-  id: string;
-  name: string;
-  price: number;
-  image: string;
-  bundleHint: string;
-  href?: string;
-}
+import type { SmartRecommendationItem } from '@/lib/storefront-view-models';
 
 export function SmartRecommender({ recommendations }: { recommendations: SmartRecommendationItem[] }) {
   const visible = React.useMemo(() => recommendations.slice(0, 2), [recommendations]);

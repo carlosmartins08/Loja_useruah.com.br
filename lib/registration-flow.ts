@@ -1,13 +1,16 @@
 import type { UserRole } from '@/lib/auth-session';
 import type { TermType } from '@/lib/terms-acceptance-store';
-import type { RegistrationPersona } from '@/lib/registration-store';
+import type { RegistrationPersona } from '@/lib/registration-persona';
 import { evaluateRequiredFieldsCompletion, type RegistrationStatus } from '@/lib/role-matrix/registration-matrix';
+
+export { normalizeTermVersion } from '@/lib/term-version';
 
 export interface RegistrationPayloadLike {
   persona: RegistrationPersona;
   fullName: string;
   email: string;
-  password: string;
+  password?: string;
+  authenticatedAccount?: boolean;
   termsAccepted: boolean;
   draft: Record<string, unknown>;
 }
@@ -36,7 +39,9 @@ function buildSource(payload: RegistrationPayloadLike) {
     ...payload.draft,
     fullName: payload.fullName,
     email: payload.email,
-    password: payload.password,
+    // An authenticated profile update proves the identity credential already exists;
+    // never require or send the secret again just to recompute registration completeness.
+    password: payload.password ?? (payload.authenticatedAccount ? true : undefined),
     termsAccepted: payload.termsAccepted,
   } as Record<string, unknown>;
 
@@ -46,7 +51,7 @@ function buildSource(payload: RegistrationPayloadLike) {
   source.organizationName = source.organizationName ?? source.institutionName;
   source.responsibleName = source.responsibleName ?? source.leaderName;
   source.phone = source.phone ?? source.whatsapp;
-  source.bio = source.bio ?? source.artistBio ?? '';
+  source.bio = source.bio ?? source.artistBio ?? source.manifesto ?? '';
   source.payoutRecipient = source.payoutRecipient ?? source.pixKey ?? source.bankAccount ?? '';
   source.termsAccepted = payload.termsAccepted;
 
@@ -66,12 +71,6 @@ export function evaluateRegistrationCompleteness(payload: RegistrationPayloadLik
     complete: missing.length === 0,
     missing,
   };
-}
-
-export function normalizeTermVersion(termType: TermType) {
-  if (termType === 'artist_base') return process.env.TERM_VERSION_ARTIST_BASE?.trim() || 'v1';
-  if (termType === 'industry_base') return process.env.TERM_VERSION_INDUSTRY_BASE?.trim() || 'v1';
-  return process.env.TERM_VERSION_CONSUMER_BASE?.trim() || 'v1';
 }
 
 export function resolveRegistrationStatus(payload: RegistrationPayloadLike): RegistrationStatus {

@@ -7,6 +7,8 @@ import { listTicketsByOrderId, type TicketRecord } from '@/lib/ticket-store';
 
 interface BuildOrderOperationalViewOptions {
   includeTickets?: boolean;
+  includePayment?: boolean;
+  includeAudit?: boolean;
 }
 
 export interface OrderOperationalView {
@@ -26,14 +28,17 @@ export async function buildOrderOperationalView(
   const order = await getOrder(orderId);
   if (!order) return null;
 
+  const includePayment = options?.includePayment !== false;
+  const includeAudit = options?.includeAudit !== false;
   const [payment, production, shipment, tickets] = await Promise.all([
-    findPaymentByOrderId(orderId),
+    includePayment ? findPaymentByOrderId(orderId) : Promise.resolve(null),
     getProductionJobByOrderId(orderId),
     getShipmentByOrderId(orderId),
     options?.includeTickets ? listTicketsByOrderId(orderId) : Promise.resolve([]),
   ]);
 
-  const timeline = listAuditLogs()
+  const auditLogs = includeAudit ? listAuditLogs() : [];
+  const timeline = auditLogs
     .filter((entry) => entry.entity_id === orderId || entry.reason === 'order.paid')
     .filter((entry) => entry.entity_type === 'Order' || entry.action.startsWith('order.'))
     .map((entry) => ({
@@ -47,7 +52,7 @@ export async function buildOrderOperationalView(
     production?.productionJobId ?? '',
     shipment?.shipmentId ?? '',
   ]);
-  const auditSummary = listAuditLogs()
+  const auditSummary = auditLogs
     .filter((entry) => relatedIds.has(entry.entity_id))
     .filter(
       (entry) =>

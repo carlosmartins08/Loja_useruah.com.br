@@ -1,16 +1,5 @@
 #!/usr/bin/env node
-import { execSync } from 'node:child_process';
-
-function getChangedFiles() {
-  const commands = ['git diff --name-only --cached', 'git diff --name-only HEAD'];
-  for (const cmd of commands) {
-    try {
-      const out = execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-      if (out) return out.split(/\r?\n/).filter(Boolean).map((v) => v.replace(/\\/g, '/'));
-    } catch {}
-  }
-  return [];
-}
+import { getChangedFiles } from '../lib/pr-gate-context.mjs';
 
 const domains = [
   {
@@ -34,6 +23,7 @@ const domains = [
     requiredChecks: ['check', 'pr:gate'],
   },
 ];
+const baselineChecks = ['check', 'pr:gate'];
 
 const changedFiles = getChangedFiles();
 if (changedFiles.length === 0) {
@@ -45,12 +35,15 @@ const impactedDomains = domains
   .filter((domain) => changedFiles.some((file) => domain.patterns.some((pattern) => pattern.test(file))))
   .map((domain) => domain.name);
 
-const requiredChecks = [...new Set(domains.filter((d) => impactedDomains.includes(d.name)).flatMap((d) => d.requiredChecks))];
-
-if (requiredChecks.length === 0) {
-  console.log(JSON.stringify({ status: 'PASS', reason: 'no_critical_domain_impacted', changedFiles }, null, 2));
-  process.exit(0);
-}
+const mappedFiles = new Set(
+  domains
+    .flatMap((domain) => changedFiles.filter((file) => domain.patterns.some((pattern) => pattern.test(file))))
+);
+const unmappedFiles = changedFiles.filter((file) => !mappedFiles.has(file));
+const requiredChecks = [...new Set([
+  ...baselineChecks,
+  ...domains.filter((d) => impactedDomains.includes(d.name)).flatMap((d) => d.requiredChecks),
+])];
 
 const executedChecks = (process.env.EXECUTED_CHECKS || '')
   .split(',')
@@ -65,10 +58,11 @@ if (missingChecks.length > 0) {
         status: 'FAIL',
         reason: 'missing_required_checks',
         impactedDomains,
+        unmappedFiles,
         requiredChecks,
         executedChecks,
         missingChecks,
-        hint: "Set EXECUTED_CHECKS, e.g. 'check,qa:coreops,pr:gate'",
+        hint: 'Run npm run pr:premerge so completed checks are recorded before impact validation.',
       },
       null,
       2
@@ -77,16 +71,12 @@ if (missingChecks.length > 0) {
   process.exit(1);
 }
 
-console.log(
-  JSON.stringify(
-    {
-      status: 'PASS',
-      reason: 'impact_checks_satisfied',
-      impactedDomains,
-      requiredChecks,
-      executedChecks,
-    },
-    null,
-    2
-  )
-);
+console.log(JSON.stringify({
+  status: 'PASS',
+  reason: impactedDomains.length > 0 ? 'impact_checks_satisfied' : 'baseline_checks_satisfied_only',
+  coverage: impactedDomains.length > 0 ? 'mapped_domains_plus_baseline' : 'static_baseline_only',
+  impactedDomains,
+  unmappedFiles,
+  requiredChecks,
+  executedChecks,
+}, null, 2));

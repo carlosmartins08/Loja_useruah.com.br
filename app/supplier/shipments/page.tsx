@@ -7,7 +7,8 @@ import { getJson, HttpRequestError } from '@/lib/http-client';
 interface SupplierShipmentOrder {
   orderId: string;
   createdAt: string;
-  status: string;
+  status: string | null;
+  hasSingleSupplierOwnership: boolean;
   productionStatus: string | null;
   shipmentStatus: string | null;
   items: Array<{
@@ -18,24 +19,51 @@ interface SupplierShipmentOrder {
   }>;
 }
 
+function shipmentLoadErrorMessage(err: unknown) {
+  if (err instanceof HttpRequestError && err.status === 401) {
+    return 'Sua sessao expirou. Entre novamente para acompanhar a expedicao.';
+  }
+  if (err instanceof HttpRequestError && err.status === 403) {
+    return 'Seu papel atual nao tem acesso a esta fila de expedicao.';
+  }
+  return 'Nao foi possivel carregar a fila de expedicao agora.';
+}
+
 export default function SupplierShipmentsPage() {
   const [orders, setOrders] = React.useState<SupplierShipmentOrder[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
+  const loadOrders = React.useCallback(async () => {
+    const data = await getJson<{ ok: true; orders: SupplierShipmentOrder[] }>('/api/orders');
+    return data.orders.filter(
+      (order) =>
+        order.hasSingleSupplierOwnership &&
+        (order.productionStatus || order.shipmentStatus || (order.status !== null && order.status !== 'draft'))
+    );
+  }, []);
+
+  const retryLoad = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setOrders(await loadOrders());
+    } catch (err) {
+      setError(shipmentLoadErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   React.useEffect(() => {
     let active = true;
-    getJson<{ ok: true; orders: SupplierShipmentOrder[] }>('/api/orders')
-      .then((data) => {
-        if (active) setOrders(data.orders.filter((order) => order.productionStatus || order.shipmentStatus || order.status !== 'draft'));
+    loadOrders()
+      .then((loadedOrders) => {
+        if (active) setOrders(loadedOrders);
       })
       .catch((err) => {
         if (!active) return;
-        if (err instanceof HttpRequestError && err.status === 403) {
-          setError('Este ambiente depende do papel supplier para acompanhar expedicao.');
-          return;
-        }
-        setError('Nao foi possivel carregar a fila de expedicao agora.');
+        setError(shipmentLoadErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -44,7 +72,7 @@ export default function SupplierShipmentsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadOrders]);
 
   return (
     <main className="min-h-screen bg-ruah-25 p-6 md:p-10">
@@ -59,7 +87,14 @@ export default function SupplierShipmentsPage() {
         </header>
 
         {loading ? <p className="text-sm text-ruah-500">Carregando expedicao...</p> : null}
-        {error ? <p className="text-sm text-ruah-500">{error}</p> : null}
+        {error ? (
+          <div role="alert" className="flex flex-wrap items-center gap-4 text-sm text-ruah-500">
+            <p>{error}</p>
+            <button type="button" onClick={() => void retryLoad()} disabled={loading} className="rounded-xl border border-ruah-200 px-4 py-2 font-semibold hover:border-accent-gold disabled:opacity-50">
+              Tentar novamente
+            </button>
+          </div>
+        ) : null}
 
         {!loading && !error ? (
           orders.length === 0 ? (
@@ -76,22 +111,28 @@ export default function SupplierShipmentsPage() {
                       <h2 className="mt-2 text-xl font-serif italic text-ruah-950">Leitura de despacho por pedido</h2>
                       <p className="mt-2 text-sm text-ruah-500">Criado em {new Date(order.createdAt).toLocaleString('pt-BR')}.</p>
                     </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
-                        <div className="flex items-center gap-2 text-ruah-500">
-                          <PackageCheck size={16} />
-                          <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Producao</span>
+                    {order.hasSingleSupplierOwnership ? (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
+                          <div className="flex items-center gap-2 text-ruah-500">
+                            <PackageCheck size={16} />
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Producao</span>
+                          </div>
+                          <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{order.productionStatus ?? 'Nao informado'}</p>
                         </div>
-                        <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{order.productionStatus ?? order.status}</p>
-                      </div>
-                      <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
-                        <div className="flex items-center gap-2 text-ruah-500">
-                          <Truck size={16} />
-                          <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Envio</span>
+                        <div className="rounded-2xl border border-ruah-100 bg-ruah-50 p-4">
+                          <div className="flex items-center gap-2 text-ruah-500">
+                            <Truck size={16} />
+                            <span className="text-[11px] font-bold uppercase tracking-[0.12em]">Envio</span>
+                          </div>
+                          <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{order.shipmentStatus ?? 'aguardando'}</p>
                         </div>
-                        <p className="mt-2 text-sm font-semibold uppercase text-ruah-950">{order.shipmentStatus ?? 'aguardando'}</p>
                       </div>
-                    </div>
+                    ) : (
+                      <p className="max-w-xs text-sm text-ruah-500">
+                        O status geral nao e exibido para pedidos compartilhados.
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-5 rounded-2xl border border-ruah-100 bg-ruah-50 p-4 text-sm text-ruah-700">

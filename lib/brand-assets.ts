@@ -1,4 +1,6 @@
-export type BrandCatalogCategory = 'Autoral' | 'Campanhas' | 'Acessórios' | 'Fardamento';
+import type { CatalogCategory } from '@/lib/catalog-taxonomy';
+
+export type BrandCatalogCategory = CatalogCategory;
 
 export interface BrandMediaItem {
   label: string;

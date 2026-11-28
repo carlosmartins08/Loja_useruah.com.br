@@ -3,6 +3,8 @@ import {
   type BrandPackagingOption,
 } from '@/lib/brand-assets';
 import type { CatalogItemRecord } from '@/lib/catalog-item-store';
+import { selectCatalogDisplayVariant } from '@/lib/catalog-presentation';
+import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export interface ProductPageModel {
   id: string;
@@ -15,6 +17,7 @@ export interface ProductPageModel {
   tags: string[];
   variantId: string;
   variantLabel: string;
+  purchaseEnabled: boolean;
   pricingPolicyMinPrice?: number;
   colorImages: Record<string, string>;
   fit: 'slim' | 'regular' | 'oversized';
@@ -22,7 +25,7 @@ export interface ProductPageModel {
   printTypeDescription: string;
   washGuide: string;
   installmentCount: number;
-  productionDays: number;
+  productionDays?: number;
   sizeOptions: string[];
   printOptions: string[];
   packagingOptions: BrandPackagingOption[];
@@ -32,7 +35,7 @@ export interface ProductPageModel {
 
 export function mapCatalogItemToProductPageModel(item: CatalogItemRecord): ProductPageModel {
   const merchandising = findBrandProductMerchandising(item.catalogItemId);
-  const primaryVariant = item.variants.find((variant) => variant.inStock) ?? item.variants[0] ?? null;
+  const primaryVariant = selectCatalogDisplayVariant(item.variants);
   const basePrice = primaryVariant?.price ?? item.price;
 
   return {
@@ -46,6 +49,7 @@ export function mapCatalogItemToProductPageModel(item: CatalogItemRecord): Produ
     tags: item.tags ?? [],
     variantId: primaryVariant?.variantId ?? 'default',
     variantLabel: primaryVariant?.label ?? 'Padrão',
+    purchaseEnabled: PRODUCT_PURCHASE_READINESS.canPurchase,
     pricingPolicyMinPrice: item.pricingPolicy?.minPrice,
     colorImages: item.colorImages,
     fit: item.fit,
@@ -53,7 +57,7 @@ export function mapCatalogItemToProductPageModel(item: CatalogItemRecord): Produ
     printTypeDescription: item.printTypeDescription,
     washGuide: item.washGuide,
     installmentCount: item.installmentCount,
-    productionDays: merchandising?.productionDays ?? 7,
+    productionDays: merchandising?.productionDays,
     sizeOptions: merchandising?.sizeOptions ?? ['P', 'M', 'G', 'GG'],
     printOptions: merchandising?.printOptions ?? ['Serigrafia premium'],
     packagingOptions: merchandising?.packagingOptions ?? [
@@ -71,17 +75,20 @@ export function buildProductJsonLd(product: ProductPageModel) {
       '@type': 'Product',
       name: product.name,
       image: product.image,
-      description: `${product.name} da UseRuah. Moda cristã com propósito, categoria ${product.category.toLowerCase()} e produção sob demanda.`,
+      description: `${product.name} da UseRuah. Moda cristã com propósito, categoria ${product.category.toLowerCase()}.`,
       brand: {
         '@type': 'Brand',
         name: 'UseRuah',
       },
-      offers: {
-        '@type': 'Offer',
-        price: product.price,
-        priceCurrency: 'BRL',
-        availability: 'https://schema.org/InStock',
-      },
+      ...(product.purchaseEnabled
+        ? {
+            offers: {
+              '@type': 'Offer',
+              price: product.price,
+              priceCurrency: 'BRL',
+            },
+          }
+        : {}),
     },
     {
       '@context': 'https://schema.org',

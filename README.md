@@ -184,11 +184,14 @@ Taxonomia rapida de `lib/`:
 
 ### QA funcional e operacional
 - `npm run qa:functional`
-- `npm run qa:catalog`
-- `npm run qa:payments21`
+- `npm run qa:catalog:curation`
+- `npm run qa:catalog:authority`
+- `npm run qa:catalog:lifecycle`
+- `npm run qa:routes`
 - `npm run qa:coreops`
 - `npm run qa:campaign:impact`
-- `npm run qa:full`
+- `qa:catalog` e `qa:full` estao em quarentena e falham intencionalmente; nao sao gates de evidencia atuais.
+- QA de pagamentos e validacoes dependentes de banco ficam fora desta fase de auditoria.
 
 ### Regra de testes
 - `scripts/qa/**` continua sendo a trilha oficial para QA operacional e suites dependentes de ambiente

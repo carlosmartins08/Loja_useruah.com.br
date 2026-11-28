@@ -10,7 +10,6 @@ import {
   Package,
   PackageSearch,
   Palette,
-  ScrollText,
   ShieldAlert,
   Truck,
   Wallet,
@@ -47,7 +46,6 @@ export const ROLE_DASHBOARD_CONFIG = {
     description: 'Acompanhe campanhas ativas, performance de conversao e resultados financeiros da sua comunidade.',
     cards: [
       { title: 'Campanhas Ativas', description: 'Priorize campanhas, metas e ativos criativos por periodo.', href: '/community/campaigns', icon: Megaphone },
-      { title: 'Painel da Comunidade', description: 'Consolide prioridades, sinais operacionais e proximos movimentos do ambiente.', href: '/community', icon: BarChart3 },
       { title: 'Receita e Repasse', description: 'Leia o ledger financeiro real da comunidade e acompanhe solicitacoes de payout.', href: '/community/revenue', icon: Wallet },
     ],
   },
@@ -57,8 +55,8 @@ export const ROLE_DASHBOARD_CONFIG = {
     description: 'Controle producao, pedidos e expedicao com visao operacional clara para manter SLA e qualidade.',
     cards: [
       { title: 'Fila de Producao', description: 'Acesse jobs, etapas e bloqueios para manter previsibilidade da operacao.', href: '/supplier/production', icon: Factory },
-      { title: 'Pedidos em Carteira', description: 'Priorize ordens por prazo, status de pagamento e dependencia tecnica.', href: '/supplier/orders', icon: PackageSearch },
-      { title: 'Retornos e Entregas', description: 'Gerencie ocorrencias de retorno e confirme entregas concluidas.', href: '/supplier/shipments', icon: Truck },
+      { title: 'Pedidos em Carteira', description: 'Consulte pedidos vinculados e acesse a fila de producao correspondente.', href: '/supplier/orders', icon: PackageSearch },
+      { title: 'Acompanhamento de Envios', description: 'Consulte status de producao e envio dos pedidos associados ao fornecedor.', href: '/supplier/shipments', icon: Truck },
     ],
   },
   affiliate: {
@@ -68,7 +66,6 @@ export const ROLE_DASHBOARD_CONFIG = {
     cards: [
       { title: 'Links e Ativos', description: 'Organize links, codigos e materiais para execucao de campanhas.', href: '/affiliate/links', icon: Link2 },
       { title: 'Painel de Performance', description: 'Revise saude do canal, sinais de conversao e prioridades do ciclo atual.', href: '/affiliate', icon: BarChart3 },
-      { title: 'Diretrizes de Divulgacao', description: 'Confirme regras de uso de marca, mensagem e atribuicao antes da proxima ativacao.', href: '/policies', icon: Wallet },
     ],
   },
   curator: {
@@ -78,32 +75,22 @@ export const ROLE_DASHBOARD_CONFIG = {
     cards: [
       { title: 'Fila de Obras', description: 'Analise obras pendentes e mantenha a cadencia de aprovacao.', href: '/curation/artworks', icon: FileSearch },
       { title: 'Impact Reviews', description: 'Acompanhe itens com risco operacional para decisao coordenada.', href: '/admin/impact-reviews', icon: ShieldAlert },
-      { title: 'Politicas Ativas', description: 'Consulte criterios de aprovacao e guardrails editoriais.', href: '/policies', icon: ScrollText },
     ],
   },
   support_agent: {
     label: 'Ambiente Suporte',
     title: 'Central de Atendimento',
-    description: 'Atue em tickets com contexto completo de pedido, risco e historico de atendimento.',
+    description: 'Atenda tickets com contexto operacional de pedido, producao e envio.',
     cards: [
       { title: 'Tickets', description: 'Localize e trate tickets ativos com prioridade operacional.', href: '/support/tickets', icon: LifeBuoy },
-      { title: 'Escalacoes', description: 'Gerencie casos criticos com dependencia de outras areas.', href: '/support/escalations', icon: ShieldAlert },
-      { title: 'Impact Reviews', description: 'Verifique risco pendente que afeta resposta ao cliente.', href: '/admin/impact-reviews', icon: ScrollText },
     ],
   },
   production_operator: {
     label: 'Ambiente Producao',
     title: 'Operacao de Fulfillment',
-    description: 'Controle fila de jobs, status de fabrica e capacidade por janela operacional.',
+    description: 'Acompanhe a fila de jobs, os status de producao e os bloqueios operacionais.',
     cards: [
       { title: 'Jobs de Producao', description: 'Acompanhe fila, bloqueios e throughput por status.', href: '/production/jobs', icon: Factory },
-      { title: 'Painel Operacional', description: 'Consolide leitura de capacidade, backlog e prioridade corrente da operacao.', href: '/production', icon: Package },
-      {
-        title: 'Ocorrencias',
-        description: 'Use a propria fila para localizar pedidos travados, desvios de SLA e gargalos do ciclo atual.',
-        href: '/production/jobs',
-        icon: ShieldAlert,
-      },
     ],
   },
   finance_admin: {

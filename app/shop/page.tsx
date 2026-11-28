@@ -1,5 +1,12 @@
 import { ShopPageView } from '@/components/shop/ShopPageView';
 import { getPublishedShopProducts } from '@/lib/shop-products';
+import { createPublicPageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = createPublicPageMetadata({
+  title: 'Loja de moda autoral cristã',
+  description: 'Explore o catálogo publicado da UseRuah, com peças autorais, campanhas, fardamento e acessórios.',
+  path: '/shop',
+});
 
 export const dynamic = 'force-dynamic';
 

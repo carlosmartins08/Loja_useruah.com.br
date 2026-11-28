@@ -88,12 +88,12 @@ export function BrandStorySections() {
                 </h2>
                 <div className="flex flex-col gap-6">
                   <p className="text-base font-medium text-ruah-500 leading-relaxed">
-                    A entrega concreta da UseRuah hoje é mais simples do que boa parte do discurso de marca sugeria: catálogo publicado, produção sob demanda e navegação editorial para facilitar a escolha.
+                    A UseRuah reúne produtos publicados em um catálogo com contexto editorial para ajudar você a escolher.
                   </p>
                   <div className="grid grid-cols-2 gap-8 mt-4">
                     <div className="flex flex-col gap-2">
-                      <span className="text-3xl font-serif italic font-black text-ruah-950">Sob demanda</span>
-                      <span className="text-xs font-semibold text-ruah-400 uppercase tracking-[0.1em]">Produção após compra</span>
+                      <span className="text-3xl font-serif italic font-black text-ruah-950">Por produto</span>
+                      <span className="text-xs font-semibold text-ruah-400 uppercase tracking-[0.1em]">Informações e prazos</span>
                     </div>
                     <div className="flex flex-col gap-2">
                       <span className="text-3xl font-serif italic font-black text-ruah-950">Curadoria</span>
@@ -107,7 +107,7 @@ export function BrandStorySections() {
               </div>
 
               <div className="lg:col-span-7 relative aspect-square rounded-[3rem] overflow-hidden shadow-2xl">
-                <AppImage context="content-banner" src="/assets/editorial/impact-studio.svg" alt="Operação editorial UseRuah" fill className="object-cover" />
+                <AppImage context="content-banner" src="/assets/editorial/impact-studio.svg" alt="Arte editorial: Sopro da criação; arte com direção." fill className="object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-ruah-950/35 via-transparent to-transparent" />
                 <div className="absolute left-8 right-8 bottom-8 flex items-end justify-between gap-6">
                   <div className="rounded-full bg-white/90 px-5 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ruah-950">
@@ -129,7 +129,7 @@ export function BrandStorySections() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_92%_16%,rgba(197,160,89,0.1),transparent_28%)] pointer-events-none" />
           <div className="layout-grid-media gap-14 lg:gap-16 items-center relative z-10">
             <div className="lg:col-span-7 relative aspect-[4/3] rounded-[2.5rem] overflow-hidden">
-              <AppImage context="content-banner" src="/assets/editorial/editorial-atelier.svg" alt="Ruah Editorial" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+              <AppImage context="content-banner" src="/assets/editorial/editorial-atelier.svg" alt="Arte editorial: Vista o seu sopro; moda com direção." fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-ruah-950/35 via-transparent to-transparent" />
               <div className="absolute left-8 bottom-8 rounded-full bg-white/90 px-5 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-ruah-950">
                 Editorial Ruah
@@ -170,14 +170,14 @@ export function BrandStorySections() {
             </h2>
             <div className="flex flex-col gap-6 text-ruah-500 font-medium text-sm leading-relaxed">
               <p>O Ruah nasceu para traduzir fé em linguagem visual sem depender de clichê religioso nem de promessa operacional vazia.</p>
-              <p>A curadoria reúne traços, temas e atmosferas que podem evoluir com o tempo, mas a base pública de hoje é objetiva: peças já publicadas, leitura clara de coleção e produção sob demanda.</p>
+              <p>A curadoria reúne traços, temas e atmosferas que podem evoluir com o tempo. A base pública de hoje é objetiva: peças publicadas e informações próprias para cada produto.</p>
               <Link href="/quem-somos" className="text-accent-gold font-bold border-b border-accent-gold/30 inline-block pb-1 mt-4 self-start">
                 Descubra Nossa Origem
               </Link>
             </div>
           </div>
           <div className="lg:col-span-7 relative aspect-[16/9] rounded-[3rem] overflow-hidden shadow-2xl">
-            <AppImage context="content-banner" src="/assets/editorial/community-manifesto.svg" alt="Comunidade visual Ruah" fill className="object-cover" />
+            <AppImage context="content-banner" src="/assets/editorial/community-manifesto.svg" alt="Arte & Missão: fé com linguagem visual." fill className="object-cover" />
             <div className="absolute inset-0 bg-ruah-950/20" />
             <div className="absolute bottom-10 left-10 right-10 flex items-end justify-between gap-6">
               <span className="text-white text-3xl font-serif italic font-semibold uppercase tracking-tighter">Arte & Catálogo.</span>

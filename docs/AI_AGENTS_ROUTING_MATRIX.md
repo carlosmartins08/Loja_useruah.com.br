@@ -1,6 +1,6 @@
 # AI Agents Routing Matrix
 
-Data de revisao: 2026-07-07
+Data de revisao: 2026-10-30
 
 ## Objetivo
 Traduzir a estrutura operacional de agentes deste projeto para uso real, sem criar duplicidade de autoridade e sem ignorar a frente ativa.
@@ -49,16 +49,14 @@ Nota:
 - se existir em outro workspace, ela pode servir como referencia externa, mas nao como autoridade local
 
 ## Leitura honesta do estado atual
-Este projeto nao esta em fase livre para “envolver todos”.
-O estado local em `.agents/session-state.json` indica:
-- frente ativa em `FRONT_6_CONTINUITY_DIFFERENTIAL_AUDIT`
-- W1-W8 tratados como historico processado; W7/W8 permanecem limitados as evidencias existentes
-- dependencia de janela externa objetiva de homolog final e cutover
-- `FRONT_5_REAL_PAYMENTS_CUTOVER` nao e a frente ativa e nao pode ser reaberta por atalho de ambiente
+A frente ativa e `FRONT_SYSTEMIC_AUDIT_NONFINANCIAL`, conforme `docs/ACTIVE_FRONT.md`.
+O trabalho compara codigo, contratos, jornadas e evidencias; documentacao existente e referencia a validar, nao prova isolada.
+Pagamentos, banco de dados, schema, migrations e problemas de persistencia estao reservados para a fase final. Revisoes atuais devem limitar-se a anotar dependencias evidentes para essa fase.
 
 Conclusao pratica:
-- agentes devem ser usados para continuidade e organizacao
-- nao para forcar uma frente bloqueada
+- envolver especialistas por dominio e por etapa, com escopo e retorno verificavel;
+- priorizar fundamentos/seguranca e bloqueadores, depois jornadas nao financeiras, operacoes, qualidade e documentacao;
+- separar auditoria read-only da implementacao e evitar tarefas dependentes dos dominios estacionados.
 
 ## Matriz de roteamento por fase
 

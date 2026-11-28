@@ -1,4 +1,5 @@
 import type { UserRole } from '@/lib/auth-session';
+import { isProductionLikeSessionEnvironment } from '@/lib/runtime-environment';
 
 export const ROLE_LABEL: Record<UserRole, string> = {
   customer: 'Cliente',
@@ -37,7 +38,7 @@ const ADMIN_OPERATIONAL_SCOPE: UserRole[] = [
 export function getSessionRoleScope(primaryRole: UserRole): UserRole[] {
   if (primaryRole !== 'platform_admin') return [primaryRole];
 
-  if (process.env.NODE_ENV === 'production') {
+  if (isProductionLikeSessionEnvironment()) {
     return [primaryRole];
   }
 
@@ -49,7 +50,7 @@ export function getSessionRoleScope(primaryRole: UserRole): UserRole[] {
 }
 
 export function assertRoleScopePolicy() {
-  if (process.env.NODE_ENV === 'production' && process.env.AUTH_ADMIN_FULL_SCOPE === 'true') {
+  if (isProductionLikeSessionEnvironment() && process.env.AUTH_ADMIN_FULL_SCOPE === 'true') {
     throw new Error('AUTH_ADMIN_FULL_SCOPE must be false in production.');
   }
 }

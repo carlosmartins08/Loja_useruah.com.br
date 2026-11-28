@@ -20,8 +20,9 @@ export function resolveHomeByRole(role: UserRole): string {
 export function isAllowedAdminPath(role: UserRole, pathname: string): boolean {
   if (pathname === '/admin') return role === 'platform_admin';
   if (role === 'platform_admin') return true;
+  if (role === 'curator' && (pathname === '/admin/catalog' || pathname.startsWith('/admin/catalog/'))) return true;
   if (pathname.startsWith('/admin/impact-reviews')) {
-    return role === 'curator' || role === 'support_agent' || role === 'finance_admin';
+    return role === 'curator' || role === 'finance_admin';
   }
   if (role === 'finance_admin') {
     return pathname.startsWith('/admin/payments/connectors') || pathname.startsWith('/admin/ops-alerts');

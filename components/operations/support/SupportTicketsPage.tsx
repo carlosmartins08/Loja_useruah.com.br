@@ -8,7 +8,6 @@ import { getJson, HttpRequestError } from '@/lib/http-client';
 interface TicketSummary {
   ticketId: string;
   orderId: string;
-  customerId: string;
   subject: string;
   status: string;
   createdAt: string;
@@ -21,20 +20,31 @@ export default function SupportTicketsPage() {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [tickets, setTickets] = React.useState<TicketSummary[]>([]);
+  const [searchedOrderId, setSearchedOrderId] = React.useState<string | null>(null);
 
   const handleLookup = async () => {
-    if (!orderId.trim()) return;
+    const normalizedOrderId = orderId.trim();
+    if (!normalizedOrderId) {
+      setError('Informe o orderId do pedido para buscar tickets.');
+      setTickets([]);
+      setSearchedOrderId(null);
+      return;
+    }
+
     setLoading(true);
     setError(null);
+    setSearchedOrderId(normalizedOrderId);
     try {
       const response = await getJson<{
         ok: boolean;
         tickets: TicketSummary[];
-      }>(`/api/tickets?orderId=${encodeURIComponent(orderId.trim())}`);
+      }>(`/api/tickets?orderId=${encodeURIComponent(normalizedOrderId)}`);
       setTickets(response.tickets);
     } catch (err) {
-      if (err instanceof HttpRequestError && (err.status === 401 || err.status === 403)) {
-        setError('Sessão inválida para atendimento. Atualize a página para renovar a sessão.');
+      if (err instanceof HttpRequestError && err.status === 401) {
+        setError('Sua sessão expirou. Entre novamente para consultar os tickets.');
+      } else if (err instanceof HttpRequestError && err.status === 403) {
+        setError('Seu papel atual não tem permissão para consultar esses tickets.');
       } else {
         setError('Não foi possível consultar os tickets agora.');
       }
@@ -74,7 +84,14 @@ export default function SupportTicketsPage() {
               <Search size={16} className='absolute left-4 top-1/2 -translate-y-1/2 text-ruah-300' />
               <input
                 value={orderId}
-                onChange={(event) => setOrderId(event.target.value)}
+                onChange={(event) => {
+                  setOrderId(event.target.value);
+                  setTickets([]);
+                  setSearchedOrderId(null);
+                  setError(null);
+                }}
+                required
+                disabled={loading}
                 placeholder='Informe o orderId (ex: ORD-...)'
                 aria-label='Buscar ticket por order id'
                 className='w-full pl-10 pr-4 py-3 border border-ruah-100 rounded-xl text-sm outline-none focus:border-accent-gold'
@@ -90,9 +107,9 @@ export default function SupportTicketsPage() {
             </button>
           </form>
 
-          {loading && <p className='text-xs text-ruah-400 uppercase tracking-widest'>Consultando...</p>}
+          {loading && <p role='status' aria-live='polite' aria-atomic='true' className='text-xs text-ruah-400 uppercase tracking-widest'>Consultando tickets...</p>}
           {error && (
-            <div className='flex items-center gap-2 text-red-600 text-xs font-bold uppercase tracking-widest'>
+            <div role='alert' className='flex items-center gap-2 text-red-600 text-xs font-bold uppercase tracking-widest'>
               <AlertCircle size={14} />
               {error}
             </div>
@@ -100,28 +117,35 @@ export default function SupportTicketsPage() {
 
           {!loading && !error && (
             <div className='flex flex-col gap-3'>
-              {tickets.length === 0 ? (
-                <p className='text-xs text-ruah-400 uppercase tracking-widest'>Nenhum ticket encontrado para o pedido informado.</p>
+              {searchedOrderId === null ? (
+                <p className='text-xs text-ruah-400 uppercase tracking-widest'>Informe um orderId e busque para consultar tickets.</p>
+              ) : tickets.length === 0 ? (
+                <p role='status' aria-live='polite' className='text-xs text-ruah-400 uppercase tracking-widest'>Nenhum ticket encontrado para o pedido informado.</p>
               ) : (
-                tickets.map((ticket) => (
-                  <div key={ticket.ticketId} className='border border-ruah-100 rounded-2xl p-5 flex flex-col gap-3'>
-                    <div className='flex items-center gap-2 text-accent-gold text-xs font-semibold uppercase tracking-[0.1em]'>
-                      <MessageSquare size={14} />
-                      {ticket.ticketId}
+                <>
+                  <p role='status' aria-live='polite' aria-atomic='true' className='text-xs text-ruah-500'>
+                    {tickets.length} {tickets.length === 1 ? 'ticket encontrado' : 'tickets encontrados'} para o pedido {searchedOrderId}.
+                  </p>
+                  {tickets.map((ticket) => (
+                    <div key={ticket.ticketId} className='border border-ruah-100 rounded-2xl p-5 flex flex-col gap-3'>
+                      <div className='flex items-center gap-2 text-accent-gold text-xs font-semibold uppercase tracking-[0.1em]'>
+                        <MessageSquare size={14} />
+                        {ticket.ticketId}
+                      </div>
+                      <p className='text-sm font-semibold text-ruah-950'>{ticket.subject}</p>
+                      <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-400'>
+                        Pedido: {ticket.orderId} | Status: {ticket.status}
+                      </p>
+                      <Link
+                        href={`${supportOrderBaseHref}/${encodeURIComponent(ticket.orderId)}`}
+                        className='inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold hover:opacity-80 transition-opacity'
+                      >
+                        Abrir pedido e contexto operacional
+                        <ArrowRight size={14} />
+                      </Link>
                     </div>
-                    <p className='text-sm font-semibold text-ruah-950'>{ticket.subject}</p>
-                    <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-400'>
-                      Pedido: {ticket.orderId} | Cliente: {ticket.customerId} | Status: {ticket.status}
-                    </p>
-                    <Link
-                      href={`${supportOrderBaseHref}/${encodeURIComponent(ticket.orderId)}`}
-                      className='inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold hover:opacity-80 transition-opacity'
-                    >
-                      Abrir pedido e contexto operacional
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                ))
+                  ))}
+                </>
               )}
             </div>
           )}

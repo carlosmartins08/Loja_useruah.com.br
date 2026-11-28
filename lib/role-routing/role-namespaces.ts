@@ -13,14 +13,27 @@ export const ROLE_HOME_ROUTES: Record<UserRole, string> = {
   platform_admin: '/admin',
 };
 
-export const LEGACY_ROUTE_REDIRECTS: Array<{ from: string; to: string }> = [
-  { from: '/account/artist', to: '/artist' },
-  { from: '/account/community', to: '/community' },
-  { from: '/account/affiliate', to: '/affiliate' },
-  { from: '/account/supplier', to: '/supplier' },
-  { from: '/admin/support', to: '/support' },
-  { from: '/admin/production', to: '/production' },
-  { from: '/admin/support/:orderId', to: '/support/:orderId' },
-  { from: '/admin/finance/payouts', to: '/finance/payouts' },
-  { from: '/finance/dashboard', to: '/finance' },
-];
+const PRIVATE_ROLE_NAMESPACE_ROOTS = new Set(
+  Object.values(ROLE_HOME_ROUTES).map((route) => route.split('/').filter(Boolean)[0])
+);
+
+export function isPrivateRoleNamespacePath(pathname: string) {
+  let normalizedPathname = pathname;
+  let normalized = false;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      const decoded = decodeURIComponent(normalizedPathname);
+      if (decoded === normalizedPathname) {
+        normalized = true;
+        break;
+      }
+      normalizedPathname = decoded;
+    } catch {
+      return true;
+    }
+  }
+  if (!normalized) return true;
+
+  const firstSegment = normalizedPathname.replace(/\\/g, '/').split('/').filter(Boolean)[0];
+  return firstSegment ? PRIVATE_ROLE_NAMESPACE_ROOTS.has(firstSegment) : false;
+}

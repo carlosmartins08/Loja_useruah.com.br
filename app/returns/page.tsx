@@ -32,8 +32,9 @@ const NEXT_STEPS = [
 
 export default function ReturnsPage() {
   return (
-    <main className="min-h-screen bg-white page-header-offset">
+    <>
       <Header />
+      <main className="min-h-screen bg-white page-header-offset">
 
       <section className="bg-ruah-950 text-white pt-28 lg:pt-36 pb-20 lg:pb-28 relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(197,160,89,0.16),transparent_28%),radial-gradient(circle_at_82%_18%,rgba(255,255,255,0.05),transparent_24%)]" />
@@ -145,7 +146,8 @@ export default function ReturnsPage() {
         </div>
       </section>
 
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

@@ -15,7 +15,7 @@ Nao use `.tmp-store/**`, caches locais ou memoria de conversas como fonte de ver
 | Retomar trabalho serial ou decidir prioridade | `docs/ACTIVE_FRONT.md`, `docs/NEXT_SESSION_TRIGGER.md`, `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` | somente o recorte autorizado | `npm run check` |
 | Tela, rota, navegacao ou UX | `docs/ROUTE_DEFINITION_OF_DONE.md`, `docs/DESIGN.md`, `docs/CODEBASE_MAP.md` | `app/**`, `components/**`, `hooks/**`, `context/**` | `npm run check` e smoke dirigido |
 | API, regra de negocio ou contrato | `docs/API_CONTRACTS.md`, documento do dominio e `docs/CODEBASE_MAP.md` | `app/api/**`, `lib/**` | `npm run check` e QA do dominio |
-| Papel, permissao ou sessao | `docs/ROLES_MATRIX.md`, `docs/USER_360_ROLE_ALIGNMENT.md`, `docs/WORKFLOW_RBAC_ACCESS_MATRIX.md` | `lib/access-control.ts`, `lib/role-*`, rotas e guards relacionados | `npm run qa:base:roles` quando o ambiente for seguro |
+| Papel, permissao ou sessao | `docs/ROLES_MATRIX.md`, `docs/USER_360_ROLE_ALIGNMENT.md`, `docs/WORKFLOW_RBAC_ACCESS_MATRIX.md` | `lib/access-control.ts`, `lib/role-*`, rotas e guards relacionados | `npm run pr:premerge` no contexto de PR; QA funcional de dominio somente quando isolado e autorizado |
 | Persistencia, migration ou MySQL | `docs/LOCAL_DOCKER_DATABASE_RUNBOOK.md`, documento de dominio e `docs/ARCHITECTURE.md` | `infra/mysql/**`, `lib/*-store.ts`, `scripts/db/**` | migration/readiness somente em base descartavel autorizada |
 | QA, gate, release ou operacao | `scripts/README.md`, `tests/README.md`, documento de dominio | `scripts/qa/**`, `scripts/gates/**`, `scripts/release/**`, `tests/**` | comando documentado, sem ambiente real por inferencia |
 | Documento, decisao ou continuidade | `docs/README_DOCS_HIERARCHY.md`, `docs/DOCS_CLASSIFICATION.md` | documento fonte existente | `npm run check` e `git diff --check` |
@@ -72,7 +72,7 @@ git diff --check
 
 Depois acrescente apenas os gates proporcionais ao risco. Nao rode QA mutavel, migration, seed, checkout, pagamento ou webhook real sem ambiente descartavel e autorizacao explicita.
 
-O CI executa `npm run pr:premerge`, alertas criticos, build e smoke em pull requests e na `main`. Consulte `docs/PR_TEMPLATE_EXECUTION_GOVERNANCE.md` para o checklist completo.
+Em pull requests, o CI executa `npm run pr:premerge`, alertas críticos, build e smoke. Em pushes para `main`, executa alertas, build e smoke pós-merge; os gates de PR não são reaplicados porque o evento de push não fornece o corpo de governança do PR. Consulte `docs/PR_TEMPLATE_EXECUTION_GOVERNANCE.md` para o checklist completo.
 
 ## Pull request e revisao
 

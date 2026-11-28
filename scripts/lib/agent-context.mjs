@@ -238,6 +238,37 @@ const COHERENCE_AUDIT_PLAN = {
   },
 };
 
+const SYSTEMIC_NONPAYMENT_AUDIT_PLAN = {
+  currentMission: 'Auditar de ponta a ponta o sistema fora de pagamentos e banco de dados, registrando esses dois domínios para a fase final sem investigá-los ou alterá-los agora.',
+  requiredAgents: [
+    'Executive Orchestrator',
+    'Project Brain',
+    'Governance Guardian',
+    'Requirements Engineer',
+    'Domain Architect',
+    'Journey Architect',
+    'Solution Architecture Lead',
+    'Chief Engineering Architect',
+    'Quality Office',
+  ],
+  supportOffices: ['Security Office', 'Documentation Office', 'Observability Office'],
+  nextActions: [
+    'Mapear jornadas, módulos, contratos, autorização, conteúdo, operações e qualidade confrontando código e comportamento existente; não usar documentação como prova isolada.',
+    'Registrar pagamentos e banco apenas como domínios reservados para a fase final, sem investigar detalhes nem modificar código, esquema, migrações ou persistência.',
+    'Registrar achados com evidência de arquivo/linha, severidade, impacto, confiança, dependências e recomendação priorizada.',
+    'Separar auditoria read-only de mudanças; encaminhar correções não financeiras e sem dependência do banco em ondas pequenas com validação apropriada.',
+  ],
+  stopCondition: 'Pare e registre como adiado qualquer achado que exija investigar ou alterar pagamentos, banco, esquema, migrações ou persistência; não expanda seu escopo sem nova instrução.',
+  audit: {
+    auditType: 'systemic_nonpayment_audit',
+    executionMode: 'read_only',
+    scope: ['governance', 'architecture', 'public_journeys', 'account', 'catalog', 'content', 'cart', 'checkout_nonpayment', 'orders_nonpayment', 'support', 'production_nonfinancial', 'authorization', 'api_contracts_nonfinancial', 'quality', 'operations', 'documentation'],
+    excludedAndDeferred: ['payment', 'payment_webhooks', 'financial_domains', 'database', 'schema', 'migrations', 'persistence_internals'],
+    evidenceRequired: ['runtime_code', 'api_contract_nonfinancial', 'permissions', 'state_machines_nonfinancial', 'qa_or_regression_proof_when_available'],
+    findingSchema: ['id', 'domain', 'claim', 'evidence', 'status', 'severity', 'businessImpact', 'confidence', 'recommendedAction', 'deferredPhase', 'nextOwner'],
+  },
+};
+
 const EXECUTION_PLAN = {
   currentMission: 'Transformar o estado atual em uma entrega funcional por dominio, sem quebrar contratos, duplicar autoridade ou abrir escopo sem gate.',
   requiredAgents: [
@@ -297,6 +328,8 @@ function normalizeRoutingText(text) {
 export function classifyRequestType(requestText = '') {
   const normalized = normalizeRoutingText(requestText);
   const isAuditRequest = normalized.includes('auditoria') || normalized.includes('audit 360') || normalized.includes('audit360');
+  const explicitlyDefersPaymentsAndDatabase = /(pagamento|financeir)[^.!?]{0,100}(ultimo|ultima fase|defer|adiad|reservad)/.test(normalized)
+    && /(banco de dados|database|persistencia)[^.!?]{0,100}(ultimo|ultima fase|defer|adiad|reservad)/.test(normalized);
   const hasCriticalFlowTerm = [
     'catalogo',
     'checkout',
@@ -306,6 +339,7 @@ export function classifyRequestType(requestText = '') {
     'producao',
   ].some((term) => normalized.includes(term));
 
+  if (isAuditRequest && explicitlyDefersPaymentsAndDatabase) return 'systemic_nonpayment_audit';
   if (isAuditRequest && hasCriticalFlowTerm) return 'audit_360';
 
   const executionSignals = [
@@ -379,9 +413,9 @@ export function buildAgentPlan(root = process.cwd(), contextText = '') {
   const blocked = Boolean(sessionState.blocked);
   const objective = String(activeFront.objective || sessionState.objective || '').trim();
   const requestType = classifyRequestType(contextText);
-  const requestPlan = requestType === 'audit_360' ? AUDIT_360_PLAN : requestType === 'coherence_audit' ? COHERENCE_AUDIT_PLAN : null;
+  const requestPlan = requestType === 'systemic_nonpayment_audit' ? SYSTEMIC_NONPAYMENT_AUDIT_PLAN : requestType === 'audit_360' ? AUDIT_360_PLAN : requestType === 'coherence_audit' ? COHERENCE_AUDIT_PLAN : null;
   const executionPlan = requestType === 'execution_plan' ? EXECUTION_PLAN : null;
-  const selected = requestPlan || executionPlan || AGENT_PLANS[front] || {
+  const selected = requestPlan || executionPlan || (front === 'FRONT_SYSTEMIC_AUDIT_NONFINANCIAL' ? SYSTEMIC_NONPAYMENT_AUDIT_PLAN : AGENT_PLANS[front]) || {
     currentMission: 'Manter continuidade e roteamento enquanto a frente nao estiver mapeada.',
     requiredAgents: ['Executive Orchestrator', 'Project Brain', 'Governance Guardian'],
     supportOffices: ['Documentation Office'],
@@ -391,7 +425,9 @@ export function buildAgentPlan(root = process.cwd(), contextText = '') {
     ],
     stopCondition: 'Pare se a frente nao puder ser identificada com clareza.',
   };
-  const routingHints = requestType === 'audit_360'
+  const routingHints = requestType === 'systemic_nonpayment_audit'
+    ? 'systemic audit governance architecture public journeys account catalog content cart checkout orders support production authorization nonfinancial API quality operations documentation security'
+    : requestType === 'audit_360'
     ? 'quality qa testing architecture backend domain api contract data persistence security payment webhook regression'
     : requestType === 'coherence_audit'
       ? 'governance architecture domain data api contract state persistence environment documentation quality operations security observability regression'

@@ -1,32 +1,19 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
-
-function getChangedFiles() {
-  const commands = ['git diff --name-only --cached', 'git diff --name-only', 'git diff --name-only HEAD', 'git status --porcelain'];
-  for (const cmd of commands) {
-    try {
-      const out = execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-      if (out) {
-        const lines = out
-          .split(/\r?\n/)
-          .filter(Boolean);
-        const normalized =
-          cmd === 'git status --porcelain'
-            ? lines.map((line) => line.slice(3).trim()).filter(Boolean)
-            : lines;
-        return normalized.map((line) => line.replace(/\\/g, '/'));
-      }
-    } catch {}
-  }
-  return [];
-}
+import { getChangedFiles, readPullRequestBody } from '../lib/pr-gate-context.mjs';
 
 const roleSensitiveMatchers = [
   /^app\/api\/auth\//,
   /^app\/api\/.*$/,
-  /^app\/(account|admin)\//,
+  /^app\/(account|admin|artist|community|curation|supplier|support|production)\//,
+  /^components\/admin\/(catalog|layout|registrations)\//,
+  /^components\/admin\/navigation-config\.tsx$/,
+  /^components\/routing\//,
+  /^components\/navigation\/(Header|BottomNav|RoleSwitcher)\.tsx$/,
+  /^components\/operations\/(production|support)\//,
   /^lib\/(access-control|access-routing|auth-session|session-token)\.ts$/,
+  /^lib\/role-routing\//,
+  /^lib\/role-scope\.ts$/,
   /^lib\/role-matrix\//,
   /^docs\/(ROLES_MATRIX|WORKFLOW_RBAC_ACCESS_MATRIX|API_CONTRACTS|REGISTRATION_MATRIX_BY_ROLE|USER_360_ROLE_ALIGNMENT)\.md$/,
 ];
@@ -78,7 +65,7 @@ if (!fs.existsSync(prBodyFile)) {
   process.exit(1);
 }
 
-const text = fs.readFileSync(prBodyFile, 'utf8');
+const text = process.env.GITHUB_EVENT_NAME === 'pull_request' ? readPullRequestBody() : fs.readFileSync(prBodyFile, 'utf8');
 const section = extractSection(text, '## 2.1) Validacao 360 de usuario/papel');
 if (!section) {
   console.error(JSON.stringify({ status: 'FAIL', reason: 'missing_section_2_1' }, null, 2));

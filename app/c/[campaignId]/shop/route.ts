@@ -1,25 +1,32 @@
 import { NextResponse } from 'next/server';
 import { appendAuditLog } from '@/lib/audit-log-store';
 import { getCampaign } from '@/lib/campaign-store';
+import { isCampaignPubliclyAvailable, getCampaignDateWindowState } from '@/lib/campaign-availability';
+import { NO_STORE_HEADERS } from '@/lib/http-cache';
 
-export async function GET(request: Request, context: { params: Promise<{ campaignId: string }> }) {
+function redirectToInternalPath(path: string) {
+  return new NextResponse(null, {
+    status: 307,
+    headers: { Location: path, ...NO_STORE_HEADERS },
+  });
+}
+
+export async function GET(_request: Request, context: { params: Promise<{ campaignId: string }> }) {
   const { campaignId } = await context.params;
-  const origin = new URL(request.url).origin;
   const campaign = await getCampaign(campaignId);
-  const fallbackUrl = new URL('/shop', origin);
-  const storefrontUrl = new URL(`/shop?campaignId=${encodeURIComponent(campaignId)}`, origin);
+  const storefrontPath = `/shop?campaignId=${encodeURIComponent(campaignId)}`;
 
-  if (!campaign || campaign.status !== 'active') {
+  if (!campaign || !isCampaignPubliclyAvailable(campaign)) {
     appendAuditLog({
       actor_id: 'public-visitor',
       actor_role: 'public',
       action: 'campaign.storefront_unavailable',
       entity_type: 'Campaign',
       entity_id: campaignId,
-      reason: `status:${campaign?.status ?? 'not_found'}|target:/shop`,
+      reason: `status:${campaign?.status ?? 'not_found'}|window:${campaign ? getCampaignDateWindowState(campaign) : 'not_found'}|target:/shop`,
     });
 
-    const response = NextResponse.redirect(fallbackUrl, { status: 307 });
+    const response = redirectToInternalPath('/shop');
     response.cookies.set('ruah_campaign_id', '', {
       path: '/',
       maxAge: 0,
@@ -34,7 +41,7 @@ export async function GET(request: Request, context: { params: Promise<{ campaig
     action: 'campaign.storefront_opened',
     entity_type: 'Campaign',
     entity_id: campaign.campaignId,
-    reason: `target:${storefrontUrl.pathname}${storefrontUrl.search}`,
+    reason: `target:${storefrontPath}`,
   });
 
   appendAuditLog({
@@ -43,10 +50,10 @@ export async function GET(request: Request, context: { params: Promise<{ campaig
     action: 'campaign.context_redirected',
     entity_type: 'Campaign',
     entity_id: campaign.campaignId,
-    reason: `source:/c/${campaign.campaignId}/shop|target:${storefrontUrl.pathname}${storefrontUrl.search}`,
+    reason: `source:/c/${campaign.campaignId}/shop|target:${storefrontPath}`,
   });
 
-  const response = NextResponse.redirect(storefrontUrl, { status: 307 });
+  const response = redirectToInternalPath(storefrontPath);
   response.cookies.set('ruah_campaign_id', campaign.campaignId, {
     path: '/',
     sameSite: 'lax',

@@ -1,14 +1,14 @@
-const CATEGORY_LABELS: Record<string, string> = {
-  autoral: 'Autoral',
-  campanhas: 'Campanhas',
-  acessorios: 'Acessórios',
-  fardamento: 'Fardamento',
-};
+import { CATALOG_CATEGORIES } from '@/lib/catalog-taxonomy';
 
 export const categoryFilters = ['Minimalista', 'Histórica', 'Tipografia', 'Iconografia'];
 
+export function isKnownCategorySlug(slug: string): boolean {
+  return CATALOG_CATEGORIES.some((category) => getCategorySlug(category) === slug);
+}
+
 export function formatCategoryName(slug: string) {
-  return CATEGORY_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
+  return CATALOG_CATEGORIES.find((category) => getCategorySlug(category) === slug)
+    ?? slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
 export function getCategorySlug(category: string) {

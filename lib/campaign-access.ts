@@ -3,7 +3,6 @@ import {
   canModerateCampaignsRole,
   canReadCampaignWorkspaceActor,
   isActorRole,
-  isRbacActive,
   type AccessActor,
 } from '@/lib/access-control';
 import type { CampaignRecord } from '@/lib/campaign-store';
@@ -23,14 +22,24 @@ export function canCreateCampaign(actor: AccessActor | null) {
 }
 
 export function canReadCampaign(campaign: CampaignRecord, actor: AccessActor | null) {
-  if (!isRbacActive()) return true;
   if (!actor) return false;
   if (canModerateCampaignsRole(actor.actorRole)) return true;
   return isCommunityOwner(campaign, actor);
 }
 
+export function canReadCampaignFinancialData(campaign: CampaignRecord, actor: AccessActor | null) {
+  if (!actor) return false;
+  return actor.actorRole === 'platform_admin' || isCommunityOwner(campaign, actor);
+}
+
+export function projectCampaignForActor(campaign: CampaignRecord, actor: AccessActor | null) {
+  if (canReadCampaignFinancialData(campaign, actor)) return campaign;
+  const { budget, ...safeCampaign } = campaign;
+  void budget;
+  return safeCampaign;
+}
+
 export function canMutateOwnedCampaign(campaign: CampaignRecord, actor: AccessActor | null) {
-  if (!isRbacActive()) return true;
   if (!actor) return false;
   if (isActorRole(actor, 'platform_admin')) return true;
   return isCommunityOwner(campaign, actor);

@@ -1,6 +1,6 @@
 # Codebase Map
 
-Data de revisao: 2026-06-18
+Data de revisao: 2026-10-30
 
 ## Objetivo
 Ser a fonte unica de localizacao tecnica do repositorio. Este arquivo nao explica estrategia de produto; ele mostra onde cada responsabilidade vive.
@@ -106,6 +106,14 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
   - `app/admin/page.tsx`
   - `components/admin/hub/AdminHubPage.tsx`
 
+### Workspaces por papel e conta do cliente
+- Artista: `app/artist/page.tsx`, `app/artist/portfolio/page.tsx`, `app/artist/orders/page.tsx`, `app/artist/commissions/page.tsx`
+- Curadoria: `app/curation/page.tsx`, `app/curation/artworks/page.tsx`
+- Producao: `app/production/page.tsx`, `app/production/jobs/page.tsx`
+- Fornecedor: `app/supplier/page.tsx`, `app/supplier/orders/page.tsx`, `app/supplier/shipments/page.tsx`, `app/supplier/production/page.tsx`
+- Cliente: `app/account/page.tsx`, `app/account/orders/page.tsx`, `app/account/orders/[id]/page.tsx`, `app/account/addresses/page.tsx`, `app/account/returns/page.tsx`, `app/account/wishlist/page.tsx`, `app/account/wallet/page.tsx`, `app/account/support/page.tsx`
+- Conteudo publico: `app/journal/page.tsx`, `app/returns/page.tsx`
+
 ### Auth, sessao e RBAC
 - API:
   - `app/api/auth/login/route.ts`
@@ -146,6 +154,9 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
 - Frontend:
   - `app/shop/page.tsx`
   - `app/product/[id]/page.tsx`
+  - `app/category/[slug]/page.tsx`
+  - `app/artista/[slug]/page.tsx` (currently returns 404 until an authoritative verified-profile source is available; user decision 2026-10-30)
+  - `app/c/[campaignId]/page.tsx` (pagina publica de campanha)
   - `app/admin/catalog/page.tsx`
   - `components/admin/catalog/AdminCatalogPage.tsx`
   - `app/admin/impact-reviews/page.tsx`
@@ -167,6 +178,7 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
   - `lib/impact-notification-service.ts`
   - `lib/brand-assets.ts`
   - `lib/brand-discovery.ts`
+  - `lib/storefront-view-models.ts` (tipos neutros de apresentacao compartilhados entre consultas e componentes)
 - QA:
   - `scripts/qa/qa-catalog-lifecycle.mjs`
   - `scripts/qa/qa-catalog-curation-integration.mjs`
@@ -177,6 +189,10 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
 
 ### Loja, carrinho e checkout
 - Frontend:
+  - `app/shop/page.tsx`
+  - `app/product/[id]/page.tsx`
+  - `app/category/[slug]/page.tsx`
+  - `app/c/[campaignId]/page.tsx`
   - `app/cart/page.tsx`
   - `app/checkout/page.tsx`
   - `app/success/page.tsx`
@@ -192,7 +208,7 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
   - `lib/shop-products.ts`
   - `lib/campaign-pricing.ts`
   - `lib/address-book.ts`
-  - `app/c/[campaignId]/route.ts`
+  - `app/c/[campaignId]/shop/route.ts`
 
 ### Pagamentos
 - API:
@@ -237,6 +253,10 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
   - `app/admin/orders/page.tsx`
   - `components/admin/orders/AdminOrdersPage.tsx`
   - `app/production/jobs/page.tsx`
+  - `app/production/page.tsx`
+  - `app/supplier/page.tsx`
+  - `app/supplier/orders/page.tsx`
+  - `app/supplier/shipments/page.tsx`
   - `app/supplier/production/page.tsx`
   - `components/operations/production/ProductionJobsPage.tsx`
 - API:
@@ -260,7 +280,7 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
   - `app/account/support/page.tsx`
   - `app/support/tickets/page.tsx`
   - `app/support/[orderId]/page.tsx`
-  - `app/support/escalations/page.tsx`
+  - `app/support/escalations/page.tsx` (redirect legado para tickets; sem acesso a fila geral de impact reviews)
   - `components/operations/support/SupportTicketsPage.tsx`
   - `components/operations/support/SupportOrderContextPage.tsx`
 - API:
@@ -277,9 +297,10 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
 ### Comunidade, campanhas e impacto
 - Frontend:
   - `app/community/campaigns/page.tsx`
+  - `app/community/campaigns/[id]/page.tsx`
   - `app/community/page.tsx`
   - `app/community/revenue/page.tsx`
-  - `app/c/[campaignId]/route.ts`
+  - `app/c/[campaignId]/page.tsx` (pagina publica)
 - API:
   - `app/api/campaigns/**`
   - `app/api/campaigns/[id]/products/route.ts`

@@ -1,6 +1,7 @@
 ﻿# Route Definition Of Done (Obrigatorio)
 
-Data de revisao: 2026-05-19
+Data de revisao global: 2026-05-19
+Revisao parcial: 2026-10-30 — criterio da PDP `/product/[id]`.
 
 ## Politica: Payment Deferred (ativo)
 
@@ -28,10 +29,10 @@ Regras obrigatorias enquanto pagamento real estiver adiado:
 - [ ] Fluxo `shop -> product` validado manualmente.
 
 ## Product (`/product/[id]`)
-- [x] `app/product/[id]/page.tsx` apenas orquestra `params`, metadata e view.
-  Ref: `app/product/[id]/page.tsx`
-- [x] Modelo e JSON-LD no dominio de produto (`components/product/product-data.ts`).
-  Ref: `components/product/product-data.ts`
+- [x] `app/product/[id]/page.tsx` orquestra `params`, metadata, estados not-found/redirect e view; consulta de produto, contexto de campanha e recomendacoes ficam em `lib/product-page-query.ts`.
+  Ref: `app/product/[id]/page.tsx`, `lib/product-page-query.ts`
+- [x] Modelo e JSON-LD no dominio de produto (`lib/product-page-data.ts`).
+  Ref: `lib/product-page-data.ts`
 - [x] View sem regra de negocio de fetch direto.
   Ref: `components/product/ProductPageView.tsx`
 - [x] Fluxo `product -> add to cart -> checkout` validado no codigo.
@@ -51,24 +52,24 @@ Regras obrigatorias enquanto pagamento real estiver adiado:
 - [x] Tabela de medidas fixa e legivel no mobile.
   Ref: `components/commerce/TechnicalGuide.tsx`, `components/product/ProductPageView.tsx`
 - [x] Aviso de caimento (slim/regular/oversized) explicito.
-  Ref: `components/product/product-data.ts`, `components/product/ProductPageView.tsx`
+  Ref: `lib/product-page-data.ts`, `components/product/ProductPageView.tsx`
 - [x] Composicao do tecido (ex.: 100% algodao fio 30.1) exibida.
-  Ref: `components/product/product-data.ts`, `components/product/ProductPageView.tsx`
+  Ref: `lib/product-page-data.ts`, `components/product/ProductPageView.tsx`
 - [x] Tipo de estampa (silk/DTG/sublimacao) exibido.
-  Ref: `components/product/product-data.ts`, `components/product/ProductPageView.tsx`, `components/commerce/ProductInteractive.tsx`
+  Ref: `lib/product-page-data.ts`, `components/product/ProductPageView.tsx`, `components/commerce/ProductInteractive.tsx`
 - [x] Guia de lavagem (icones ou texto curto) exibido.
-  Ref: `components/product/product-data.ts`, `components/product/ProductPageView.tsx`
+  Ref: `lib/product-page-data.ts`, `components/product/ProductPageView.tsx`
 - [x] Selecao de cor atualiza a imagem principal automaticamente.
   Ref: `components/product/ProductPageView.tsx`, `components/commerce/ProductInteractive.tsx`
 - [ ] Fotos reais de detalhes (costura, gola, etiqueta) disponiveis.
   Status: parcial (galeria pronta, ainda aguardando acervo real)
-  Ref: `components/commerce/ProductMediaGallery.tsx`, `components/product/product-data.ts`
+  Ref: `components/commerce/ProductMediaGallery.tsx`, `lib/product-page-data.ts`
 
 #### P1 - Forte alavanca de conversao
-- [x] Avaliacoes com tags filtraveis (ex.: "tamanho correto", "tecido macio").
-  Ref: `components/commerce/ProductSocialProof.tsx`
-- [x] Classificacao separada por qualidade, entrega e custo-beneficio.
-  Ref: `components/commerce/ProductSocialProof.tsx`
+- [ ] Avaliacoes com tags filtraveis (ex.: "tamanho correto", "tecido macio").
+  Status: pendente de fonte real por produto, contrato e moderacao; nao publicar dados demonstrativos como avaliacoes reais.
+- [ ] Classificacao separada por qualidade, entrega e custo-beneficio.
+  Status: depende de uma fonte validada de avaliacoes por produto.
 - [x] Secao publica de perguntas e respostas na propria PDP.
   Ref: `components/commerce/ProductQA.tsx`
 - [x] Zoom de alta qualidade na estampa/textura.
@@ -81,7 +82,7 @@ Regras obrigatorias enquanto pagamento real estiver adiado:
 #### P2 - Diferencial competitivo
 - [ ] Mockups com modelos de biotipos diferentes.
   Status: parcial (estrutura de galeria pronta com mockups, aguardando acervo final)
-  Ref: `components/commerce/ProductMediaGallery.tsx`, `components/product/product-data.ts`
+  Ref: `components/commerce/ProductMediaGallery.tsx`, `lib/product-page-data.ts`
 - [x] Provador virtual com entrada de altura/peso e recomendacao de tamanho.
   Ref: `components/commerce/ProductSizeAdvisor.tsx`, `components/product/ProductPageView.tsx`
 - [x] Checkout em um clique com metodos instantaneos (Pix/carteiras digitais), quando tecnicamente viavel.

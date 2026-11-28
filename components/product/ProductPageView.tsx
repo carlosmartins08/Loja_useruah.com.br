@@ -6,23 +6,22 @@ import { Footer } from '@/components/navigation/Footer';
 import { AppImage } from '@/components/shared/AppImage';
 import { ProductArtworkFallback } from '@/components/shared/ProductArtworkFallback';
 import Link from 'next/link';
-import { Star, Truck, Shield, Package, Calendar, ArrowRight } from 'lucide-react';
+import { Truck, Shield, Package, Calendar, ArrowRight } from 'lucide-react';
 import { ProductInteractive, WhatsAppSticky } from '@/components/commerce/ProductInteractive';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import { ProductFAQ } from '@/components/commerce/ProductFAQ';
 import { StickyMobileBar } from '@/components/commerce/StickyMobileBar';
-import { ProductPageModel } from '@/components/product/product-data';
+import type { ProductPageModel } from '@/lib/product-page-data';
 import { TrustBadgeGrid } from '@/components/shared/TrustBadgeGrid';
 import { TechnicalGuide } from '@/components/commerce/TechnicalGuide';
 import { SmartRecommender } from '@/components/commerce/SmartRecommender';
-import type { SmartRecommendationItem } from '@/components/commerce/SmartRecommender';
-import { ProductSocialProof } from '@/components/commerce/ProductSocialProof';
-import { ProductQA } from '@/components/commerce/ProductQA';
+import type { SmartRecommendationItem } from '@/lib/storefront-view-models';
 import { ProductMediaGallery } from '@/components/commerce/ProductMediaGallery';
 import { ProductSizeAdvisor } from '@/components/commerce/ProductSizeAdvisor';
 import { isProductMockupPlaceholder } from '@/lib/product-artwork';
 import { getProductStageTone } from '@/lib/product-stage';
 import { composeCampaignPrice } from '@/lib/campaign-pricing';
+import { serializeJsonLd } from '@/lib/serialize-json-ld';
 import type { ShopCampaignContext } from '@/lib/shop-products';
 
 interface ProductPageViewProps {
@@ -56,10 +55,11 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
   }).effectiveUnitPrice;
 
   return (
-    <main className="bg-[#FFFFFF] min-h-screen page-header-offset">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <StickyMobileBar price={stickyPrice} />
+    <>
       <Header />
+      <main className="bg-[#FFFFFF] min-h-screen page-header-offset pb-24 md:pb-24 lg:pb-0">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <StickyMobileBar price={stickyPrice} purchaseEnabled={product.purchaseEnabled} />
       <WhatsAppSticky />
 
       <section className="relative min-h-[72vh] flex flex-col justify-start overflow-hidden bg-ruah-50 py-10 lg:py-16">
@@ -74,21 +74,10 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
                 <p className="text-sm font-semibold text-ruah-500 leading-relaxed max-w-[320px] mt-4">
                   {campaignContext
                     ? `Peça publicada e realmente vinculada à campanha ${campaignContext.campaignName}, com preço calculado pela regra ${campaignContext.progressivePriceRule}.`
-                    : 'Peça publicada para compra direta, com produção sob demanda e leitura visual alinhada ao catálogo ativo da marca.'}
+                    : 'Peça publicada no catálogo. A seleção de cor e tamanho ainda não está vinculada a um SKU verificável.'}
                 </p>
               </div>
 
-              <div className="flex flex-col gap-6 pt-8 border-t border-ruah-100">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-subtle">
-                    <Star size={16} className="text-accent-gold" fill="currentColor" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-lg font-serif italic text-ruah-950">4.9</span>
-                    <span className="text-xs font-semibold text-ruah-400">41 avaliações de clientes</span>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div className="lg:col-span-6 relative flex justify-center items-center py-8 lg:py-0">
@@ -122,6 +111,7 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
               campaignContext={campaignContext}
               selectedColor={activeColor}
               colorOptions={availableColors}
+              purchaseEnabled={product.purchaseEnabled}
               onColorChange={setSelectedColor}
             />
           </div>
@@ -146,7 +136,7 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
               { label: 'Frete nacional', detail: 'Cálculo no checkout', icon: Truck },
               { label: 'Pagamento seguro', detail: 'Pix e cartão', icon: Shield },
               { label: 'Rastreio simples', detail: 'Atualização após postagem', icon: Package },
-              { label: 'Produção sob demanda', detail: 'Acabamento revisado', icon: Calendar }
+              { label: 'Prazo por produto', detail: 'Consulte a ficha do item', icon: Calendar }
             ]}
             iconSize={18}
           />
@@ -171,16 +161,13 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
         </div>
       </section>
 
-      <ProductSizeAdvisor />
+      <ProductSizeAdvisor sizeOptions={product.sizeOptions} />
 
       <section className="py-20 bg-white border-y border-ruah-100">
         <div className="section-container">
           <SmartRecommender recommendations={recommendations} />
         </div>
       </section>
-
-      <ProductSocialProof />
-      <ProductQA />
 
       <section className="py-32 bg-white">
         <div className="section-container">
@@ -201,14 +188,20 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
               </div>
             </div>
             <div className="lg:col-span-8 self-start">
-              <ProductFAQ />
+              <ProductFAQ
+                fabric={product.fabric}
+                printTypeDescription={product.printTypeDescription}
+                washGuide={product.washGuide}
+                productionDays={product.productionDays}
+              />
             </div>
           </div>
         </div>
       </section>
 
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }
 

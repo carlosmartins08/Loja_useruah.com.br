@@ -15,12 +15,12 @@ const FAQ_CATEGORIES = [
     icon: Truck,
     questions: [
       {
-        q: 'Como funciona o prazo de produção sob demanda?',
-        a: 'Nossas peças são produzidas para cada pedido. O prazo é composto por produção (7 a 12 dias) + logística.'
+        q: 'Onde consulto o prazo de produção?',
+        a: 'Consulte a página do produto escolhido. Quando não houver um prazo específico informado, o prazo fica sob consulta. O prazo logístico depende do endereço de entrega.'
       },
       {
-        q: 'Vocês entregam em todo o Brasil?',
-        a: 'Sim. Enviamos para todos os estados com parceiros logísticos homologados.'
+        q: 'Como confirmo a disponibilidade e o prazo de entrega?',
+        a: 'A disponibilidade e o prazo logístico dependem do endereço e de confirmação operacional.'
       }
     ]
   },
@@ -31,7 +31,7 @@ const FAQ_CATEGORIES = [
     questions: [
       {
         q: 'Qual o prazo para solicitar uma troca?',
-        a: 'Você tem até 7 dias após o recebimento. Para itens sob demanda, revise a tabela de medidas antes da compra.'
+        a: 'A política publicada informa até 7 dias após o recebimento para arrependimento; esse prazo não é apresentado como prazo para troca de tamanho ou cor. Consulte as condições da loja e fale com o suporte autenticado para orientar seu caso.'
       },
       {
         q: 'Peças personalizadas podem ser trocadas?',
@@ -46,15 +46,19 @@ const FAQ_CATEGORIES = [
     questions: [
       {
         q: 'Qual o tipo de malha utilizado?',
-        a: 'Utilizamos malha 100% algodão 30.1 penteado premium para conforto e durabilidade.'
+        a: 'A composição e o tipo de tecido variam conforme o produto. Consulte os detalhes na página do item escolhido antes da compra.'
       },
       {
         q: 'As estampas desbotam com o tempo?',
-        a: 'Com os cuidados corretos de lavagem, a estampa mantém alta definição e boa resistência.'
+        a: 'A técnica de estampa e os cuidados de lavagem variam conforme a peça. Consulte as informações específicas na página do produto antes da compra; se não estiverem disponíveis, fale com nosso atendimento.'
       }
     ]
   }
 ] as const;
+
+function normalizeSearchText(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
 
 export default function HelpCenterPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -65,12 +69,18 @@ export default function HelpCenterPage() {
     setOpenItems((prev) => (prev.includes(q) ? prev.filter((i) => i !== q) : [...prev, q]));
   };
 
+  const normalizedSearchQuery = normalizeSearchText(searchQuery.trim());
   const filteredCategories = FAQ_CATEGORIES.map((cat) => ({
     ...cat,
     questions: cat.questions.filter(
-      (q) => q.q.toLowerCase().includes(searchQuery.toLowerCase()) || q.a.toLowerCase().includes(searchQuery.toLowerCase())
+      (q) => normalizeSearchText(q.q).includes(normalizedSearchQuery) || normalizeSearchText(q.a).includes(normalizedSearchQuery)
     ),
   })).filter((cat) => cat.questions.length > 0);
+  const visibleCategories = normalizedSearchQuery
+    ? filteredCategories
+    : filteredCategories.filter((category) => category.id === activeCategory);
+  const selectedCategory = normalizedSearchQuery ? null : activeCategory;
+  const visibleQuestionCount = visibleCategories.reduce((count, category) => count + category.questions.length, 0);
 
   return (
     <div className="min-h-screen bg-white page-header-offset">
@@ -87,12 +97,19 @@ export default function HelpCenterPage() {
                 <div className="relative group">
                   <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-accent-gold transition-colors" size={24} />
                   <input
+                    id="help-center-search"
                     type="text"
+                    aria-label="Buscar respostas em todos os tópicos"
                     placeholder="Busque por prazos, trocas, tecidos..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full bg-white/5 border border-white/10 rounded-3xl py-6 pl-16 pr-8 text-lg font-medium outline-none focus:border-accent-gold focus:bg-white/10 motion-base placeholder:text-white/30"
                   />
+                  <span className="sr-only" aria-live="polite" aria-atomic="true">
+                    {normalizedSearchQuery && visibleQuestionCount > 0
+                      ? `${visibleQuestionCount} respostas encontradas em todos os tópicos.`
+                      : ''}
+                  </span>
                 </div>
               </div>
 
@@ -126,22 +143,22 @@ export default function HelpCenterPage() {
         <section className="py-14 lg:py-20 border-b border-ruah-100 bg-[linear-gradient(180deg,rgba(250,250,250,0.8),rgba(255,255,255,1))]">
           <div className="section-container">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Link href="/account" className="group p-8 bg-ruah-50 rounded-[2.5rem] border border-ruah-100 hover:border-accent-gold/30 motion-base">
+              <Link href="/returns" className="group p-8 bg-ruah-50 rounded-[2.5rem] border border-ruah-100 hover:border-accent-gold/30 motion-base">
                 <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-accent-gold mb-5 shadow-sm">
                   <RefreshCcw size={24} />
                 </div>
                 <h3 className="text-xl font-serif italic mb-2">Pedidos & Trocas</h3>
-                <p className="text-sm text-ruah-500 leading-relaxed mb-5">Acompanhe seu pedido ou inicie uma solicitação de troca.</p>
-                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold flex items-center gap-2">Ver meus pedidos <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" /></span>
+                <p className="text-sm text-ruah-500 leading-relaxed mb-5">Consulte as opções atuais para tratar uma troca ou devolução do seu pedido.</p>
+                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold flex items-center gap-2">Ver opções de atendimento <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" /></span>
               </Link>
 
               <Link href="/policies" className="group p-8 bg-ruah-50 rounded-[2.5rem] border border-ruah-100 hover:border-accent-gold/30 motion-base">
                 <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-accent-gold mb-5 shadow-sm">
                   <ShieldCheck size={24} />
                 </div>
-                <h3 className="text-xl font-serif italic mb-2">Pacto de Qualidade</h3>
-                <p className="text-sm text-ruah-500 leading-relaxed mb-5">Conheça nossos padrões de produção e tecidos.</p>
-                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold flex items-center gap-2">Ver politicas <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" /></span>
+                <h3 className="text-xl font-serif italic mb-2">Políticas da loja</h3>
+                <p className="text-sm text-ruah-500 leading-relaxed mb-5">Consulte as regras de compra, trocas e devoluções.</p>
+                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-accent-gold flex items-center gap-2">Ver políticas <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" /></span>
               </Link>
 
               <Link href="/account/orders" className="group p-8 bg-ruah-50 rounded-[2.5rem] border border-ruah-100 hover:border-accent-gold/30 motion-base">
@@ -165,43 +182,62 @@ export default function HelpCenterPage() {
                 {FAQ_CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
-                    onClick={() => setActiveCategory(cat.id)}
+                    onClick={() => {
+                      setActiveCategory(cat.id);
+                      setSearchQuery('');
+                    }}
+                    aria-pressed={selectedCategory === cat.id}
                     className={`flex items-center justify-between p-5 rounded-2xl border motion-base text-left ${
-                      activeCategory === cat.id
+                      selectedCategory === cat.id
                         ? 'bg-ruah-950 text-white border-ruah-950 shadow-fancy'
                         : 'bg-white text-ruah-500 border-ruah-100 hover:border-ruah-200'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <cat.icon size={18} className={activeCategory === cat.id ? 'text-accent-gold' : 'text-ruah-300'} />
+                      <cat.icon size={18} className={selectedCategory === cat.id ? 'text-accent-gold' : 'text-ruah-300'} />
                       <span className="text-sm font-semibold">{cat.label}</span>
                     </div>
-                    <ArrowRight size={14} className={activeCategory === cat.id ? 'opacity-100' : 'opacity-0'} />
+                    <ArrowRight size={14} className={selectedCategory === cat.id ? 'opacity-100' : 'opacity-0'} />
                   </button>
                 ))}
               </div>
 
               <div className="lg:col-span-8 flex flex-col gap-5">
-                {filteredCategories.find((c) => c.id === activeCategory)?.questions.map((item, i) => (
-                  <div key={i} className="bg-white border border-ruah-100 rounded-3xl overflow-hidden hover:border-accent-gold/30 motion-base">
-                    <button onClick={() => toggleItem(item.q)} className="w-full p-6 lg:p-8 flex items-center justify-between text-left gap-6">
-                      <span className="text-xl font-serif italic leading-tight">{item.q}</span>
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center motion-base shrink-0 ${openItems.includes(item.q) ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-300'}`}>
-                        <ChevronDown size={18} className={`transition-transform motion-slow ${openItems.includes(item.q) ? 'rotate-180' : ''}`} />
-                      </div>
-                    </button>
-                    <AnimatePresence>
-                      {openItems.includes(item.q) && (
-                        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: MOTION_DURATION.base, ease: MOTION_EASING.circOut }}>
-                          <div className="px-6 lg:px-8 pb-8">
-                            <div className="h-px bg-ruah-50 mb-6" />
-                            <p className="text-sm text-ruah-600 leading-relaxed">{item.a}</p>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                ))}
+                {visibleCategories.flatMap((category) => category.questions.map((item, i) => {
+                  const isOpen = openItems.includes(item.q);
+                  const answerId = `faq-answer-${category.id}-${i}`;
+                  return (
+                    <div key={`${category.id}-${item.q}`} className="bg-white border border-ruah-100 rounded-3xl overflow-hidden hover:border-accent-gold/30 motion-base">
+                      {normalizedSearchQuery && <p className="px-6 lg:px-8 pt-5 text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">{category.label}</p>}
+                      <button
+                        onClick={() => toggleItem(item.q)}
+                        aria-expanded={isOpen}
+                        aria-controls={isOpen ? answerId : undefined}
+                        className="w-full p-6 lg:p-8 flex items-center justify-between text-left gap-6"
+                      >
+                        <span className="text-xl font-serif italic leading-tight">{item.q}</span>
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center motion-base shrink-0 ${isOpen ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-300'}`}>
+                          <ChevronDown size={18} className={`transition-transform motion-slow ${isOpen ? 'rotate-180' : ''}`} />
+                        </div>
+                      </button>
+                      <AnimatePresence>
+                        {isOpen && (
+                          <motion.div id={answerId} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: MOTION_DURATION.base, ease: MOTION_EASING.circOut }}>
+                            <div className="px-6 lg:px-8 pb-8">
+                              <div className="h-px bg-ruah-50 mb-6" />
+                              <p className="text-sm text-ruah-600 leading-relaxed">{item.a}</p>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                }))}
+                {visibleQuestionCount === 0 && (
+                  <p className="rounded-3xl border border-ruah-100 bg-white p-8 text-sm text-ruah-500" role="status">
+                    {normalizedSearchQuery ? 'Não encontramos respostas para essa busca. Tente outros termos.' : 'Este tópico ainda não tem respostas disponíveis.'}
+                  </p>
+                )}
               </div>
             </div>
           </div>

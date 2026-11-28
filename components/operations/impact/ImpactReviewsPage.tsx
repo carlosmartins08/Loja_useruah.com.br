@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Clock3, Megaphone, Play, ShieldAlert, XCircle } from 'lucide-react';
 import { useUser } from '@/context/UserContext';
+import { resolveHomeByRole } from '@/lib/role-routing/access-routing';
 
 type ImpactReviewStatus = 'pending_review' | 'approved' | 'rejected';
 type ImpactReviewPriority = 'high' | 'normal';
@@ -45,7 +46,6 @@ interface ImpactReview {
 
 interface ImpactNotificationLog {
   id: string;
-  provider: string;
   action: string;
   responsePayload?: {
     headline?: string;
@@ -90,7 +90,7 @@ interface CampaignDetailPayload {
       message: string;
     }>;
   };
-  attributionSummary: {
+  attributionSummary?: {
     orderCount: number;
     commissionCount: number;
     pending: number;
@@ -168,10 +168,13 @@ function reviewHeadline(row: ImpactReview) {
   return `${entityLabel(row.entityType)}: ${row.entityId}`;
 }
 
-function reviewScopeIntro(scope: ImpactReviewScope) {
+function reviewScopeIntro(scope: ImpactReviewScope, role: string) {
   if (scope === 'campaigns') {
     return 'Fila propria de decisao e historico de campanha, sem misturar payout, chargeback ou catalogo.';
   }
+
+  if (role === 'finance_admin') return 'Revisoes financeiras de payout, refund e chargeback com acesso restrito por dominio.';
+  if (role === 'curator') return 'Revisoes de catalogo e campanhas sob curadoria; registros financeiros ficam restritos.';
 
   return 'Revisao critica de preco, frete, prazo de producao, campanha e payout com SLA de 2h.';
 }
@@ -199,58 +202,129 @@ export default function ImpactReviewsPage() {
       : isCurationContext
         ? 'Curation / Governance'
         : 'Governance';
-  const backHref = isAdminContext ? '/admin' : isSupportContext ? '/support' : isCurationContext ? '/curation' : '/';
+  const backHref = isAdminContext ? resolveHomeByRole(userRole) : isSupportContext ? '/support' : isCurationContext ? '/curation' : '/';
   const backLabel = isAdminContext ? 'Voltar ao hub' : 'Voltar ao ambiente';
   const [scope, setScope] = React.useState<ImpactReviewScope>(() => parseScope(searchParams.get('scope')));
+  const effectiveScope = userRole === 'finance_admin' ? 'all' : scope;
   const [reviews, setReviews] = React.useState<ImpactReview[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [message, setMessage] = React.useState<string | null>(null);
   const [decisionReason, setDecisionReason] = React.useState<Record<string, string>>({});
+  const [invalidReasonReviewId, setInvalidReasonReviewId] = React.useState<string | null>(null);
+  const decisionReasonRefs = React.useRef<Record<string, HTMLTextAreaElement | null>>({});
+
+  React.useEffect(() => {
+    if (invalidReasonReviewId) decisionReasonRefs.current[invalidReasonReviewId]?.focus();
+  }, [invalidReasonReviewId]);
   const [filter, setFilter] = React.useState<ImpactReviewFilter>('pending');
   const [runningImpactDecision, setRunningImpactDecision] = React.useState<Record<string, boolean>>({});
   const [runningCampaignAction, setRunningCampaignAction] = React.useState<Record<string, boolean>>({});
+  const [mutationInProgress, setMutationInProgress] = React.useState(false);
+  const mutationInProgressRef = React.useRef(false);
+  const [actionsNeedReconciliation, setActionsNeedReconciliation] = React.useState(false);
   const [notifications, setNotifications] = React.useState<ImpactNotificationLog[]>([]);
   const [expandedCampaignId, setExpandedCampaignId] = React.useState<string | null>(null);
   const [campaignDetailById, setCampaignDetailById] = React.useState<Record<string, CampaignDetailPayload | null>>({});
   const [campaignDetailLoading, setCampaignDetailLoading] = React.useState<Record<string, boolean>>({});
+  const campaignDetailRequestGeneration = React.useRef<Record<string, number>>({});
+  const reviewQueueRequestGeneration = React.useRef(0);
+  const reconciliationCampaignIdsRef = React.useRef(new Set<string>());
+
+  const beginMutation = () => {
+    if (mutationInProgressRef.current || actionsNeedReconciliation) return false;
+    mutationInProgressRef.current = true;
+    setMutationInProgress(true);
+    return true;
+  };
+
+  const finishMutation = () => {
+    mutationInProgressRef.current = false;
+    setMutationInProgress(false);
+  };
 
   const load = React.useCallback(async () => {
+    const generation = ++reviewQueueRequestGeneration.current;
     setLoading(true);
     setMessage(null);
+    try {
+      const params = new URLSearchParams();
+      if (effectiveScope === 'campaigns') params.set('entityType', 'Campaign');
+      if (filter === 'pending' || filter === 'overdue') params.set('status', 'pending_review');
+      if (filter === 'overdue') params.set('onlyOverdue', 'true');
 
-    const params = new URLSearchParams();
-    if (scope === 'campaigns') {
-      params.set('entityType', 'Campaign');
-    }
-    if (filter === 'pending' || filter === 'overdue') {
-      params.set('status', 'pending_review');
-    }
-    if (filter === 'overdue') {
-      params.set('onlyOverdue', 'true');
-    }
+      const query = params.size > 0 ? `/api/admin/impact-reviews?${params.toString()}` : '/api/admin/impact-reviews';
+      const response = await fetch(query, { cache: 'no-store' });
+      if (generation !== reviewQueueRequestGeneration.current) return false;
+      if (!response.ok) {
+        setMessage(response.status === 403 ? 'Acesso negado: este papel nao participa desta superficie.' : 'Falha ao carregar fila.');
+        return false;
+      }
 
-    const query = params.size > 0 ? `/api/admin/impact-reviews?${params.toString()}` : '/api/admin/impact-reviews';
-    const response = await fetch(query, { cache: 'no-store' });
-    if (!response.ok) {
-      setMessage(response.status === 403 ? 'Acesso negado: este papel nao participa desta superficie.' : 'Falha ao carregar fila.');
-      setLoading(false);
-      return;
-    }
+      const data = (await response.json()) as { ok: true; reviews: ImpactReview[] };
+      if (!data || data.ok !== true || !Array.isArray(data.reviews)) throw new Error('invalid_impact_reviews_response');
+      if (generation !== reviewQueueRequestGeneration.current) return false;
+      let nextReviews = data.reviews.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      if (filter === 'history') nextReviews = nextReviews.filter((row) => row.status !== 'pending_review');
+      setReviews(nextReviews);
 
-    const data = (await response.json()) as { ok: true; reviews: ImpactReview[] };
-    let nextReviews = data.reviews.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    if (filter === 'history') {
-      nextReviews = nextReviews.filter((row) => row.status !== 'pending_review');
+      try {
+        const notificationsRes = await fetch('/api/admin/impact-reviews/notifications?limit=8', { cache: 'no-store' });
+        if (notificationsRes.ok) {
+          const notificationsData = (await notificationsRes.json()) as { ok: true; logs: ImpactNotificationLog[] };
+          if (generation === reviewQueueRequestGeneration.current && notificationsData?.ok === true && Array.isArray(notificationsData.logs)) {
+            setNotifications(notificationsData.logs);
+          }
+        }
+      } catch {
+        // Notification summaries are ancillary; the review queue is the reconciliation source.
+      }
+      return generation === reviewQueueRequestGeneration.current;
+    } catch {
+      if (generation === reviewQueueRequestGeneration.current) setMessage('Falha ao carregar fila. Verifique a conexao e atualize novamente.');
+      return false;
+    } finally {
+      if (generation === reviewQueueRequestGeneration.current) setLoading(false);
     }
-    setReviews(nextReviews);
+  }, [effectiveScope, filter]);
 
-    const notificationsRes = await fetch('/api/admin/impact-reviews/notifications?limit=8', { cache: 'no-store' });
-    if (notificationsRes.ok) {
-      const notificationsData = (await notificationsRes.json()) as { ok: true; logs: ImpactNotificationLog[] };
-      setNotifications(notificationsData.logs);
+  const refreshCampaignContext = async (campaignId: string) => {
+    const generation = (campaignDetailRequestGeneration.current[campaignId] ?? 0) + 1;
+    campaignDetailRequestGeneration.current[campaignId] = generation;
+    setCampaignDetailById((prev) => ({ ...prev, [campaignId]: null }));
+
+    setCampaignDetailLoading((prev) => ({ ...prev, [campaignId]: true }));
+    try {
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(campaignId)}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error('campaign_detail_refresh_failed');
+      const data = (await response.json()) as CampaignDetailPayload;
+      if (data?.ok !== true || data.campaign?.campaignId !== campaignId) throw new Error('invalid_campaign_detail_response');
+      if (campaignDetailRequestGeneration.current[campaignId] !== generation) return false;
+      setCampaignDetailById((prev) => ({ ...prev, [campaignId]: data }));
+      return true;
+    } catch {
+      if (campaignDetailRequestGeneration.current[campaignId] === generation) {
+        setCampaignDetailById((prev) => ({ ...prev, [campaignId]: null }));
+      }
+      return false;
+    } finally {
+      if (campaignDetailRequestGeneration.current[campaignId] === generation) {
+        setCampaignDetailLoading((prev) => ({ ...prev, [campaignId]: false }));
+      }
     }
-    setLoading(false);
-  }, [filter, scope]);
+  };
+
+  const reconcileAfterAction = async (message: string, campaignId?: string) => {
+    if (campaignId) reconciliationCampaignIdsRef.current.add(campaignId);
+    setActionsNeedReconciliation(true);
+    const refreshed = await load();
+    const detailResults = await Promise.all([...reconciliationCampaignIdsRef.current].map(refreshCampaignContext));
+    const detailRefreshed = detailResults.every(Boolean);
+    if (refreshed && detailRefreshed) setActionsNeedReconciliation(false);
+    if (refreshed && detailRefreshed) reconciliationCampaignIdsRef.current.clear();
+    setMessage(refreshed && detailRefreshed
+      ? `${message} Fila e contexto foram atualizados; confira o estado antes de tentar outra acao.`
+      : `${message} A reconciliacao nao terminou; as decisoes continuam bloqueadas ate atualizar fila e contexto.`);
+  };
 
   React.useEffect(() => {
     let active = true;
@@ -266,46 +340,85 @@ export default function ImpactReviewsPage() {
   }, [load]);
 
   const approveImpact = async (reviewId: string) => {
+    if (!beginMutation()) return;
+    const campaignId = reviews.find((row) => row.reviewId === reviewId && row.entityType === 'Campaign')?.entityId;
     setRunningImpactDecision((prev) => ({ ...prev, [reviewId]: true }));
     setMessage(null);
-    const response = await fetch(`/api/admin/impact-reviews/${encodeURIComponent(reviewId)}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason: decisionReason[reviewId] || undefined }),
-    });
-    setRunningImpactDecision((prev) => ({ ...prev, [reviewId]: false }));
-    if (!response.ok) {
-      setMessage('Falha ao aprovar impact review.');
-      return;
+    try {
+      const response = await fetch(`/api/admin/impact-reviews/${encodeURIComponent(reviewId)}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: decisionReason[reviewId] || undefined }),
+      });
+      if (!response.ok) {
+        if (response.status === 408 || response.status === 409 || response.status === 429 || response.status >= 500) {
+          await reconcileAfterAction('Resultado da aprovacao nao confirmado.', campaignId);
+        } else {
+          setMessage(response.status === 403 ? 'Acesso negado para aprovar esta revisao.' : 'Falha ao aprovar impact review.');
+        }
+        return;
+      }
+      const refreshed = await load();
+      const detailRefreshed = campaignId ? await refreshCampaignContext(campaignId) : true;
+      if (refreshed && detailRefreshed) setMessage('Impact review aprovada. Se a campanha seguir em pending_review, a moderacao final ja pode ativar.');
+      else {
+        if (campaignId) reconciliationCampaignIdsRef.current.add(campaignId);
+        setActionsNeedReconciliation(true);
+        setMessage('A aprovacao foi aceita, mas a fila nao atualizou. As decisoes ficam bloqueadas ate atualizar.');
+      }
+    } catch {
+      await reconcileAfterAction('A resposta da aprovacao ficou incerta.', campaignId);
+    } finally {
+      setRunningImpactDecision((prev) => ({ ...prev, [reviewId]: false }));
+      finishMutation();
     }
-    setMessage('Impact review aprovada. Se a campanha seguir em pending_review, a moderacao final ja pode ativar.');
-    await load();
   };
 
   const rejectImpact = async (reviewId: string) => {
     const reason = (decisionReason[reviewId] || '').trim();
     if (!reason) {
-      setMessage('Rejeicao exige justificativa.');
+      setInvalidReasonReviewId(reviewId);
+      setMessage(null);
       return;
     }
+    if (!beginMutation()) return;
 
+    setInvalidReasonReviewId(null);
+    const campaignId = reviews.find((row) => row.reviewId === reviewId && row.entityType === 'Campaign')?.entityId;
     setRunningImpactDecision((prev) => ({ ...prev, [reviewId]: true }));
     setMessage(null);
-    const response = await fetch(`/api/admin/impact-reviews/${encodeURIComponent(reviewId)}/reject`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason }),
-    });
-    setRunningImpactDecision((prev) => ({ ...prev, [reviewId]: false }));
-    if (!response.ok) {
-      setMessage('Falha ao rejeitar impact review.');
-      return;
+    try {
+      const response = await fetch(`/api/admin/impact-reviews/${encodeURIComponent(reviewId)}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      if (!response.ok) {
+        if (response.status === 408 || response.status === 409 || response.status === 429 || response.status >= 500) {
+          await reconcileAfterAction('Resultado da rejeicao nao confirmado.', campaignId);
+        } else {
+          setMessage(response.status === 403 ? 'Acesso negado para rejeitar esta revisao.' : 'Falha ao rejeitar impact review.');
+        }
+        return;
+      }
+      const refreshed = await load();
+      const detailRefreshed = campaignId ? await refreshCampaignContext(campaignId) : true;
+      if (refreshed && detailRefreshed) setMessage('Impact review rejeitada. A campanha volta para rejected com devolutiva visivel ao owner.');
+      else {
+        if (campaignId) reconciliationCampaignIdsRef.current.add(campaignId);
+        setActionsNeedReconciliation(true);
+        setMessage('A rejeicao foi aceita, mas a fila nao atualizou. As decisoes ficam bloqueadas ate atualizar.');
+      }
+    } catch {
+      await reconcileAfterAction('A resposta da rejeicao ficou incerta.', campaignId);
+    } finally {
+      setRunningImpactDecision((prev) => ({ ...prev, [reviewId]: false }));
+      finishMutation();
     }
-    setMessage('Impact review rejeitada. A campanha volta para rejected com devolutiva visivel ao owner.');
-    await load();
   };
 
   const runCampaignAction = async (campaignId: string, action: 'activate' | 'reactivate' | 'pause') => {
+    if (!beginMutation()) return;
     const endpoint = action === 'pause' ? 'pause' : 'approve';
     const nextMessage =
       action === 'pause'
@@ -316,18 +429,34 @@ export default function ImpactReviewsPage() {
 
     setRunningCampaignAction((prev) => ({ ...prev, [`${campaignId}:${action}`]: true }));
     setMessage(null);
-    const response = await fetch(`/api/campaigns/${encodeURIComponent(campaignId)}/${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
-    });
-    setRunningCampaignAction((prev) => ({ ...prev, [`${campaignId}:${action}`]: false }));
-    if (!response.ok) {
-      setMessage(action === 'pause' ? 'Falha ao pausar campanha.' : 'Falha ao mudar status final da campanha.');
-      return;
+    try {
+      const response = await fetch(`/api/campaigns/${encodeURIComponent(campaignId)}/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      if (!response.ok) {
+        if (response.status === 408 || response.status === 409 || response.status === 429 || response.status >= 500) {
+          await reconcileAfterAction('Resultado da acao da campanha nao confirmado.', campaignId);
+        } else {
+          setMessage(response.status === 403 ? 'Acesso negado para esta acao da campanha.' : 'Falha ao mudar status da campanha.');
+        }
+        return;
+      }
+      const refreshed = await load();
+      const detailRefreshed = await refreshCampaignContext(campaignId);
+      if (refreshed && detailRefreshed) setMessage(nextMessage);
+      else {
+        reconciliationCampaignIdsRef.current.add(campaignId);
+        setActionsNeedReconciliation(true);
+        setMessage('A acao foi aceita, mas a fila nao atualizou. As decisoes ficam bloqueadas ate atualizar.');
+      }
+    } catch {
+      await reconcileAfterAction('A resposta da acao da campanha ficou incerta.', campaignId);
+    } finally {
+      setRunningCampaignAction((prev) => ({ ...prev, [`${campaignId}:${action}`]: false }));
+      finishMutation();
     }
-    setMessage(nextMessage);
-    await load();
   };
 
   const toggleCampaignContext = async (campaignId: string) => {
@@ -341,6 +470,8 @@ export default function ImpactReviewsPage() {
       return;
     }
 
+    const generation = (campaignDetailRequestGeneration.current[campaignId] ?? 0) + 1;
+    campaignDetailRequestGeneration.current[campaignId] = generation;
     setCampaignDetailLoading((prev) => ({ ...prev, [campaignId]: true }));
     try {
       const response = await fetch(`/api/campaigns/${encodeURIComponent(campaignId)}`, { cache: 'no-store' });
@@ -350,9 +481,12 @@ export default function ImpactReviewsPage() {
       }
 
       const data = (await response.json()) as CampaignDetailPayload;
+      if (campaignDetailRequestGeneration.current[campaignId] !== generation || data?.campaign?.campaignId !== campaignId) return;
       setCampaignDetailById((prev) => ({ ...prev, [campaignId]: data }));
     } finally {
-      setCampaignDetailLoading((prev) => ({ ...prev, [campaignId]: false }));
+      if (campaignDetailRequestGeneration.current[campaignId] === generation) {
+        setCampaignDetailLoading((prev) => ({ ...prev, [campaignId]: false }));
+      }
     }
   };
 
@@ -368,9 +502,9 @@ export default function ImpactReviewsPage() {
             <div className='max-w-3xl'>
               <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-400'>{contextLabel}</p>
               <h1 className='text-3xl font-serif italic uppercase text-ruah-950'>
-                {scope === 'campaigns' ? 'Campaign Governance Desk' : 'Impact Review Hub'}
+                {effectiveScope === 'campaigns' ? 'Campaign Governance Desk' : 'Impact Review Hub'}
               </h1>
-              <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-500 mt-3'>{reviewScopeIntro(scope)}</p>
+              <p className='text-xs font-semibold uppercase tracking-[0.1em] text-ruah-500 mt-3'>{reviewScopeIntro(effectiveScope, userRole)}</p>
             </div>
             <Link href={backHref} className='px-4 py-2 rounded-xl border border-ruah-200 text-xs font-semibold uppercase tracking-[0.1em]'>
               {backLabel}
@@ -378,20 +512,24 @@ export default function ImpactReviewsPage() {
           </div>
 
           <div className='mt-4 flex flex-wrap gap-2'>
+            {userRole !== 'finance_admin' ? (
+              <button
+                type='button'
+                aria-pressed={effectiveScope === 'campaigns'}
+                onClick={() => setScope('campaigns')}
+                className={`px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-2 ${effectiveScope === 'campaigns' ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-600'}`}
+              >
+                <Megaphone size={14} />
+                Campanhas
+              </button>
+            ) : null}
             <button
               type='button'
-              onClick={() => setScope('campaigns')}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-2 ${scope === 'campaigns' ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-600'}`}
-            >
-              <Megaphone size={14} />
-              Campanhas
-            </button>
-            <button
-              type='button'
+              aria-pressed={effectiveScope === 'all'}
               onClick={() => setScope('all')}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-[0.1em] ${scope === 'all' ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-600'}`}
+              className={`px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-[0.1em] ${effectiveScope === 'all' ? 'bg-ruah-950 text-white' : 'bg-ruah-50 text-ruah-600'}`}
             >
-              Fila geral
+              {userRole === 'finance_admin' ? 'Fila financeira' : userRole === 'curator' ? 'Catalogo e campanhas' : 'Fila geral'}
             </button>
           </div>
         </header>
@@ -427,13 +565,32 @@ export default function ImpactReviewsPage() {
                 Todos
               </button>
             </div>
-            <button type='button' onClick={() => void load()} className='px-3 py-2 rounded-xl border border-ruah-200 text-xs font-semibold uppercase tracking-[0.1em]'>
-              Atualizar
+            <button
+              type='button'
+              onClick={async () => {
+                const refreshed = await load();
+                const targetCampaigns = new Set(reconciliationCampaignIdsRef.current);
+                if (expandedCampaignId) targetCampaigns.add(expandedCampaignId);
+                const detailResults = await Promise.all([...targetCampaigns].map(refreshCampaignContext));
+                if (refreshed && detailResults.every(Boolean)) {
+                  setActionsNeedReconciliation(false);
+                  reconciliationCampaignIdsRef.current.clear();
+                }
+              }}
+              disabled={loading || mutationInProgress}
+              className='px-3 py-2 rounded-xl border border-ruah-200 text-xs font-semibold uppercase tracking-[0.1em] disabled:opacity-50'
+            >
+              {loading ? 'Atualizando...' : 'Atualizar'}
             </button>
           </div>
 
           {message && (
-            <div className='rounded-xl border border-ruah-200 bg-ruah-50 p-3 text-xs font-semibold uppercase tracking-[0.1em] text-ruah-600 inline-flex items-center gap-2'>
+            <div
+              role={actionsNeedReconciliation || /^(Falha|Acesso negado|Rejeicao|Resultado|A resposta|A acao)/.test(message) ? 'alert' : 'status'}
+              aria-live={actionsNeedReconciliation || /^(Falha|Acesso negado|Rejeicao|Resultado|A resposta|A acao)/.test(message) ? 'assertive' : 'polite'}
+              aria-atomic='true'
+              className='rounded-xl border border-ruah-200 bg-ruah-50 p-3 text-xs font-semibold uppercase tracking-[0.1em] text-ruah-600 inline-flex items-center gap-2'
+            >
               <AlertTriangle size={14} />
               {message}
             </div>
@@ -582,18 +739,20 @@ export default function ImpactReviewsPage() {
                                     </div>
                                   </div>
 
-                                  <div className='rounded-2xl border border-ruah-100 bg-white p-4'>
-                                    <p className='text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400'>Atribuicao</p>
-                                    <p className='mt-2 text-sm text-ruah-900'>
-                                      {detail.attributionSummary.orderCount} pedido(s) | {detail.attributionSummary.commissionCount} comissao(oes)
-                                    </p>
-                                    <p className='mt-2 text-sm text-ruah-900'>
-                                      Disponivel bruto {formatCurrency(detail.attributionSummary.availableGross)} | Pendente {formatCurrency(detail.attributionSummary.pending)}
-                                    </p>
-                                    <p className='mt-2 text-xs text-ruah-500'>
-                                      Ultimo pedido {detail.attributionSummary.latestOrderAt ? formatDate(detail.attributionSummary.latestOrderAt) : 'Nao informado'}
-                                    </p>
-                                  </div>
+                                  {detail.attributionSummary ? (
+                                    <div className='rounded-2xl border border-ruah-100 bg-white p-4'>
+                                      <p className='text-[11px] font-bold uppercase tracking-[0.12em] text-ruah-400'>Atribuicao</p>
+                                      <p className='mt-2 text-sm text-ruah-900'>
+                                        {detail.attributionSummary.orderCount} pedido(s) | {detail.attributionSummary.commissionCount} comissao(oes)
+                                      </p>
+                                      <p className='mt-2 text-sm text-ruah-900'>
+                                        Disponivel bruto {formatCurrency(detail.attributionSummary.availableGross)} | Pendente {formatCurrency(detail.attributionSummary.pending)}
+                                      </p>
+                                      <p className='mt-2 text-xs text-ruah-500'>
+                                        Ultimo pedido {detail.attributionSummary.latestOrderAt ? formatDate(detail.attributionSummary.latestOrderAt) : 'Nao informado'}
+                                      </p>
+                                    </div>
+                                  ) : null}
                                 </div>
                               </div>
                             ) : (
@@ -607,16 +766,31 @@ export default function ImpactReviewsPage() {
                     {row.status === 'pending_review' && canDecideImpact ? (
                       <div className='mt-4 flex flex-col gap-3'>
                         <textarea
+                          ref={(element) => { decisionReasonRefs.current[row.reviewId] = element; }}
+                          aria-label={`Motivo da decisão de impacto ${row.reviewId}; obrigatório para rejeição`}
+                          aria-invalid={invalidReasonReviewId === row.reviewId}
+                          aria-describedby={invalidReasonReviewId === row.reviewId ? `impact-reason-error-${encodeURIComponent(row.reviewId)}` : undefined}
                           value={decisionReason[row.reviewId] ?? ''}
-                          onChange={(event) => setDecisionReason((prev) => ({ ...prev, [row.reviewId]: event.target.value }))}
+                          onChange={(event) => {
+                            setDecisionReason((prev) => ({ ...prev, [row.reviewId]: event.target.value }));
+                            if (event.target.value.trim() && invalidReasonReviewId === row.reviewId) {
+                              setInvalidReasonReviewId(null);
+                              setMessage((current) => current === 'Rejeicao exige justificativa.' ? null : current);
+                            }
+                          }}
                           placeholder='Motivo da decisao (obrigatorio para rejeitar)'
                           className='min-h-20 rounded-xl border border-ruah-100 p-3 text-sm'
                         />
+                        {invalidReasonReviewId === row.reviewId && (
+                          <p id={`impact-reason-error-${encodeURIComponent(row.reviewId)}`} className='text-xs font-semibold text-red-600'>
+                            Informe a justificativa para rejeitar esta revisão.
+                          </p>
+                        )}
                         <div className='flex flex-wrap gap-2'>
                           <button
                             type='button'
                             onClick={() => void approveImpact(row.reviewId)}
-                            disabled={runningDecision}
+                            disabled={runningDecision || actionsNeedReconciliation || loading || mutationInProgress}
                             className='px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-2 disabled:opacity-50'
                           >
                             <CheckCircle2 size={14} />
@@ -625,7 +799,7 @@ export default function ImpactReviewsPage() {
                           <button
                             type='button'
                             onClick={() => void rejectImpact(row.reviewId)}
-                            disabled={runningDecision}
+                            disabled={runningDecision || actionsNeedReconciliation || loading || mutationInProgress}
                             className='px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-2 disabled:opacity-50'
                           >
                             <XCircle size={14} />
@@ -641,7 +815,7 @@ export default function ImpactReviewsPage() {
                           <button
                             type='button'
                             onClick={() => void runCampaignAction(row.entityId, 'activate')}
-                            disabled={Boolean(runningCampaignAction[`${row.entityId}:activate`])}
+                            disabled={Boolean(runningCampaignAction[`${row.entityId}:activate`]) || actionsNeedReconciliation || loading || mutationInProgress}
                             className='px-3 py-2 rounded-xl bg-ruah-950 text-white text-xs font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-2 disabled:opacity-50'
                           >
                             <Play size={14} />
@@ -653,7 +827,7 @@ export default function ImpactReviewsPage() {
                           <button
                             type='button'
                             onClick={() => void runCampaignAction(row.entityId, 'reactivate')}
-                            disabled={Boolean(runningCampaignAction[`${row.entityId}:reactivate`])}
+                            disabled={Boolean(runningCampaignAction[`${row.entityId}:reactivate`]) || actionsNeedReconciliation || loading || mutationInProgress}
                             className='px-3 py-2 rounded-xl bg-ruah-950 text-white text-xs font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-2 disabled:opacity-50'
                           >
                             <Play size={14} />
@@ -665,7 +839,7 @@ export default function ImpactReviewsPage() {
                           <button
                             type='button'
                             onClick={() => void runCampaignAction(row.entityId, 'pause')}
-                            disabled={Boolean(runningCampaignAction[`${row.entityId}:pause`])}
+                            disabled={Boolean(runningCampaignAction[`${row.entityId}:pause`]) || actionsNeedReconciliation || loading || mutationInProgress}
                             className='px-3 py-2 rounded-xl border border-ruah-200 text-ruah-950 text-xs font-semibold uppercase tracking-[0.1em] inline-flex items-center gap-2 disabled:opacity-50'
                           >
                             <ShieldAlert size={14} />

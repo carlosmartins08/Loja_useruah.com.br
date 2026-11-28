@@ -41,6 +41,13 @@ Owner: Produto + Engenharia + Operacoes
 3. Curadoria editorial nao deve ser confundida com impact review cross-role.
 4. Dashboard de role nao pode usar rota de outro papel para “quebrar um galho”.
 
+## Completude do cadastro vs. elegibilidade por ação
+- `requiredFields` define quando um cadastro esta completo para o ciclo de cadastro; o status `incomplete` nao bloqueia automaticamente toda leitura ou mutacao.
+- Cada endpoint operacional valida os campos e consentimentos necessarios para sua acao, conforme `lib/registration-action-requirements.ts` e as regras do handler. No runtime atual, `create_artwork` exige `displayName` e `bio`; criacao/inclusao/submissao de campanha por `community_manager` exige `organizationName`, `responsibleName` e aceite vigente `industry_base`.
+- `industry_base` esta suspenso ate haver texto aprovado e versionado; acoes de campanha do gestor com campos de cadastro exigidos retornam `403 term_not_published` mesmo com o checkbox das regras gerais marcado. O aceite vigente continua requisito apos a publicacao do instrumento.
+- `blocked` suspender mutacoes e `paused` suspender dominios seletivos sao decisoes aprovadas, mas dependem de consulta autoritativa do estado da conta em cada requisicao. Enforcement continua reservado a fase de persistencia; nao inferir que o controle ja existe por esta matriz.
+- Requisitos financeiros de cadastro permanecem fora desta fase.
+
 ## Gaps ainda assumidos
 1. `affiliate` ja tem namespace proprio, mas ainda nao possui ledger financeiro dedicado como `artist`.
 2. Caso multi-supplier em producao segue sem job parcial por fornecedor.

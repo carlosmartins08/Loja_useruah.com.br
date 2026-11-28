@@ -1,4 +1,6 @@
 const DIMONA_DEFAULT_BASE_URL = 'https://admin.camisadimona.com.br';
+const DIMONA_ALLOWED_HOSTNAME = 'admin.camisadimona.com.br';
+const DIMONA_REQUEST_TIMEOUT_MS = 15_000;
 
 export interface DimonaCreateOrderItem {
   name: string;
@@ -31,7 +33,16 @@ export interface DimonaCreateOrderPayload {
 
 function getBaseUrl() {
   const base = process.env.DIMONA_API_BASE_URL?.trim();
-  return base && base.length > 0 ? base.replace(/\/+$/, '') : DIMONA_DEFAULT_BASE_URL;
+  const resolvedBase = new URL(base && base.length > 0 ? base : DIMONA_DEFAULT_BASE_URL);
+
+  if (resolvedBase.protocol !== 'https:') throw new Error('dimona_base_url_must_use_https');
+  if (resolvedBase.hostname !== DIMONA_ALLOWED_HOSTNAME) throw new Error('dimona_base_url_host_not_allowed');
+  if (resolvedBase.port) throw new Error('dimona_base_url_port_not_allowed');
+  if (resolvedBase.username || resolvedBase.password || resolvedBase.search || resolvedBase.hash) {
+    throw new Error('dimona_base_url_must_not_include_credentials_or_query');
+  }
+
+  return resolvedBase.toString().replace(/\/+$/, '');
 }
 
 function getApiKey() {
@@ -41,15 +52,24 @@ function getApiKey() {
 }
 
 async function dimonaRequest(path: string, init?: RequestInit) {
-  const response = await fetch(`${getBaseUrl()}${path}`, {
-    ...init,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'api-key': getApiKey(),
-      ...(init?.headers ?? {}),
-    },
-  });
+  const apiKey = getApiKey();
+  let response: Response;
+  try {
+    response = await fetch(`${getBaseUrl()}${path}`, {
+      ...init,
+      redirect: 'error',
+      signal: AbortSignal.timeout(DIMONA_REQUEST_TIMEOUT_MS),
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'api-key': apiKey,
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error && error.name === 'TimeoutError' ? 'provider_timeout' : 'provider_unavailable';
+    return { ok: false, status: 0, payload: { message } };
+  }
 
   const payload = await response
     .json()

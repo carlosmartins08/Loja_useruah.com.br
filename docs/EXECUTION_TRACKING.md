@@ -2,6 +2,8 @@
 
 Data de revisao: 2026-08-03
 
+> **Snapshot historico:** as frentes ativas e instrucoes operacionais deste documento refletem o estado de 2026-08-03. Para o ciclo atual, `docs/ACTIVE_FRONT.md` e `docs/NEXT_SESSION_TRIGGER.md` prevalecem e mantem `FRONT_SYSTEMIC_AUDIT_NONFINANCIAL` ativa; frentes de pagamento/outbox e persistencia citadas abaixo estao estacionadas para a fase final.
+
 ## Objetivo
 Manter uma leitura curta do estado operacional atual, das evidencias revalidadas no ciclo e dos riscos que ainda impedem confundir homologacao com producao real.
 

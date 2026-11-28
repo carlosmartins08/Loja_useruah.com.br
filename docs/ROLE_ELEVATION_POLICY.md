@@ -9,8 +9,9 @@ Owner: Produto + Seguranca + Engenharia
 - Aprovacao manual e obrigatoria apenas para acoes criticas.
 
 ## Ambiente
-- `AUTH_ADMIN_FULL_SCOPE=true`: permitido apenas em local/dev/staging controlado.
-- `AUTH_ADMIN_FULL_SCOPE=false`: obrigatorio em producao.
+- `AUTH_ADMIN_FULL_SCOPE=true`: permitido apenas em local/dev fora do ambiente de sessao production-like.
+- `AUTH_ADMIN_FULL_SCOPE=false`: obrigatorio quando `isProductionLikeSessionEnvironment()` e verdadeiro, incluindo staging/homologacao, URL HTTPS publica e `VERCEL_ENV=preview`.
+- Nesses ambientes, a sessao recebe apenas o escopo associado ao papel primario e a troca de papel fica bloqueada. O classificador compartilhado usado pelos stores continua sem incluir Preview; essa excecao e especifica da sessao/autorizacao.
 
 ## Controle tecnico
 - Frontend orienta.
@@ -43,7 +44,7 @@ Owner: Produto + Seguranca + Engenharia
 
 ## Endpoints de operacao
 - `POST /api/auth/elevations` cria elevacao (`requested` para alto risco; `approved` para baixo risco).
-- `GET /api/auth/elevations` lista elevacoes do proprio ator.
+- `GET /api/auth/elevations` lista elevacoes do proprio ator e retorna `Cache-Control: private, no-store`.
 - `POST /api/auth/elevations/:id/approve` aprova elevacao pendente.
 - `POST /api/auth/elevations/:id/reject` rejeita elevacao pendente.
-- `GET /api/admin/elevations?status=requested` fila operacional para aprovadores.
+- `GET /api/admin/elevations?status=requested` fila operacional para aprovadores, com `Cache-Control: private, no-store`.

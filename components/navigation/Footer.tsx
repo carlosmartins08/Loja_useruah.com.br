@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { AppImage } from '@/components/shared/AppImage';
-import { Instagram, Shield, Globe, ArrowRight } from 'lucide-react';
+import { Shield, ArrowRight, MessageSquare } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -19,24 +19,22 @@ export function Footer() {
             <p className="text-sm text-white/70 leading-relaxed max-w-xs">
               Loja oficial da UseRuah para venda simples de produtos publicados, com pedido, pagamento e entrega acompanhados pela conta do cliente.
             </p>
-            <div className="flex gap-3">
-              <div className="w-10 h-10 border border-white/20 rounded-full flex items-center justify-center text-white/60" aria-hidden="true">
-                <Instagram size={16} />
-              </div>
-              <div className="w-10 h-10 border border-white/20 rounded-full flex items-center justify-center text-white/60" aria-hidden="true">
-                <Globe size={16} />
-              </div>
-            </div>
           </div>
 
           <div className="flex flex-col gap-6">
             <span className="text-xs font-semibold uppercase tracking-[0.12em] text-accent-gold">Shop</span>
             <ul className="flex flex-col gap-3">
-              {['Catálogo', 'Autoral', 'Campanhas', 'Acessórios'].map((item) => (
-                <li key={item}>
-                  <Link href="/shop" className="text-sm text-white/70 hover:text-white transition-colors flex items-center gap-2 group">
+              {[
+                { label: 'Catálogo', href: '/shop' },
+                { label: 'Linha autoral', href: '/shop?segment=Customizada' },
+                { label: 'Campanhas', href: '/shop?category=Campanhas' },
+                { label: 'Fardamento', href: '/shop?category=Fardamento' },
+                { label: 'Acessórios', href: `/shop?category=${encodeURIComponent('Acessórios')}` },
+              ].map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="text-sm text-white/70 hover:text-white transition-colors flex items-center gap-2 group">
                     <span className="w-0 h-px bg-accent-gold group-hover:w-3 transition-all" />
-                    {item}
+                    {item.label}
                   </Link>
                 </li>
               ))}
@@ -62,13 +60,12 @@ export function Footer() {
           </div>
 
           <div className="flex flex-col gap-6">
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">Privacidade</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">Políticas da loja</span>
             <ul className="flex flex-col gap-3">
               {[
                 { label: 'Políticas da Loja', href: '/policies' },
-                { label: 'Trocas e Devoluções', href: '/policies' },
-                { label: 'Privacidade e Segurança', href: '/policies' },
-                { label: 'Guia de Medidas', href: '/policies' },
+                { label: 'Trocas e Devoluções', href: '/policies#trocas-e-devolucoes' },
+                { label: 'Explorar catálogo', href: '/shop' },
               ].map((item) => (
                 <li key={item.label}>
                   <Link href={item.href} className="text-sm text-white/70 hover:text-white transition-colors">
@@ -84,10 +81,10 @@ export function Footer() {
             <div className="flex flex-col gap-4">
               <Link href="/help-center" className="bg-white/5 border border-white/15 rounded-2xl p-5 hover:bg-white/10 transition-all group">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-xs font-semibold uppercase tracking-[0.1em] text-white">Atendimento UseRuah</span>
+                  <MessageSquare size={15} className="text-accent-gold" aria-hidden="true" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.1em] text-white">Central de Ajuda</span>
                 </div>
-                <p className="text-sm text-white/70 mb-3">Tire dúvidas sobre pedido, pagamento, entrega e suporte.</p>
+                <p className="text-sm text-white/70 mb-3">Consulte as respostas ou abra um chamado autenticado sobre seu pedido.</p>
                 <span className="text-xs font-semibold text-accent-gold uppercase tracking-[0.08em] group-hover:gap-3 flex items-center gap-2 transition-all">
                   Central de Ajuda <ArrowRight size={12} />
                 </span>

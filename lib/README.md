@@ -26,6 +26,8 @@ Casa da verdade tecnica compartilhada do projeto.
   - mapeamento de namespace, dashboards e navegacao por papel
 - `ui/**`
   - constantes ou helpers de apoio visual sem virar componente React
+- `*-view-models.ts`
+  - contratos de apresentação compartilhados entre consultas/server components e componentes de interface; tipos neutros nao devem ser declarados por um consumidor e importados pela camada que os produz
 
 ## O que nao deve viver aqui
 - JSX de tela

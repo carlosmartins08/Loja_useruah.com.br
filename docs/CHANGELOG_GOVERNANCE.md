@@ -34,6 +34,36 @@ Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou g
 
 ## Entradas
 
+### [2026-10-30] Registro referencial de auditoria sistemica por ondas
+- ID: GOV-0121
+- Status: `aprovada`
+- Dono da decisao: Engenharia — auditoria sistemica
+- PR/Commit de referencia: pendente de versionamento
+- Dominio afetado:
+  - `governanca`
+  - `qa`
+- Documento fonte afetado:
+  - `docs/SYSTEM_AUDIT_REGISTER.md`
+  - `docs/README_DOCS_HIERARCHY.md`
+  - `docs/DOCS_CLASSIFICATION.md`
+- Decisao:
+  - Manter o registro incremental da auditoria em local versionado como evidencia referencial, incluindo achados verificados, validacoes pendentes e itens adiados.
+  - O registro nao autoriza mudancas, nao substitui a frente normativa e deve preservar meios de pagamento e banco de dados para a ultima fase definida pelo usuario.
+- Contexto:
+  - `artifacts/` e ignorado pelo Git; um relatorio nesse diretorio nao seria preservado no historico do projeto.
+- Impacto esperado:
+  - Preservar continuidade e evitar redescoberta sem criar uma segunda fonte normativa de escopo.
+- Riscos conhecidos:
+  - Achados ainda nao confirmados em runtime devem permanecer rotulados como pendentes ou inferencias, nao como defeitos comprovados.
+- Plano de rollback:
+  - Remover a entrada de navegacao/classificacao e o registro se a auditoria for encerrada, mantendo os documentos normativos existentes.
+- Tipo de mudanca (COBIT/ITIL): `standard`
+- Documentos atualizados:
+  - `docs/SYSTEM_AUDIT_REGISTER.md`
+  - `docs/README_DOCS_HIERARCHY.md`
+  - `docs/DOCS_CLASSIFICATION.md`
+  - `docs/CHANGELOG_GOVERNANCE.md`
+
 ### [2026-07-28] Entrada unica de contribuicao e revisao foi definida
 - ID: GOV-0120
 - Status: `aprovada`

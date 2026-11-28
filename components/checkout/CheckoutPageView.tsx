@@ -15,6 +15,7 @@ import { useUser } from '@/context/UserContext';
 import { renderContentMessage } from '@/lib/content-messages';
 import { readAddressBook, toShippingAddress } from '@/lib/address-book';
 import { humanizePaymentStatus } from '@/lib/order-ui';
+import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export function CheckoutPageView() {
   const { cart, total, subtotal, gifting, setGifting, clearCart } = useCart();
@@ -57,7 +58,24 @@ export function CheckoutPageView() {
     );
   }
 
-  const maxProductionDays = cart.reduce((max, item) => Math.max(max, item.productionDays || 7), 0);
+  if (!PRODUCT_PURCHASE_READINESS.canPurchase && step !== 3) {
+    return (
+      <main className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center p-8 text-center">
+        <div className="max-w-lg">
+          <h1 className="text-4xl font-serif mb-6 text-ruah-950">Compra indisponível</h1>
+          <p role="note" className="text-sm leading-relaxed text-ruah-500">{PRODUCT_PURCHASE_READINESS.message}</p>
+          <Link href="/cart" className="mt-8 inline-flex bg-ruah-950 text-white px-10 py-5 rounded-2xl font-bold uppercase text-xs tracking-[0.1em] hover:bg-accent-gold transition-all">
+            Voltar ao carrinho
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const hasProductionTimingForEveryItem = cart.length > 0 && cart.every((item) => item.productionDays !== undefined);
+  const maxProductionDays = hasProductionTimingForEveryItem
+    ? Math.max(...cart.map((item) => item.productionDays ?? 0))
+    : undefined;
   const handleFinish = async (method: PaymentMethod, provider: PaymentRecord['provider']) => {
     if (!isAuthenticated) {
       setCheckoutError(t('checkout_session_expired')?.body ?? 'Sua sessão expirou. Faça login novamente para concluir o pagamento.');
