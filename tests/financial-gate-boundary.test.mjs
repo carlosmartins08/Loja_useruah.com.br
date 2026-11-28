@@ -29,21 +29,21 @@ test('financial configuration check remains manual, protected and fail-closed', 
 
 test('code CI uses disposable MySQL without real payment credentials', () => {
   const workflow = read('.github/workflows/quality-and-smoke.yml');
-  assert.match(workflow, /image: mysql:8\\.4/);
-  assert.match(workflow, /MYSQL_DATABASE: useruah_ci/);
-  assert.match(workflow, /MYSQL_PASSWORD: ci_user_/);
-  assert.match(workflow, /DATABASE_URL: mysql:\\/\\/useruah_ci:ci_user_/);
-  assert.match(workflow, /npm run db:migrate:mysql/);
-  assert.match(workflow, /PAYMENT_PERSISTENCE: mysql/);
-  assert.match(workflow, /Expected 404 for unpublished fixture/);
-  assert.doesNotMatch(workflow, /secrets\\.DATABASE_URL/);
-  assert.doesNotMatch(workflow, /npm run alert:critical/);
+  assert.ok(workflow.includes('image: mysql:8.4'));
+  assert.ok(workflow.includes('MYSQL_DATABASE: useruah_ci'));
+  assert.ok(workflow.includes('MYSQL_PASSWORD: ci_user_'));
+  assert.ok(workflow.includes('DATABASE_URL: mysql://useruah_ci:ci_user_'));
+  assert.ok(workflow.includes('npm run db:migrate:mysql'));
+  assert.ok(workflow.includes('PAYMENT_PERSISTENCE: mysql'));
+  assert.ok(workflow.includes('Expected 404 for unpublished fixture'));
+  assert.ok(!workflow.includes('secrets.DATABASE_URL'));
+  assert.ok(!workflow.includes('npm run alert:critical'));
 });
 
-test('homepage is generated from live catalog rather than a static QA build snapshot', () => {
+test('homepage uses live catalog instead of static QA build snapshot', () => {
   const source = read('app/page.tsx');
-  assert.match(source, /export const dynamic = 'force-dynamic'/);
-  assert.match(source, /await getPublishedShopProducts\\(\\)/);
+  assert.ok(source.includes("export const dynamic = 'force-dynamic'"));
+  assert.ok(source.includes('await getPublishedShopProducts()'));
 });
 
 test('financial alert script still rejects a checkout with no payment configuration', (t) => {
