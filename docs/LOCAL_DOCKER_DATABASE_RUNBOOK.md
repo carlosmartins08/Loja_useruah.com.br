@@ -42,6 +42,16 @@ Use `.env.example` como base:
 - `PAYMENT_PERSISTENCE=mysql` (runtime local canonico)
 - `PAYMENT_PROVIDER=sandbox` para sandbox interno; use `gateway_sandbox` somente para homologar a bridge correspondente.
 
+## MySQL descartavel no CI de qualidade
+
+O workflow `.github/workflows/quality-and-smoke.yml` reaproveita a versao `mysql:8.4` do ambiente local, mas usa **servico Docker descartavel por execucao**, banco `useruah_ci`, usuario especifico de QA e senhas efemeras derivadas da identificacao da execucao. Nao ha volumes persistentes, credenciais de pagamentos reais ou compartilhamento com homologacao e producao.
+
+Antes de executar migracoes, o workflow recusa `DATABASE_URL` que nao seja `mysql://...` apontando para `127.0.0.1:3306/useruah_ci`. Executa o migrador ja existente (`npm run db:migrate:mysql`), define `PAYMENT_PERSISTENCE=mysql` para `next build` e `next start` e proibe fallback silencioso. Essa prova nao substitui homologacao com dados e integracoes reais.
+
+A pagina inicial consulta o catalogo publicado, portanto deve ser renderizada dinamicamente no Next 15 em vez de congelar na compilacao um banco de QA sem produtos. O smoke de `/product/1` no banco vazio deve retornar `404` (produto nao publicado), nao um `200` ficticio. Validacao de pagina com produto real publicado continua separada e pendente de QA de catalogo com dados controlados.
+
+**Nao usar esse banco para simular pronta-operacao financeira.** Os alertas financeiros continuam bloqueantes na verificacao operacional manual e no runbook de cutover.
+
 ## Check operacional minimo
 1. `npm run check`
 2. `npm run qa:payments21`
