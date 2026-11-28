@@ -32,6 +32,10 @@ npm ci
 
 Configure o ambiente seguindo `.env.example`. Para MySQL local e migrations, use `docs/LOCAL_DOCKER_DATABASE_RUNBOOK.md`; nunca reutilize banco ou credencial de producao para QA.
 
+## Economia de execucoes no CI
+
+O workflow de qualidade cancela verificacoes antigas da mesma PR quando chega commit novo, mantendo apenas o resultado do HEAD atual como candidato a integracao. Para evitar consumo de recursos, agrupe mudancas coerentes em um commit sempre que possivel e nao repita execucoes sem alterar a causa da falha. Cancelamento nao equivale a PASS; so o resultado final do commit revisado pode autorizar o merge.
+
 ## Abrir uma mudanca
 
 ```bash
@@ -72,7 +76,9 @@ git diff --check
 
 Depois acrescente apenas os gates proporcionais ao risco. Nao rode QA mutavel, migration, seed, checkout, pagamento ou webhook real sem ambiente descartavel e autorizacao explicita.
 
-Em pull requests, o CI executa `npm run pr:premerge`, alertas críticos, build e smoke. Em pushes para `main`, executa alertas, build e smoke pós-merge; os gates de PR não são reaplicados porque o evento de push não fornece o corpo de governança do PR. Consulte `docs/PR_TEMPLATE_EXECUTION_GOVERNANCE.md` para o checklist completo.
+Em pull requests, o CI executa `npm run pr:premerge`, testes de regressão, build e smoke, incluindo um teste que verifica se os alertas financeiros continuam bloqueando uma configuração ausente. Em pushes para `main`, executa verificações de código, build e smoke pós-merge; os gates exclusivos de PR não são reaplicados porque o evento de push não fornece o corpo de governança do PR.
+
+**Prontidão financeira separada:** `npm run alert:critical` permanece bloqueante na verificação operacional manual `Financial Configuration Readiness` (ambiente GitHub `financial-readiness`) e na trilha de homologação/cutover, não no CI comum sem credenciais reais. O workflow manual exige referência `main`; antes do uso, o administrador deve configurar segredos, restrições de branch e revisores do ambiente. Esse teste confirma apenas presença de configuração, não autorização para operar pagamentos. Consulte `docs/PAYMENTS_GATEWAY_REAL_CUTOVER_RUNBOOK.md` e `docs/PR_TEMPLATE_EXECUTION_GOVERNANCE.md`.
 
 ## Pull request e revisao
 

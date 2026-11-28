@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { recommendSkills, getCatalogSize } from './skill-catalog.mjs';
+import { recommendSkills, getCatalogSize, hasSkillCatalog } from './skill-catalog.mjs';
 
 const AUTHORITY_DOCS = [
   'docs/ACTIVE_FRONT.md',
@@ -437,7 +437,10 @@ export function buildAgentPlan(root = process.cwd(), contextText = '') {
   const analysisText = [contextText, objective, front, activeFront.status, selected.currentMission, routingHints]
     .filter(Boolean)
     .join(' ');
-  const recommendedSkills = recommendSkills(analysisText, { root, limit: 10 });
+  const skillCatalogAvailable = hasSkillCatalog(root);
+  const recommendedSkills = skillCatalogAvailable
+    ? recommendSkills(analysisText, { root, limit: 10 })
+    : [];
   const executionStatus = requestPlan
     ? 'ROUTED_READ_ONLY'
     : executionPlan
@@ -472,7 +475,8 @@ export function buildAgentPlan(root = process.cwd(), contextText = '') {
     stopCondition: selected.stopCondition,
     auditPlan: selected.audit ?? null,
     executionPlan: executionPlan?.execution ?? null,
-    catalogSize: getCatalogSize(root),
+    catalogSize: skillCatalogAvailable ? getCatalogSize(root) : null,
+    skillCatalogStatus: skillCatalogAvailable ? 'available' : 'missing',
     recommendedSkills,
     sourceFiles: {
       activeFront: 'docs/ACTIVE_FRONT.md',
@@ -515,7 +519,12 @@ export function formatAgentBrief(plan) {
     `Execution status: ${plan.executionStatus ?? 'n/a'}`,
     `Mission: ${plan.currentMission ?? 'n/a'}`,
     `Skill catalog size: ${plan.catalogSize ?? 'n/a'}`,
+    `Skill catalog status: ${plan.skillCatalogStatus ?? 'unknown'}`,
   ];
+
+  if (plan.skillCatalogStatus === 'missing') {
+    lines.push('WARNING: skills/CATALOGO.md not found; skill recommendations are unavailable. Routing decisions remain visible, but no skill has been verified.');
+  }
 
   if (plan.requestText) {
     lines.push(`Request: ${plan.requestText}`);

@@ -3,9 +3,34 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildAgentRoute } from '../scripts/lib/agent-context.mjs';
+import { spawnSync } from 'node:child_process';
+import { buildAgentRoute, formatAgentBrief } from '../scripts/lib/agent-context.mjs';
+import { loadSkillCatalog } from '../scripts/lib/skill-catalog.mjs';
 
 const root = path.resolve(process.cwd());
+
+function assertRouteSummary(fixtureRoot, requestText, route) {
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts/ops/agent-route.mjs'), requestText], {
+    cwd: fixtureRoot, encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const start = result.stdout.lastIndexOf('\n{\n');
+  assert.notEqual(start, -1, 'JSON summary missing');
+  const summary = JSON.parse(result.stdout.slice(start + 1));
+  assert.deepEqual(summary, {
+    status: route.executionStatus ?? 'PASS',
+    output: null,
+    stateWritten: false,
+    activeFront: route.activeFront,
+    requestText: route.requestText,
+    requestType: route.requestType,
+    routingMode: route.routingMode,
+    skillCatalogStatus: route.skillCatalogStatus,
+    executionPlan: Boolean(route.executionPlan),
+    primaryAgents: route.requiredAgents,
+    recommendedSkills: route.recommendedSkills?.slice(0, 5)?.map((skill) => skill.name) ?? [],
+  });
+}
 
 test('routes critical-flow audit as read-only request without hiding active-front constraint', () => {
   const route = buildAgentRoute(
@@ -96,4 +121,48 @@ test('routes complete-delivery requests as a gated execution plan', () => {
   assert.ok(route.executionPlan.waves.some((wave) => wave.id === 'W0'));
   assert.ok(route.executionPlan.definitionOfDone.some((item) => item.includes('rollback definido')));
   assert.equal(route.activeFrontConstraint, null);
+});
+
+
+test('routes without a non-versioned skill catalog while exposing unavailable recommendations', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'useruah-agent-catalog-missing-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'docs', 'ACTIVE_FRONT.md'),
+    '# Active Front\nBranch: \`main\`\nStatus da frente: \`FRONT_SYSTEMIC_AUDIT_NONFINANCIAL\`\n\n## Objetivo atual\nAuditar.\n'
+  );
+
+  assert.throws(() => loadSkillCatalog(fixtureRoot), /Unable to locate skills\/CATALOGO\.md\. The skill catalog is required for explicit catalog queries\./);
+
+  const route = buildAgentRoute(fixtureRoot, 'mostrar o briefing operacional atual');
+  assert.equal(route.requestType, 'continuity');
+  assert.equal(route.skillCatalogStatus, 'missing');
+  assert.equal(route.catalogSize, null);
+  assert.deepEqual(route.recommendedSkills, []);
+  assert.match(formatAgentBrief(route), /WARNING: skills\/CATALOGO\.md not found/);
+  assertRouteSummary(fixtureRoot, 'mostrar o briefing operacional atual', route);
+});
+
+test('uses a present catalog for actual skill recommendations', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'useruah-agent-catalog-present-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+
+  fs.mkdirSync(path.join(fixtureRoot, 'skills'), { recursive: true });
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'skills', 'CATALOGO.md'),
+    'Nome: Revisao de catalogo\nTags: catalogo, revisao\nUso: revisar catalogo de produtos\nLocal: \`skills/catalogo.md\`\n'
+  );
+  fs.writeFileSync(
+    path.join(fixtureRoot, 'docs', 'ACTIVE_FRONT.md'),
+    '# Active Front\nBranch: \`main\`\nStatus da frente: \`FRONT_SYSTEMIC_AUDIT_NONFINANCIAL\`\n\n## Objetivo atual\nRevisar catalogo de produtos.\n'
+  );
+
+  const route = buildAgentRoute(fixtureRoot, 'revisar catalogo');
+  assert.equal(route.skillCatalogStatus, 'available');
+  assert.equal(route.catalogSize, 1);
+  assert.equal(route.recommendedSkills[0]?.name, 'Revisao de catalogo');
+  assertRouteSummary(fixtureRoot, 'revisar catalogo', route);
 });
