@@ -50,6 +50,10 @@ function parseCatalog(text) {
   return skills;
 }
 
+export function hasSkillCatalog(root = process.cwd()) {
+  return resolveCatalogPath(root) !== null;
+}
+
 export function loadSkillCatalog(root = process.cwd()) {
   const catalogPath = resolveCatalogPath(root);
   if (!catalogPath) {
