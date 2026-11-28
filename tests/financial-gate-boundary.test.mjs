@@ -27,6 +27,25 @@ test('financial configuration check remains manual, protected and fail-closed', 
   assert.match(workflow, /secrets\.PAYMENT_STRIPE_API_KEY/);
 });
 
+test('code CI uses disposable MySQL without real payment credentials', () => {
+  const workflow = read('.github/workflows/quality-and-smoke.yml');
+  assert.match(workflow, /image: mysql:8\\.4/);
+  assert.match(workflow, /MYSQL_DATABASE: useruah_ci/);
+  assert.match(workflow, /MYSQL_PASSWORD: ci_user_/);
+  assert.match(workflow, /DATABASE_URL: mysql:\\/\\/useruah_ci:ci_user_/);
+  assert.match(workflow, /npm run db:migrate:mysql/);
+  assert.match(workflow, /PAYMENT_PERSISTENCE: mysql/);
+  assert.match(workflow, /Expected 404 for unpublished fixture/);
+  assert.doesNotMatch(workflow, /secrets\\.DATABASE_URL/);
+  assert.doesNotMatch(workflow, /npm run alert:critical/);
+});
+
+test('homepage is generated from live catalog rather than a static QA build snapshot', () => {
+  const source = read('app/page.tsx');
+  assert.match(source, /export const dynamic = 'force-dynamic'/);
+  assert.match(source, /await getPublishedShopProducts\\(\\)/);
+});
+
 test('financial alert script still rejects a checkout with no payment configuration', (t) => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'useruah-financial-gate-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
