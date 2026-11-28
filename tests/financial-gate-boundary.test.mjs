@@ -9,6 +9,13 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
+test('new PR commits cancel previous quality runs on the same change', () => {
+  const workflow = read('.github/workflows/quality-and-smoke.yml');
+  assert.ok(workflow.includes('concurrency:'));
+  assert.ok(workflow.includes('github.event.pull_request.number || github.ref'));
+  assert.ok(workflow.includes('cancel-in-progress: true'));
+});
+
 test('code CI checks the boundary but does not require real payment credentials', () => {
   const workflow = read('.github/workflows/quality-and-smoke.yml');
   assert.match(workflow, /Financial Gate Boundary Tests/);

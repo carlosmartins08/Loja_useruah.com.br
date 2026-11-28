@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded checks for this same PR or main ref; do not waste CI on obsolete commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality-and-smoke:
     runs-on: ubuntu-latest

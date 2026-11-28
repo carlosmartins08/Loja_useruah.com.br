@@ -32,6 +32,10 @@ npm ci
 
 Configure o ambiente seguindo `.env.example`. Para MySQL local e migrations, use `docs/LOCAL_DOCKER_DATABASE_RUNBOOK.md`; nunca reutilize banco ou credencial de producao para QA.
 
+## Economia de execucoes no CI
+
+O workflow de qualidade cancela verificacoes antigas da mesma PR quando chega commit novo, mantendo apenas o resultado do HEAD atual como candidato a integracao. Para evitar consumo de recursos, agrupe mudancas coerentes em um commit sempre que possivel e nao repita execucoes sem alterar a causa da falha. Cancelamento nao equivale a PASS; so o resultado final do commit revisado pode autorizar o merge.
+
 ## Abrir uma mudanca
 
 ```bash
