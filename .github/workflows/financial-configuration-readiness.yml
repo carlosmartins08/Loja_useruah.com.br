@@ -1,0 +1,44 @@
+name: Financial Configuration Readiness
+
+# Manual, independent of PR/build checks; never proof of actual payment homologation.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  financial-configuration:
+    name: Financial configuration check (not go-live approval)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Skip the whole job before allocating the protected environment to non-main refs.
+    if: github.ref == 'refs/heads/main'
+    # Administrators must configure required reviewers and protected branch rules for this environment.
+    environment:
+      name: financial-readiness
+    steps:
+      - name: Require main reference
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo 'Financial configuration readiness must use the main branch.' >&2
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Financial configuration gate (fail closed)
+        env:
+          PAYMENT_PERSISTENCE: ${{ vars.PAYMENT_PERSISTENCE }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PAYMENT_STRIPE_BASE_URL: ${{ vars.PAYMENT_STRIPE_BASE_URL }}
+          PAYMENT_STRIPE_API_KEY: ${{ secrets.PAYMENT_STRIPE_API_KEY }}
+        run: npm run alert:critical

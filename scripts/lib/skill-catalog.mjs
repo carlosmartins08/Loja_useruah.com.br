@@ -57,7 +57,7 @@ export function hasSkillCatalog(root = process.cwd()) {
 export function loadSkillCatalog(root = process.cwd()) {
   const catalogPath = resolveCatalogPath(root);
   if (!catalogPath) {
-    throw new Error('Unable to locate skills/CATALOGO.md. The skill catalog is required for routing.');
+    throw new Error('Unable to locate skills/CATALOGO.md. The skill catalog is required for explicit catalog queries.');
   }
 
   if (cachedCatalog && cachedCatalogPath === catalogPath) {

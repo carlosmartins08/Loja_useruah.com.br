@@ -9,10 +9,31 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded checks for this same PR or main ref; do not waste CI on obsolete commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality-and-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Ephemeral MySQL for the duration of this CI job; no volumes or real credentials.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_${{ github.run_id }}_${{ github.run_attempt }}
+          MYSQL_DATABASE: useruah_ci
+          MYSQL_USER: useruah_ci
+          MYSQL_PASSWORD: ci_user_${{ github.run_id }}_${{ github.run_attempt }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
 
     steps:
       - name: Checkout
@@ -81,6 +102,9 @@ jobs:
 
       - name: Ops Alerts Handler Tests
         run: npm run test:ops-alerts-handler
+
+      - name: Financial Gate Boundary Tests
+        run: npm run test:financial-gate-boundary
 
       - name: Admin Dimona Test Handler Tests
         run: npm run test:admin-dimona-test-handler
@@ -183,13 +207,24 @@ jobs:
         if: github.event_name == 'push'
         run: npm run check
 
-      - name: Critical Alerts
-        run: npm run alert:critical
+      - name: Prepare isolated MySQL for app smoke
+        env:
+          DATABASE_URL: mysql://useruah_ci:ci_user_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:3306/useruah_ci
+        run: |
+          # Reject external databases and non-QA names before executing DDL.
+          node -e "const u = new URL(process.env.DATABASE_URL); if (u.protocol !== 'mysql:' || u.hostname !== '127.0.0.1' || u.port !== '3306' || u.pathname !== '/useruah_ci') process.exit(1)"
+          npm run db:migrate:mysql
 
       - name: Build
+        env:
+          PAYMENT_PERSISTENCE: mysql
+          DATABASE_URL: mysql://useruah_ci:ci_user_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:3306/useruah_ci
         run: npm run build
 
       - name: Start App
+        env:
+          PAYMENT_PERSISTENCE: mysql
+          DATABASE_URL: mysql://useruah_ci:ci_user_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:3306/useruah_ci
         run: |
           npm run start -- --hostname 127.0.0.1 --port 3000 &
           echo $! > next.pid
@@ -209,9 +244,21 @@ jobs:
         run: |
           curl -fsS http://127.0.0.1:3000 >/dev/null
           curl -fsS http://127.0.0.1:3000/shop >/dev/null
-          curl -fsS http://127.0.0.1:3000/product/1 >/dev/null
+          # The fresh QA database has no published product 1; do not turn a valid 404 into fictitious success.
+          product_status="$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/product/1)"
+          if [ "$product_status" != "404" ]; then
+            echo "Expected 404 for unpublished fixture /product/1; got $product_status" >&2
+            exit 1
+          fi
           curl -fsS http://127.0.0.1:3000/checkout >/dev/null
           npm run qa:public:smoke
+
+      - name: Published Storefront Smoke
+        env:
+          QA_DISPOSABLE_MYSQL: 'true'
+          QA_BASE_URL: http://127.0.0.1:3000
+          DATABASE_URL: mysql://useruah_ci:ci_user_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:3306/useruah_ci
+        run: node scripts/qa/qa-storefront-live-published.mjs
 
       - name: Stop App
         if: always()

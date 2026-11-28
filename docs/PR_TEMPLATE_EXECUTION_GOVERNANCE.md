@@ -76,7 +76,8 @@ Observacao de gate automatizado:
   - [ ] Nao se aplica
 
 ## 5) Evidencias de validacao
-- [ ] `npm run alert:critical` executado no inicio do ciclo/PR
+- [ ] CI de codigo do PR passou, incluindo `npm run test:financial-gate-boundary` (sem credenciais financeiras reais).
+- [ ] Quando houver homologacao/cutover financeiro: `npm run alert:critical` executado na trilha operacional protegida `Financial Configuration Readiness` em `main`, com revisores, restricoes de branch e segredos configurados no GitHub; nao exigir esse alerta no inicio de PR comum.
 - [ ] `npm run check` passou
 - [ ] `npm run qa:content:governance` passou quando houve troca de texto/imagem
 - [ ] Fluxo funcional principal testado
