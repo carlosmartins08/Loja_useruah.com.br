@@ -3350,3 +3350,16 @@ Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou g
   - `context/README.md`
   - `hooks/README.md`
 
+### [2026-11-28] Roteamento de agentes degradado quando catalogo externo nao esta disponivel
+- ID: GOV-0122
+- Status: `proposta` — aguarda CI, revisao e integracao; NAO aprovada como estado da main.
+- Dono da decisao: Engenharia / revisao responsavel pela integracao
+- PR/Commit de referencia: branch `fix/agent-catalog-ci-dependency-20261128` (PR e merge ainda pendentes)
+- Dominio afetado: `governanca` e `qa`.
+- Documento fonte afetado: `docs/SYSTEM_AUDIT_REGISTER.md`, achado `AUD-AGENT-CATALOG-20261128`.
+- Decisao proposta: a falta de recomendacoes de habilidades nao bloqueia a classificacao de missao e a comunicacao dos bloqueios da frente ativa; catalogo nao encontrado deve ser sinalizado explicitamente, com recomendacoes vazias, e a leitura obrigatoria do catalogo continua falhando.
+- Contexto: `main@88804f9` tem falhas compartilhadas em cinco testes de roteamento por ausencia de `skills/CATALOGO.md` no checkout de CI.
+- Impacto esperado: recuperar testes de roteamento sem inventar um catalogo ou ocultar sua indisponibilidade.
+- Riscos conhecidos: roteamento sem recomendacoes nao equivale a catalogo validado; a validacao da fonte real segue pendente.
+- Plano de rollback: reverter commits da PR caso haja regressao; nao tocar regras de negocio ou outros dominios.
+- Documentos atualizados: `docs/SYSTEM_AUDIT_REGISTER.md`, `docs/CHANGELOG_GOVERNANCE.md`.
