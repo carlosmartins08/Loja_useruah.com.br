@@ -28,6 +28,7 @@ test('financial configuration check remains manual, protected and fail-closed', 
   assert.match(workflow, /^\s+workflow_dispatch:\s*$/m);
   assert.doesNotMatch(workflow, /^\s+(pull_request|push):\s*$/m);
   assert.match(workflow, /name: financial-readiness/);
+  assert.ok(workflow.includes("if: github.ref == 'refs/heads/main'"));
   assert.match(workflow, /GITHUB_REF.*refs\/heads\/main/);
   assert.match(workflow, /run: npm run alert:critical/);
   assert.match(workflow, /secrets\.DATABASE_URL/);

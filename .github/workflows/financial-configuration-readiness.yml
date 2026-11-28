@@ -12,6 +12,8 @@ jobs:
     name: Financial configuration check (not go-live approval)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Skip the whole job before allocating the protected environment to non-main refs.
+    if: github.ref == 'refs/heads/main'
     # Administrators must configure required reviewers and protected branch rules for this environment.
     environment:
       name: financial-readiness
