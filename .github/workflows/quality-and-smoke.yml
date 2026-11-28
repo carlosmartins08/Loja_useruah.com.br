@@ -82,6 +82,9 @@ jobs:
       - name: Ops Alerts Handler Tests
         run: npm run test:ops-alerts-handler
 
+      - name: Financial Gate Boundary Tests
+        run: npm run test:financial-gate-boundary
+
       - name: Admin Dimona Test Handler Tests
         run: npm run test:admin-dimona-test-handler
 
@@ -182,9 +185,6 @@ jobs:
       - name: Push Quality Checks
         if: github.event_name == 'push'
         run: npm run check
-
-      - name: Critical Alerts
-        run: npm run alert:critical
 
       - name: Build
         run: npm run build
