@@ -3363,3 +3363,17 @@ Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou g
 - Riscos conhecidos: roteamento sem recomendacoes nao equivale a catalogo validado; a validacao da fonte real segue pendente.
 - Plano de rollback: reverter commits da PR caso haja regressao; nao tocar regras de negocio ou outros dominios.
 - Documentos atualizados: `docs/SYSTEM_AUDIT_REGISTER.md`, `docs/CHANGELOG_GOVERNANCE.md`.
+
+### [2026-11-28] Separar verificações de código de prontidão financeira
+- ID: GOV-0123
+- Status: `proposta`; não aprovada nem integrada na `main`.
+- Dono da decisão: responsável técnico do repositório / revisor de governança.
+- PR/Commit de referência: branch `ci/separate-financial-readiness-gate-20261128`; PR e integração pendentes.
+- Domínio afetado: `governanca`, `qa`, `release`.
+- Documento fonte afetado: `docs/SYSTEM_AUDIT_REGISTER.md`, achado `AUD-CI-FINANCIAL-GATE-20261128`, e `docs/PAYMENTS_GATEWAY_REAL_CUTOVER_RUNBOOK.md`.
+- Decisão proposta: PR e push para `main` mantêm qualidade do código e verificação contratual da falha fechada de `Critical Alerts`; a execução financeira real do alerta continua bloqueante em workflow manual restrito à `main` e no cutover, sem desativar o script.
+- Contexto: a execução automatizada de PR nº 2 falhou por falta de credenciais/URL MySQL no executor de código, embora os testes da própria correção passassem.
+- Impacto esperado: impedir que bloqueio de homologação se torne bloqueio artificial para corrigir código não financeiro, mantendo impedimentos financeiros explícitos.
+- Riscos conhecidos: ambiente GitHub `financial-readiness` depende de configuração externa de revisores, segredos e branches protegidas; o alerta valida presença de valores, não operação real. Build e testes de navegação ainda precisam de evidência.
+- Plano de rollback: reverter a nova separação de workflow, preservando `scripts/ops/critical-alerts.mjs`; nunca liberar pagamentos automaticamente por reversão.
+- Documentos atualizados: `CONTRIBUTING.md`, `docs/PAYMENTS_GATEWAY_REAL_CUTOVER_RUNBOOK.md`, `docs/SYSTEM_AUDIT_REGISTER.md`, `docs/CHANGELOG_GOVERNANCE.md`.
