@@ -9,6 +9,7 @@ Executar migracao controlada de `gateway_sandbox` para `stripe` como provider re
 - `POST /api/payments/webhook`
 
 ## Pre-condicoes obrigatorias
+- `npm run alert:critical` em `PASS` **no ambiente de homologação/cutover realmente configurado**, sem credenciais fictícias (checagem de configuração; não prova de homologação).
 - `npm run check` em `PASS`.
 - `npm run qa:provider:requirements` em `READY_FOR_SMOKE`.
 - `npm run qa:providers:ready` com `stripe` pronta para o recorte ativo.
@@ -33,6 +34,14 @@ Leitura obrigatoria para este ciclo:
 - `p3:precheck`, `p3:plug`, `go:preflight` e `go:e2e:proof` devem bloquear `localhost`; isso nao e regressao, e o comportamento correto.
 - a interpretacao operacional do gate esta consolidada em `docs/FOLHA_OPERACIONAL_HOMOLOGACAO_GATEWAY_REAL.md`.
 - o preenchimento da janela real deve usar o modelo executavel em `docs/PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md`.
+
+## Separação entre qualidade do código e liberação financeira
+
+O fluxo `Quality And Smoke` de PR e da `main` verifica código, regressão, compilação e testes de navegação, mas não possui credenciais de pagamento real e não deve reprovar por ausência delas. O teste `test:financial-gate-boundary` confirma que `Critical Alerts` continua bloqueando uma configuração financeira ausente.
+
+A verificação específica `Financial Configuration Readiness` é disparada manualmente, somente na `main`, vinculada ao ambiente GitHub `financial-readiness`. **Antes de usá-la, o administrador precisa configurar revisores obrigatórios, restrição de branch, variáveis e segredos desse ambiente**, inclusive `PAYMENT_PERSISTENCE=mysql`, `DATABASE_URL`, `PAYMENT_STRIPE_BASE_URL` e `PAYMENT_STRIPE_API_KEY` para o Stripe do recorte atual. O nome do ambiente no YAML não comprova que essas proteções estejam configuradas.
+
+Essa verificação executa `npm run alert:critical` com falha bloqueante, preservando os alertas `CRIT-PAY-REAL-001/002`. Um resultado favorável confirma apenas que há valores para a configuração exigida pelo script; não comprova validade de credenciais, disponibilidade do prestador, migrações, conciliação, pagamentos reais ou autorização de lançamento. A liberação continua condicionada aos testes reais e demais critérios deste documento. Um alerta financeiro em ambiente sem segredos não autoriza modificar o código de PR não financeira.
 
 ## Politica de risco
 - nao alterar payload ou shape dos endpoints publicos.
