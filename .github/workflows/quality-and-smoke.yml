@@ -253,6 +253,13 @@ jobs:
           curl -fsS http://127.0.0.1:3000/checkout >/dev/null
           npm run qa:public:smoke
 
+      - name: Published Storefront Smoke
+        env:
+          QA_DISPOSABLE_MYSQL: 'true'
+          QA_BASE_URL: http://127.0.0.1:3000
+          DATABASE_URL: mysql://useruah_ci:ci_user_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:3306/useruah_ci
+        run: node scripts/qa/qa-storefront-live-published.mjs
+
       - name: Stop App
         if: always()
         run: |

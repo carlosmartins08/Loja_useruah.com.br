@@ -54,6 +54,21 @@ test('homepage uses live catalog instead of static QA build snapshot', () => {
   assert.ok(source.includes('await getPublishedShopProducts()'));
 });
 
+test('storefront publication proof requires a disposable database and checks live catalog reads', () => {
+  const workflow = read('.github/workflows/quality-and-smoke.yml');
+  const smoke = read('scripts/qa/qa-storefront-live-published.mjs');
+  assert.ok(workflow.includes('Published Storefront Smoke'));
+  assert.ok(workflow.includes("QA_DISPOSABLE_MYSQL: 'true'"));
+  assert.ok(workflow.includes('run: node scripts/qa/qa-storefront-live-published.mjs'));
+  assert.ok(smoke.includes("assert.equal(url.pathname, '/useruah_ci'"));
+  assert.ok(smoke.includes("assert.equal(url.hostname, '127.0.0.1'"));
+  assert.ok(smoke.includes("publication_status='published'"));
+  assert.ok(smoke.includes('published_home'));
+  assert.ok(smoke.includes('published_product_page'));
+  assert.ok(smoke.includes('home_refresh_after_update'));
+  assert.ok(smoke.includes("DELETE FROM catalog_items WHERE catalog_item_id=?"));
+});
+
 test('financial alert script still rejects a checkout with no payment configuration', (t) => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'useruah-financial-gate-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));

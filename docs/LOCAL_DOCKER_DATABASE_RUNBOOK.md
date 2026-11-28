@@ -50,6 +50,8 @@ Antes de executar migracoes, o workflow recusa `DATABASE_URL` que nao seja `mysq
 
 A pagina inicial consulta o catalogo publicado, portanto deve ser renderizada dinamicamente no Next 15 em vez de congelar na compilacao um banco de QA sem produtos. O smoke de `/product/1` no banco vazio deve retornar `404` (produto nao publicado), nao um `200` ficticio. Validacao de pagina com produto real publicado continua separada e pendente de QA de catalogo com dados controlados.
 
+Para testar a vitrine com item realmente publicado sem criar um fluxo administrativo paralelo, o CI executa `qa-storefront-live-published.mjs` **depois** dos smokes da base vazia. O teste insere um registro de apresentacao temporario, comprova `draft` oculto, `published` visivel e home atualizada apos nova consulta, e apaga somente seu registro em `finally`. Nao equivale a homologacao de publicacao pela curadoria, nem prova de pagamento ou estoque.
+
 **Nao usar esse banco para simular pronta-operacao financeira.** Os alertas financeiros continuam bloqueantes na verificacao operacional manual e no runbook de cutover.
 
 ## Check operacional minimo
