@@ -18,6 +18,9 @@ Auditar de ponta a ponta o projeto confrontando implementacao, fluxos reais, con
 - As secoes posteriores que ainda descrevem prontidao de pagamento/outbox ou ondas anteriores sao historico; nao substituem esta frente ativa nem seu proximo passo.
 
 ## Proximo passo exato
+Confirmar a missão vigente, o HEAD e o que mudou desde a prova aplicável. Consultar [a classificação](DOCS_CLASSIFICATION.md) em caso de dúvida. As ondas, planos e autorizações abaixo registram seus ciclos de origem. Só retomar um recorte com escopo confirmado e lacuna concreta.
+
+### Ponto de partida registrado em 11/11/2026
 - Usar `docs/NONFINANCIAL_AUDIT_STATUS.md` como estado compacto. A triagem anterior nao encontrou novo P1/P2 independente; evidencia posterior na cadeia de auth levou ao recorte de fallback de ator. Reabrir comportamento apenas com evidencia nova.
 - Trinta recortes logicos revisaveis existem, sem push/PR. A cadeia limpa chega a `383d3bf` na branch `audit/nonfinancial-registration-export-scope`: `404aa2f` sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium; `383d3bf` corrige o CSV administrativo que pedia 1.200 registros mas enviava limite 40, e explicita que o filtro de criticos/contagens da tela cobrem a pagina carregada. Teste do handler 8/8, Chromium, check, UTF-8 e revisoes independentes passaram. O worktree principal segue em `main` com 319 caminhos pendentes, alem desta atualizacao documental. Proximo passo: revisar a cadeia limpa como conjunto para preparar integracao/PR e buscar somente lacunas nao financeiras novas com evidencia, sem reabrir correcoes concluidas. Filtro critico global/exportacao integral, corrida entre PATCH de papel e cookie de logout, reabertura de ticket `resolved`, conversoes de receita e janela civil de campanha dependem da fase final de persistencia/pagamentos. Staging e textos legais versionados ainda nao existem; antes de publicar, comunicar novo login para tokens antigos, atualizar roteiros QA afetados por termos suspensos e validar runtime/CI em ambiente apropriado. Nao stagear o delta bruto do main.
 - Staging e textos legais versionados aprovados ainda nao existem. Build completo e smoke publicados continuam sem prova; registrar esses gates sem inferir configuracao externa.
@@ -163,6 +166,7 @@ Limite preservado:
 - FRONT_3 preserva as evidencias de cadeia positiva de curadoria/catalogo, autoridade MySQL apos restart controlado e reversao publica do lifecycle; isso nao fecha auditoria duravel, midia, SEO ou staging.
 
 ## Plano serial de execucao
+> Histórico das frentes e fontes usadas em cada ciclo. Para executar hoje, consultar o objetivo e os limites no início deste arquivo.
 1. `FRONT_1_COMMUNITY_CAMPAIGNS`
 Problema real: campanhas e governanca ja funcionam, mas ainda nao devem ser tratadas como dominio fechado.
 Usuarios/roles: `community_manager`, `curator`, `platform_admin`.
@@ -180,7 +184,7 @@ Nao tocar: `affiliate/rewards`, saldo sacavel proprio, ledger financeiro novo.
 3. `FRONT_3_CATALOG_CURATION_HARDENING`
 Problema real: `artwork` e `catalogo-curadoria` ainda estao `PARCIAL`, apesar de ja sustentarem o fluxo publicado atual.
 Usuarios/roles: `artist`, `curator`, `platform_admin`.
-Fonte autoritativa: `docs/CATALOG_CURATION_DEFINITION_OF_DONE.md`, `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`, `docs/EXECUTION_TRACKING.md`.
+Fontes do ciclo anterior: `docs/CATALOG_CURATION_DEFINITION_OF_DONE.md`, `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`, `docs/EXECUTION_TRACKING.md`.
 Gate de saida: `npm run qa:community-curation`, `npm run qa:catalog:curation` e `npm run qa:role:closure`.
 Nao tocar: produto paralelo, checkout paralelo, expansao autonoma de Fase 3.
 
@@ -201,21 +205,21 @@ Nao tocar: redesign de checkout, fase nova de produto, workaround de ambiente tr
 6. `FRONT_6_CONTINUITY_DIFFERENTIAL_AUDIT`
 Problema real: a memoria operacional ainda aponta para pagamentos e o plano do agente ainda termina em W6, apesar de W1-W8 ja estarem registrados em evidencias existentes.
 Usuarios/roles: nenhum; esta e uma frente de governanca de continuidade.
-Fonte autoritativa: este arquivo, `.agents/session-state.json`, `docs/NEXT_SESSION_TRIGGER.md`, `docs/EXECUTION_TRACKING.md` e `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`.
+Fontes do ciclo anterior: este arquivo, `.agents/session-state.json`, `docs/NEXT_SESSION_TRIGGER.md`, `docs/EXECUTION_TRACKING.md` e `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`.
 Gate de saida: `npm run test:agent-route` (executado no CI em PR e push a `main`), `npm run check` (no CI) e `git diff --check` (validacao local separada; nao executada pelo workflow).
 Nao tocar: produto, checkout, carrinho, pedido, pagamento, webhook, catalogo, banco, admin, account, IA de cliente, README ou componentes visuais.
 
 7. `FRONT_ORDER_CHECKOUT_PAYMENT_READINESS`
 Problema real: o fluxo minimo transacional precisa de evidencia interna isolada antes de qualquer homologacao externa ou cutover.
 Usuarios/roles: `customer` e `platform_admin` apenas para setup QA controlado.
-Fonte autoritativa: `docs/PAYMENTS_DEFINITION_OF_DONE.md`, `docs/PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md`, `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` e `docs/EXECUTION_TRACKING.md`.
+Fontes do ciclo anterior: `docs/PAYMENTS_DEFINITION_OF_DONE.md`, `docs/PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md`, `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` e `docs/EXECUTION_TRACKING.md`.
 Primeiro passo: inventario tecnico e documental de pedido, checkout, pagamento, webhook e status, sem alteracao de codigo.
 Nao tocar: producao/envio, Dimona, affiliate, referral, attribution, comissoes, payout, HML externa, credenciais reais ou cutover.
 
 8. `FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS`
 Problema real: o outbox `PaymentApproved` Ã© durÃ¡vel, mas ainda nÃ£o possui consumidor interno comprovado para entregar o primeiro handoff operacional.
 UsuÃ¡rios/roles: nenhum papel de produto nesta abertura; trata-se de readiness interno assÃ­ncrono.
-Fonte autoritativa: este arquivo, `docs/NEXT_SESSION_TRIGGER.md`, `docs/EXECUTION_TRACKING.md`, `.agents/session-state.json` e a evidÃªncia `fc05f9d`/`7ce4586`.
+Fontes do ciclo anterior: este arquivo, `docs/NEXT_SESSION_TRIGGER.md`, `docs/EXECUTION_TRACKING.md`, `.agents/session-state.json` e a evidÃªncia `fc05f9d`/`7ce4586`.
 Primeiro passo: inventÃ¡rio tÃ©cnico do outbox PaymentApproved, ProductionJob, claim/lease/retry, restart e idempotÃªncia, sem alteraÃ§Ã£o de cÃ³digo.
 Nao tocar: produtor transacional de `payment.approved`, shipment/envio, Dimona, supplier dispatch real, splits, licenÃ§as, comissÃµes, referral, attribution, payout, provider real, HML, credenciais, UI, RBAC ou cutover.
 
@@ -337,7 +341,7 @@ O risco real agora e:
 - `docs/NEXT_SESSION_TRIGGER.md`: ciclo anterior fechado com regra clara de retomada
 - `artifacts/audits/2026-07-19-w7-backfill-classification.md`: W7 classificada diferencialmente sem reabrir W1-W6
 - `artifacts/audits/2026-07-19-w8-external-promotion-preflight.md`: W8 preparada para evidencia externa, sem afirmar homologacao PASS
-- `docs/EXECUTION_TRACKING.md`: snapshot ativo revalidado com o saneamento documental do ciclo
+- `docs/EXECUTION_TRACKING.md`: snapshot histórico, então revalidado com o saneamento documental do ciclo
 - `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`: `CampaignProduct` e snapshot contextualizado agora aparecem como `PARCIAL` tambem no status documental
 - `docs/PHASE_HANDOFF_FASE_1_PARA_FASE_2.md` e `docs/PHASE_HANDOFF_FASE_2_PARA_FASE_3.md`: handoffs atualizados para nao bloquear leitura do runtime parcial real
 - `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`: sequencia macro passa a refletir execucao serial das frentes abertas
@@ -360,7 +364,7 @@ O risco real agora e:
 - `9ae24f3`: QA_ROLE_CLOSURE_ALIAS_QUARANTINE registrada como segunda acao tecnica da FRONT_QA_GATE_GOVERNANCE_CLEANUP. qa:role:closure foi colocado em quarentena/fail-fast explicito para evitar falso PASS e falsa cobertura de fechamento por papeis; e um alias legado e nao e evidencia funcional vigente. Eventual retomada de role closure exige recorte isolado e autorizacao humana explicita. qa:base:roles e pr:premerge permanecem inalterados nesta acao. Esta acao nao executa gates funcionais e nao valida maturidade completa do sistema. Esta acao nao altera produto, dominio, RBAC, migrations ou fluxos de negocio. Financeiro, pedido, checkout, pagamento, webhook, producao/envio, affiliate, referral, attribution, payout e Dimona continuam fora. T1 permanece nao iniciado.
 - `4390f1a`: QA_BASE_ROLES_ALIAS_QUARANTINE registrada como terceira acao tecnica da FRONT_QA_GATE_GOVERNANCE_CLEANUP. qa:base:roles foi colocado em quarentena/fail-fast explicito para evitar falso PASS e falsa cobertura de maturidade por papeis; e um alias legado/amplo e nao e evidencia funcional vigente. Eventual retomada de base roles exige decomposicao em recortes isolados e autorizacao humana explicita. pr:premerge permanece inalterado nesta acao. Esta acao nao executa gates funcionais e nao valida maturidade completa do sistema. Esta acao nao altera produto, dominio, RBAC, migrations ou fluxos de negocio. Financeiro, pedido, checkout, pagamento, webhook, producao/envio, affiliate, referral, attribution, payout e Dimona continuam fora. T1 permanece nao iniciado.
 - Pausa documental: FRONT_QA_GATE_GOVERNANCE_CLEANUP esta PARCIAL fortalecida, nao DONE. Os commits tecnicos/documentais das quarentenas sao `8b4ee58`/`8f76da2` para qa:catalog e qa:full, `9ae24f3`/`acb443e` para qa:role:closure e `4390f1a`/`a3dcaf3` para qa:base:roles. `pr:premerge` e governanca estatica de PR, nao evidencia funcional; `qa:catalog:persisted` e historico/referencial baseado em SQLite/dev/header/.tmp-store, nao evidencia vigente de autoridade de catalogo. Os gates vigentes separados sao qa:catalog:curation, qa:catalog:authority e qa:catalog:lifecycle. Nenhum novo front foi aberto; T1 permanece nao iniciado.
-- Autorizacao humana explicita: FRONT_ORDER_CHECKOUT_PAYMENT_READINESS aberta como frente ativa, limitada a readiness interno de pedido, checkout, webhook assinado e status, com MySQL QA isolado e sessao real. Nao e cutover externo e nao valida pagamento homologado com provedor real.
+- **Autorização histórica, sem efeito na retomada atual.** FRONT_ORDER_CHECKOUT_PAYMENT_READINESS aberta como frente ativa, limitada a readiness interno de pedido, checkout, webhook assinado e status, com MySQL QA isolado e sessao real. Nao e cutover externo e nao valida pagamento homologado com provedor real.
 
 ## Passo de retomada registrado anteriormente
 Prosseguir para a proxima jornada/dominio nao financeiro ainda sem cobertura suficiente; confrontar implementacao com contratos e comportamento, registrar evidencia e priorizar a menor correcao coerente. Se depender de pagamento ou banco/persistencia, anotar somente ponteiro para a fase final e seguir para outro dominio.

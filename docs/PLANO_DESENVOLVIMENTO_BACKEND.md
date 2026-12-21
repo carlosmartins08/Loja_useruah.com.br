@@ -22,7 +22,7 @@ Este plano cobre:
 - `docs/ORDERS_LOGISTICS_DEFINITION_OF_DONE.md`
 - `docs/STATE_MACHINES.md`
 - `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`
-- `docs/EXECUTION_TRACKING.md`
+- `docs/DOCS_CLASSIFICATION.md`
 
 ## Estado atual real
 ### PRONTO E FUNCIONAL

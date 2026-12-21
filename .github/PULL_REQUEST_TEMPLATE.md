@@ -32,6 +32,7 @@
 - [ ] Segui `CONTRIBUTING.md`.
 - [ ] Nao dupliquei rota, store, regra ou documento.
 - [ ] Atualizei documentos fonte quando regra, contrato ou localizacao mudaram.
+- [ ] Para mudanças críticas, conferi os dois registros exigidos na seção 9 de `docs/PR_TEMPLATE_EXECUTION_GOVERNANCE.md`.
 - [ ] Para RBAC, rota ou contrato de papel, consultei `docs/USER_360_ROLE_ALIGNMENT.md` e `docs/PR_TEMPLATE_EXECUTION_GOVERNANCE.md`.
 
 ## 2.1) Validacao 360 de usuario/papel

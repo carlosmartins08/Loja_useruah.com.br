@@ -13,7 +13,7 @@ Organizar a execucao do projeto por superficie real, sem duplicar governanca, se
 ## O que este documento nao e
 - nao e base executiva
 - nao e autorizacao para patch
-- nao substitui `docs/EXECUTION_TRACKING.md`
+- nao substitui a evidência do domínio
 - nao substitui `docs/PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md`
 - nao reabre Fase 2 ou Fase 3
 
@@ -23,7 +23,7 @@ Organizar a execucao do projeto por superficie real, sem duplicar governanca, se
 - `docs/PAYMENTS_DEFINITION_OF_DONE.md`
 - `docs/ORDERS_LOGISTICS_DEFINITION_OF_DONE.md`
 - `docs/PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md`
-- `docs/EXECUTION_TRACKING.md`
+- `docs/DOCS_CLASSIFICATION.md`
 - `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`
 - `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`
 

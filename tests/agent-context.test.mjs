@@ -31,6 +31,15 @@ test('keeps ordinary routing tied to the active front', () => {
   assert.equal(route.routingMode, 'active_front');
   assert.ok(expectedFront, 'ACTIVE_FRONT must declare the active status');
   assert.equal(route.activeFront, expectedFront);
+  assert.deepEqual(route.authorityDocs.slice(0, 2), ['docs/ACTIVE_FRONT.md', 'docs/NEXT_SESSION_TRIGGER.md']);
+  assert.ok(route.authorityDocs.includes('docs/CHANGELOG_GOVERNANCE.md'));
+  assert.ok(route.authorityDocs.includes('docs/NONFINANCIAL_AUDIT_STATUS.md'));
+  for (const historical of ['docs/EXECUTION_TRACKING.md', 'docs/DECISIONS.md']) {
+    assert.ok(!route.authorityDocs.includes(historical), historical);
+  }
+  for (const doc of route.authorityDocs) {
+    assert.ok(fs.existsSync(path.join(root, doc)), doc);
+  }
 });
 
 test('keeps ACTIVE_FRONT ahead of a divergent session-state mirror', (t) => {

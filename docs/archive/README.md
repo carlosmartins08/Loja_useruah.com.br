@@ -7,6 +7,14 @@ Este diretorio guarda documentos retirados da camada ativa de consulta.
 - nao e fonte normativa
 - nao deve ser usado para autorizar patch, fase ou readiness atual
 
+## Auditorias de design de 30/05/2026
+
+A [avaliação de aderência](DESIGN_SYSTEM_ADHERENCE_AUDIT_2026-05-30.md) e a [avaliação de maturidade](DESIGN_SYSTEM_MATURITY_AUDIT_2026-05-30.md) preservam o diagnóstico daquela versão. Para uma nova tela, partir do [contrato de design](../DESIGN.md) e do [checklist de revisão](../FRONTEND_SCREEN_REVIEW_CHECKLIST.md).
+
+## Evidências de execução
+
+Os registros de [junho](EXECUTION_TRACKING_HISTORY_2026-06-17.md) e [agosto](EXECUTION_TRACKING_HISTORY_2026-08-03.md) documentam seus ciclos. Novas provas exigidas por controles ficam no [índice de evidências](../EXECUTION_TRACKING.md).
+
 ## Criterio de arquivamento
 - historico datado que nao e fonte viva de execucao
 - plano de transicao ja concluido ou superado

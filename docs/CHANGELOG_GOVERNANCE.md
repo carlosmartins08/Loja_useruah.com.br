@@ -2,6 +2,21 @@
 
 Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou governanca documental, evitando perda de contexto e retrabalho.
 
+## 2026-12-21 — Remoção de guias e redirecionadores superados
+Foram retiradas quatro pontes de compatibilidade da base `88804f9`. Os destinos vigentes são a [matriz de maturidade](PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md), o [índice de evidências](EXECUTION_TRACKING.md), o [checklist de PR](PR_TEMPLATE_EXECUTION_GOVERNANCE.md) e a [pré-condição transversal](PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md). As orientações úteis dos antigos guias de cores v2 e imagem social foram incorporadas ao [contrato de cores](BRAND_COLOR_SYSTEM.md) e ao [guia de exportação](../public/brand/README_BRAND_EXPORT.md). Referências em registros históricos descrevem os caminhos da época.
+
+## 2026-12-21 — Critério de valor para produto e operação
+O [plano mestre](PLANO_MESTRE_CONTINUIDADE_TECNICA.md#estratégia-de-produto-orientada-ao-resultado) incorpora a avaliação pelo trabalho concluído e pelo tratamento das exceções. O [cartão de missão](EXECUTION_OPERATING_TEMPLATE.md) passa a confrontar o resultado esperado com a prova obtida. A divergência entre o fechamento histórico da Fase 1 e a guarda de SKU em `88804f9` motivou a distinção entre os ciclos. Escopo e permissões permanecem inalterados.
+
+## 2026-12-21 — Missão 002 · Acervo e controles de PR
+Na base `88804f9`, a [classificação](DOCS_CLASSIFICATION.md) passa a cobrir também guias locais, material de trabalho e relatórios gerados. As duas [auditorias de design](archive/README.md) de maio e o [retrato de agosto](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md) foram arquivados integralmente. O índice de evidências volta ao limite de 120 linhas de `qa-blindspots.mjs`. Os controles de rotas e PRs críticas continuam usando os caminhos existentes. A [seção 9](PR_TEMPLATE_EXECUTION_GOVERNANCE.md) distingue registro de evidências e autoridade operacional.
+
+## 2026-12-21 — Almanaque técnico referencial
+O [índice por pergunta](almanaque/README.md) reúne os caminhos entre domínios, código e provas. A [matriz oficial](PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md) mantém a classificação de cada capacidade. A linha de criação de pedido foi delimitada pela guarda de SKU observada em `88804f9`. Nenhuma regra de compra mudou.
+
+## 2026-12-21 — Autoridade na retomada
+Na base `88804f9`, a navegação apresentava o retrato de agosto como atual. A [classificação](DOCS_CLASSIFICATION.md) separa o histórico preservado das fontes de execução e das provas datadas. A mudança mantém os caminhos exigidos pelos controles de PR e não reabre frentes.
+
 ## Como usar
 - Criar uma entrada por decisÃ£o aprovada.
 - Sempre referenciar PR/commit e documento fonte do dominio.

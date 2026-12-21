@@ -3,6 +3,8 @@
 Data de revisao: 2026-05-24  
 Owner: Produto + Conteudo + Engenharia
 
+> Registro da migração de maio. Revalidar conteúdo, ativos e destinos pelo [sistema editorial](CONTENT_SYSTEM.md) antes de reaproveitar.
+
 ## Objetivo
 Reaproveitar o nucleo de mensagem da pagina antiga com padrao de copy moderno, consistente e orientado a conversao.
 

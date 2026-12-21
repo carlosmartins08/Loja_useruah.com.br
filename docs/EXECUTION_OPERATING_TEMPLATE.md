@@ -35,7 +35,7 @@ Indicar a fonte real de autorizacao:
 - incidente real de producao/homologacao
 
 Observacao:
-- `docs/EXECUTION_TRACKING.md` registra evidencia, mas nao autoriza mudanca sozinho.
+- `docs/EXECUTION_TRACKING.md` aponta para o histórico e recebe referências datadas quando um controle exigir esse caminho.
 
 ### 3) Regra para divida tecnica
 So classificar como `Divida tecnica explicita` se houver pelo menos um destes fatores:
@@ -103,12 +103,15 @@ Escopo proibido desta regra:
 - Criterio de aceite:
 
 ### 2) Escopo
+Para mudanças de produto ou operação, aplicar a [estratégia orientada ao resultado](PLANO_MESTRE_CONTINUIDADE_TECNICA.md#estratégia-de-produto-orientada-ao-resultado) nos campos abaixo. Reutilizar as evidências da missão.
+
 - Titulo:
 - Dominio:
 - Owner:
 - Prazo:
-- Problema real:
-- Resultado esperado:
+- Problema real e quem executa o trabalho hoje:
+- Resultado esperado, para quem e como será percebido:
+- Se houver delegação, qual regra permite executar e quem resolve a exceção:
 - Fora de escopo (obrigatorio):
 
 ### 3) Fonte unica (obrigatorio)
@@ -141,9 +144,11 @@ Escopo proibido desta regra:
 - Plano de rollback:
 
 ### 7) Fechamento
+- Resultado observado frente ao esperado, evidência e limite da prova:
+- Se houver mudança operacional, comparar conclusão correta, retrabalho e erros com a situação anterior. Indicar o que permanece sem medição.
 - Status final: `IMPLEMENTADO | PARCIAL | PLANEJADO | AUSENTE | NAO PRESUMIR | BLOQUEADO`
 - Atualizacoes obrigatorias feitas:
-  - [ ] `docs/EXECUTION_TRACKING.md`
+  - [ ] Evidência da frente e registros adicionais quando exigidos pela [seção 9 do modelo de PR](PR_TEMPLATE_EXECUTION_GOVERNANCE.md)
   - [ ] documento de dominio
   - [ ] `docs/CHANGELOG_GOVERNANCE.md` (se decisao)
 
@@ -167,12 +172,12 @@ Rodar antes de fechar semana:
 
 ```powershell
 rg --files app/api
-rg -n "IMPLEMENTADO|PARCIAL|PLANEJADO|AUSENTE|NAO PRESUMIR|BLOQUEADO" docs/EXECUTION_TRACKING.md
+rg -n "IMPLEMENTADO|PARCIAL|PLANEJADO|AUSENTE|NAO PRESUMIR|BLOQUEADO" docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md
 rg -n "getMockProduct|readStoreFile|writeStoreFile|idempotency|webhook|AuditLog" app lib components
 ```
 
 Se houver conflito entre o que a matriz diz e o que o codigo mostra:
-- atualizar `docs/EXECUTION_TRACKING.md` no mesmo ciclo como snapshot/evidencia
+- registrar a prova na fonte indicada em `docs/DOCS_CLASSIFICATION.md` e reconciliar a matriz da capacidade afetada
 - atualizar o documento normativo do dominio no mesmo ciclo
 - registrar decisao em `docs/CHANGELOG_GOVERNANCE.md` se houver mudanca de interpretacao
 

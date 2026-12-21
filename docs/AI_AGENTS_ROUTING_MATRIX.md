@@ -24,12 +24,12 @@ Regra pratica:
 - se o agente encontra bloqueio, ele registra e escala em vez de improvisar
 
 ## Fonte de verdade
-Ordem de precedencia para este projeto:
+Ordem de consulta para este projeto:
 1. `docs/ACTIVE_FRONT.md`
 2. `docs/NEXT_SESSION_TRIGGER.md`
 3. `docs/DOCS_CLASSIFICATION.md`
 4. `docs/README_DOCS_HIERARCHY.md`
-5. `docs/EXECUTION_TRACKING.md`
+5. `docs/NONFINANCIAL_AUDIT_STATUS.md` para evidências da frente não financeira
 6. `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`
 7. `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`
 8. `docs/ARCHITECTURE.md`
@@ -37,7 +37,7 @@ Ordem de precedencia para este projeto:
 10. `.agents/session-state.json`
 11. `scripts/lib/agent-context.mjs`
 
-Se houver conflito, a frente ativa e o plano mestre do projeto mandam no curto prazo.
+Para conflitos, aplicar a hierarquia de autoridade de `docs/DOCS_CLASSIFICATION.md`.
 
 Regra para estado derivado:
 - `.agents/session-state.json` e um espelho operacional e nao pode vencer `docs/ACTIVE_FRONT.md`.

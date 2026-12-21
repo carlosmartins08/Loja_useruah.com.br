@@ -49,6 +49,7 @@ Se houver divergencia, prevalece a fonte mais alta da lista acima.
 - Suporte e tickets: `docs/SUPPORT_TICKETS_DEFINITION_OF_DONE.md`
 - Permissoes e RBAC: `docs/ROLES_MATRIX.md`
 - Localizacao tecnica: `docs/CODEBASE_MAP.md`
+- Consulta por jornada, dependências e evidências no [Almanaque técnico](almanaque/README.md).
 
 ## Estados canonicos
 Estados e transicoes canonicas seguem `docs/STATE_MACHINES.md`.

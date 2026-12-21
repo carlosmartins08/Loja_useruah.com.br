@@ -9,7 +9,7 @@ Definir o escopo funcional oficial da Fase 2 sobre a venda ja provada na Fase 1,
 - `docs/FASE_1_VENDA_DE_PRODUTO.md` continua mandando na Fase 1.
 - `docs/PHASE_HANDOFF_FASE_1_PARA_FASE_2.md` define a regra estrutural da passagem.
 - `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` define o que pode ser tratado como `IMPLEMENTADO`, `PARCIAL`, `PLANEJADO`, `AUSENTE`, `NAO PRESUMIR` ou `BLOQUEADO`.
-- `docs/EXECUTION_TRACKING.md` registra apenas snapshot ativo e evidencias recentes do ciclo.
+- `docs/EXECUTION_TRACKING.md` preserva o ciclo anterior. Conferir as evidências aplicáveis conforme `docs/DOCS_CLASSIFICATION.md`.
 - Este documento define o escopo funcional oficial da Fase 2.
 
 ## Regra central

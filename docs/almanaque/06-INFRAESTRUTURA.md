@@ -1,0 +1,14 @@
+# 06 · Infraestrutura
+
+| Pergunta | Evidência útil | Limite |
+|---|---|---|
+| Quais serviços o projeto espera? | [Compose](../../docker-compose.yml) e [runbook local](../LOCAL_DOCKER_DATABASE_RUNBOOK.md) | Declarações não atestam serviços ativos |
+| O que o projeto sabe executar? | [Scripts do pacote](../../package.json) | Verificar dependências e efeitos antes de executar |
+| O que o CI verificou? | [Workflow da versão local](../../.github/workflows/quality-and-smoke.yml) e resultado do job no SHA examinado | Uma execução aprovada pode conter etapas ignoradas |
+| A entrega está homologada? | [Prova de ponta a ponta](../GO_LIVE_E2E_PROOF_RUNBOOK.md) e ambiente registrado | Build e testes locais têm alcance menor |
+
+O Compose declara MySQL e Adminer. O volume lógico `mysql_data` pode receber prefixos diferentes conforme o projeto. Antes de atribuir um volume à loja, confira o projeto, a montagem e o contêiner associado. Um volume sem vínculo continua potencialmente valioso.
+
+Para reproduzir um teste de escrita, confirme primeiro que a missão autoriza a operação e que a base é descartável e isolada. Consulte o [histórico da composição](11-HISTORICO-DE-CONSOLIDACAO.md) para separar as provas existentes nas PRs das presentes na base local.
+
+[Índice](README.md) · [Próximo capítulo](07-RECURSOS-VISUAIS.md)
