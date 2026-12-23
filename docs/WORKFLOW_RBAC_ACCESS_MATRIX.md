@@ -68,5 +68,5 @@ Padronizar acesso por papel com namespaces canonicos por ambiente, evitando mist
 - Guardas em `layout.tsx` por namespace e backend como fonte real de autorizacao.
 - Nenhuma rota operacional acessivel por papel indevido.
 - Rotas legadas redirecionando para destino canonico.
-- Evidencia recente de validacao registrada em `docs/EXECUTION_TRACKING.md`.
+- Registrar a validação de papéis no documento da frente. Para a auditoria, vincular o achado em `docs/SYSTEM_AUDIT_REGISTER.md`.
 - Regra normativa de rotas e acesso continua em `docs/ROUTES.md` e `docs/ROLES_MATRIX.md`.

@@ -1,13 +1,13 @@
 # Docs Hierarchy (Fonte Unica de Navegacao)
 
-Data de revisao: 2026-07-28
+Data de revisao: 2026-12-21
 
 ## Objetivo
 Evitar retrabalho, duplicidade e conflito de interpretacao sobre qual documento usar em cada decisao de produto, engenharia e operacao.
 
 ## Regra de camada documental
 - `docs/`
-  - camada ativa de consulta
+  - consultar conforme [classificação](DOCS_CLASSIFICATION.md). Há registros históricos preservados por compatibilidade.
 - `docs/archive/`
   - camada historica sem autoridade atual
 - documento em `docs/` com aviso de redirecionamento
@@ -17,7 +17,7 @@ Evitar retrabalho, duplicidade e conflito de interpretacao sobre qual documento 
 1. `docs/ACTIVE_FRONT.md`
 2. `docs/NEXT_SESSION_TRIGGER.md`
 3. `docs/DOCS_CLASSIFICATION.md`
-4. `docs/EXECUTION_TRACKING.md`
+4. `docs/NONFINANCIAL_AUDIT_STATUS.md` na frente não financeira
 5. `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`
 6. `docs/PLANO_DESENVOLVIMENTO.md`
 7. `docs/PLANO_DESENVOLVIMENTO_FRONTEND.md`
@@ -38,7 +38,7 @@ Regra:
 - `DOCS_CLASSIFICATION` define a autoridade entre documentos
 - `.agents/session-state.json` espelha a continuidade operacional, sem substituir a frente definida em `ACTIVE_FRONT`
 - `.tmp-store/**` e runtime local descartavel; caches de agente sao derivados e nunca entram na hierarquia de autoridade
-- `EXECUTION_TRACKING` mostra snapshot e evidencia recente
+- `NONFINANCIAL_AUDIT_STATUS` aponta as provas datadas da auditoria
 - `PLANO_MESTRE_CONTINUIDADE_TECNICA` define continuidade macro e plano executavel consolidado
 - `PLANO_DESENVOLVIMENTO` organiza o planejamento por superficie sem competir com a base executiva
 - `PLANO_DESENVOLVIMENTO_FRONTEND` e `PLANO_DESENVOLVIMENTO_BACKEND` detalham o plano por area
@@ -55,6 +55,9 @@ Regra:
 `CONTRIBUTING.md` e uma entrada referencial para trabalho humano: orienta missao, branch, validacao e revisao, mas nao substitui fonte normativa de escopo, frente ativa ou maturidade.
 
 ## Qual documento usar por tipo de decisao
+
+### Investigação por jornada
+Use o [Almanaque técnico](almanaque/README.md) para ligar um sintoma ao código, às dependências e à prova disponível. Consulte apenas o recorte necessário. A classificação permanece na matriz oficial.
 
 ### Agentes e continuidade
 - Usar: `docs/AI_AGENTS_ROUTING_MATRIX.md`
@@ -86,11 +89,9 @@ Regra:
 - Usar em conjunto: `docs/PLANO_DESENVOLVIMENTO_FRONTEND.md` e `docs/PLANO_DESENVOLVIMENTO_BACKEND.md`
 - Quando: quiser detalhar o proximo recorte sem competir com a base executiva.
 
-### Snapshot e prova recente
-- Usar: `docs/EXECUTION_TRACKING.md`
-- Quando: precisar ver o que foi revalidado recentemente e qual risco residual ainda existe.
-- Regra:
-  - nao usar este arquivo sozinho para autorizar mudanca
+### Evidências, decisões e histórico
+- Seguir o [resumo da auditoria](NONFINANCIAL_AUDIT_STATUS.md) até o [registro de evidências](SYSTEM_AUDIT_REGISTER.md). Conferir a versão antes de reutilizar o resultado.
+- Consultar [decisões aprovadas](CHANGELOG_GOVERNANCE.md) e a regra do domínio. [Decisões anteriores](DECISIONS.md) e [retrato de agosto](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md) preservam contexto.
 
 ### Governanca e conflito documental
 - Usar: `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`

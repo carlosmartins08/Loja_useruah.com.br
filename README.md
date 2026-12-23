@@ -22,6 +22,8 @@ Antes de mexer em algo importante:
 4. `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`, `docs/ARCHITECTURE.md` e `docs/CODEBASE_MAP.md` para estado real, fronteiras e localizacao tecnica.
 5. documento de dominio que autoriza a mudanca.
 
+Para localizar uma jornada, seus consumidores e as provas disponíveis, consulte o [Almanaque técnico](docs/almanaque/README.md).
+
 ## Estrutura do repositorio
 
 ### Pastas principais

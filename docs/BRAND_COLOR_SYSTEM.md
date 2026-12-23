@@ -12,6 +12,12 @@ Padronizar variacoes de cor em quatro camadas independentes para evitar retrabal
 3. Cores de estampa (`data/print-colors.json`)
 4. Cores e arquivos de mockup (`public/assets/products/mockups`)
 
+## Como ler os arquivos da versão 2
+
+O [índice cromático](../data/color-system.json) identifica o esquema 2.0. Na base `88804f9`, o campo `files` ainda inclui o sufixo `.v2.json`. Os arquivos presentes no repositório são os três JSON listados acima, sem `.v2`. Confira os caminhos antes de usá-los em uma integração.
+
+Use `displayName` para o nome exibido e preserve `name` onde já for usado como identificador técnico. `brandToken` relaciona a cor ao token da marca. Em produtos, consulte `allowedPrints` para as estampas permitidas, `supplierValidated` para a validação do fornecedor, `textColorSmall` para a legibilidade e `mockupPathTemplate` para localizar as vistas.
+
 ## Regras de logo
 - Logo oficial apenas em `dark` e `light`.
 - Arquivos oficiais:

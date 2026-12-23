@@ -1,0 +1,17 @@
+# 10 · Divergências e pendências
+
+Use este capítulo para encaminhar o achado ao lugar certo. As pendências da auditoria permanecem no [registro de achados](../SYSTEM_AUDIT_REGISTER.md), com síntese em [estado da frente](../NONFINANCIAL_AUDIT_STATUS.md).
+
+| Sinal encontrado | Próxima verificação | Onde resolver |
+|---|---|---|
+| Um prompt antigo manda abrir outra frente | Confrontar data, autorização e escopo do pedido vigente | [Frente ativa](../ACTIVE_FRONT.md) e [retomada](../NEXT_SESSION_TRIGGER.md) |
+| Um roteiro espera sucesso e o servidor recusa | Comparar as pré-condições e a primeira saída antecipada do handler | [Contratos](../API_CONTRACTS.md) e [provas da jornada](08-JORNADAS-E-CONTRATOS.md) |
+| Duas versões alteram o mesmo arquivo | Comparar cada lado com o ancestral comum e testar a intenção de cada mudança | [Histórico](11-HISTORICO-DE-CONSOLIDACAO.md) e revisão do recorte |
+| Um documento declara a capacidade pronta | Localizar a prova na mesma versão e ambiente ou delimitar a diferença | [Matriz oficial](../PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md) |
+| A mesma estratégia falha novamente | Verificar o aprendizado já registrado e trocar a hipótese ou o método | [Ciclo de vida documental](../DOCS_CLASSIFICATION.md) |
+
+**Exemplo.** O [roteiro de idempotência](../../scripts/qa/qa-order-checkout-authorization-idempotency.mjs) contempla criação bem-sucedida. Confira primeiro a guarda de SKU. O roteiro pode servir à futura prova positiva. Executá-lo repetidamente enquanto a guarda está fechada não esclarece a idempotência.
+
+Uma pendência útil identifica o comportamento afetado, a evidência, a dependência para desbloqueio e o critério de encerramento. Antes de abrir outra entrada, procure a existente pelo símbolo, rota ou identificador do achado.
+
+[Índice](README.md) · [Próximo capítulo](11-HISTORICO-DE-CONSOLIDACAO.md)

@@ -39,7 +39,7 @@ Aplicar governanca pratica para reduzir retrabalho, mudanca sem controle e perda
 2. Registro unico de mudanca:
 - Toda mudanca critica deve gerar entrada no `docs/CHANGELOG_GOVERNANCE.md`.
 3. Gate de liberacao (BAI07 / Service Validation and Testing):
-- Sem `docs/EXECUTION_TRACKING.md` atualizado como snapshot ativo e sem evidencia P0, nao liberar.
+- Exigir `docs/EXECUTION_TRACKING.md` atualizado com referência datada à prova P0 do ciclo para liberar.
 4. Pos-incidente (DSS02 + DSS03 / Incident + Problem):
 - Se `emergency`, RCA obrigatorio em ate 24 horas apos merge.
 5. Monitoramento (MEA01):

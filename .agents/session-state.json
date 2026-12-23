@@ -1,16 +1,16 @@
 {
-  "reviewedAt": "2026-11-11",
+  "reviewedAt": "2026-12-23",
   "branch": "main",
-  "status": "FRONT_SYSTEMIC_AUDIT_NONFINANCIAL",
+  "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
-  "objective": "Auditar o projeto de ponta a ponta contra implementacao, contratos e evidencias; priorizar correcoes independentes de pagamentos e banco de dados, reservados para a fase final.",
-  "activeFront": "FRONT_SYSTEMIC_AUDIT_NONFINANCIAL",
+  "objective": "B2 concluída na main ee7f1fd. Consolidar a continuidade da Missão I e conferir a PR nº 4. H1 é a próxima entrega do cronograma e exige autorização própria.",
+  "activeFront": "FRONT_MISSION_I_CONTINUITY",
   "resumeTrigger": {
     "entrypoint": "docs/NEXT_SESSION_TRIGGER.md",
     "mustRead": [
       "docs/ACTIVE_FRONT.md",
-      "docs/NONFINANCIAL_AUDIT_STATUS.md",
-      "docs/NEXT_SESSION_TRIGGER.md"
+      "docs/NEXT_SESSION_TRIGGER.md",
+      "docs/almanaque/README.md"
     ],
     "mustConfirm": [
       "onde o trabalho parou",
@@ -65,9 +65,10 @@
     "Commit 44bca23 registrou qa:community:revenue PASS vigente apenas para community_campaign_revenue_read_ownership_only em useruah_qa_community_revenue: fixture controlado, leitura por campanha do owner, agregado coerente, ownership negativo e bloqueio de papel nao financeiro. Não valida order, checkout, payment, webhook, production, shipping, referral ou attribution. Campaign/CampaignProduct permanecem PARCIAL, agora com evidência adicional de leitura/ownership de receita por campanha; nao autoriza maturidade financeira, payout real, reparo de dominio ou T1.",
     "FRONT_1_COMMUNITY_CAMPAIGNS encerrada/pausada como PARCIAL conscientemente limitado por BLOCKED_BY_MISSING_AUTHORIZED_NEXT_GATE. Não há autorização para avançar para financeiro completo, qa:base:roles, payout, checkout, payment ou nova frente sem decisão explícita posterior.",
     "2026-10-30: Correcao nao financeira em cadastro/perfil e mutacoes de Impact Review; npm run check PASS, git diff --check PASS; revisao independente de seguranca confirmou guard/contrato. Sem testes, runtime ou banco.",
-    "2026-10-30: Loja — filtro de segmento preserva categoria e Footer usa Linha autoral/segment=Customizada; Acessorios foi validado por codepoints como correto. npm run check PASS, git diff --check PASS; sem testes ou runtime."
+    "2026-10-30: Loja — filtro de segmento preserva categoria e Footer usa Linha autoral/segment=Customizada; Acessorios foi validado por codepoints como correto. npm run check PASS, git diff --check PASS; sem testes ou runtime.",
+    "Trinta recortes nao financeiros estao em cadeia local limpa audit/nonfinancial-registration-export-scope ate 383d3bf. O commit 404aa2f sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium e fallback storage; 383d3bf remove limite 40 indevido do CSV de cadastros e explicita que criticos/contagens da tela sao da pagina carregada. Teste de handler 8/8, check, UTF-8, diff, Chromium com API simulada e revisoes independentes passaram. Main continua misto com 319 caminhos pendentes alem desta documentacao; nao stagear em massa. Nenhum push, PR, CI remoto ou staging; cookie e store reais nao foram provados. Termos versionados aprovados ainda nao existem. Proximo passo: revisar a cadeia limpa para integracao/PR e buscar somente lacunas nao financeiras novas com evidencia. Filtro critico global/exportacao integral, corrida de PATCH de papel com cookie de logout, janela civil de campanha, reabertura de ticket, banco e pagamentos ficam na fase final."
   ],
-  "lastStep": "Trinta recortes nao financeiros estao em cadeia local limpa audit/nonfinancial-registration-export-scope ate 383d3bf. O commit 404aa2f sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium e fallback storage; 383d3bf remove limite 40 indevido do CSV de cadastros e explicita que criticos/contagens da tela sao da pagina carregada. Teste de handler 8/8, check, UTF-8, diff, Chromium com API simulada e revisoes independentes passaram. Main continua misto com 319 caminhos pendentes alem desta documentacao; nao stagear em massa. Nenhum push, PR, CI remoto ou staging; cookie e store reais nao foram provados. Termos versionados aprovados ainda nao existem. Proximo passo: revisar a cadeia limpa para integracao/PR e buscar somente lacunas nao financeiras novas com evidencia. Filtro critico global/exportacao integral, corrida de PATCH de papel com cookie de logout, janela civil de campanha, reabertura de ticket, banco e pagamentos ficam na fase final.",
+  "lastStep": "B2 aceita em ee7f1fd. CI da main 51297271653 aprovada. DB4 confirmada por comparação estática.",
   "blocked": false,
   "blockers": [],
   "externalDependencies": [
@@ -137,12 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "Prosseguir para a proxima jornada/dominio nao financeiro ainda sem cobertura suficiente; confrontar implementacao com contratos e comportamento.",
-    "Registrar achados em docs/SYSTEM_AUDIT_REGISTER.md com evidencia, severidade, impacto, confianca, dependencia e proximo responsavel.",
-    "Priorizar fundamentos, autorizacao/seguranca e bloqueadores, depois jornadas e operacoes nao financeiras, qualidade e documentacao.",
-    "Pagamentos, banco, schema, migrations e problemas de persistencia ficam reservados para fase final; anotar somente ponteiros evidentes sem investigar nem alterar.",
-    "Separar auditoria read-only das ondas de implementacao; corrigir itens autorizados independentes dos dominios reservados.",
-    "Preservar historico e evidencias anteriores sem trata-los como frente ativa."
+    "Conferir a base e o HEAD da PR nº 4 no GitHub. Se aberta, validar a CI e a revisão independente e aguardar autorização da direção para integrar os SHAs finais. Antes de iniciar H1, confirmar o pedido da direção."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",

@@ -39,3 +39,7 @@ Formatos e dimensoes:
 - Mark: `512x512`, `192x192`
 - Apple: `180x180`
 - Favicon: `16x16`, `32x32`, `.ico` com 16/32/48
+
+## Compartilhamento social
+
+Preparar a imagem em 1200 × 630 px e, se necessário, uma versão de alta densidade em 2400 × 1260 px. Conferir as dimensões reais e o recorte. Na base `88804f9`, [metadados](../../lib/seo/metadata.ts) e [layout](../../app/layout.tsx) apontam para `/brand/92ppi/logo-wordmark-dark1200x630.jpg`. Publicar um arquivo em `/social/` por si só não altera essa referência.

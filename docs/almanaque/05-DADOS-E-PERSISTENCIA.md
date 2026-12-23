@@ -1,0 +1,18 @@
+# 05 · Dados e persistência
+
+Para descobrir onde uma informação deveria estar, identifique o produtor, o leitor e o adaptador selecionado naquela execução.
+
+| Informação | Produtor ou leitor | Ponto de atenção |
+|---|---|---|
+| Item publicado | [Catálogo](../../lib/catalog-item-store.ts) | Conferir `publication_status` e a projeção usada na loja |
+| Participação em campanha | [Vínculos](../../lib/campaign-product-store.ts) e [campanha](../../lib/campaign-store.ts) | Um vínculo sozinho não prova que a campanha esteja disponível |
+| Carrinho | [Contexto](../../context/CartContext.tsx) e [chaves locais](../../lib/cart-storage.ts) | Separar convidado, conta e carrinho legado do navegador |
+| Pedido | [Store de pedidos](../../lib/order-store.ts) | Distinguir tentativa de criação, pedido persistido e repetição da solicitação |
+
+## Reconstrução do esquema declarado
+
+Consulte a [inicialização SQL](../../infra/mysql/init/001_payments.sql) e a sequência de [distribuição](../../infra/mysql/migrations/002_distribution_authority.sql), [idempotência](../../infra/mysql/migrations/003_order_creation_idempotency.sql) e [outbox](../../infra/mysql/migrations/004_payment_approved_outbox.sql). Procure também alterações posteriores ao `CREATE TABLE`, como a inclusão de `pricing_policy_json`.
+
+Confira a escolha do [runtime MySQL](../../lib/mysql-runtime.ts) e os caminhos de [armazenamento local](../../lib/dev-store.ts) no módulo em questão. A presença dos scripts demonstra a estrutura prevista. A versão aplicada e os dados reais exigem evidência do ambiente autorizado. Nunca incluir registros pessoais ou valores de configuração nas provas.
+
+[Índice](README.md) · [Próximo capítulo](06-INFRAESTRUTURA.md)

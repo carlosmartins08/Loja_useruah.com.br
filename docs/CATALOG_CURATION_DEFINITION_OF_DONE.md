@@ -129,7 +129,7 @@ CatalogItem deve possuir, no mínimo:
 - `docs/ORDERS_LOGISTICS_DEFINITION_OF_DONE.md`
 
 ## Fila oficial de execucao (snapshot ativo)
-Fonte de controle: `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` + `docs/EXECUTION_TRACKING.md`.
+Fonte de controle: `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` e provas de catálogo referenciadas em `docs/SYSTEM_AUDIT_REGISTER.md`.
 
 Ordem de ataque obrigatória:
 1. Fechar contratos e estados canônicos (`Artwork` e `CatalogItem`).

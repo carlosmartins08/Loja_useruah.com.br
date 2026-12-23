@@ -1,5 +1,7 @@
 # Decisions
 
+> Histórico de decisões. Conferir a regra na fonte do domínio e a evolução no [registro de decisões aprovadas](CHANGELOG_GOVERNANCE.md).
+
 ## 2026-07-19 - Promoção externa depende de manifesto verificável
 
 ### Contexto

@@ -1,5 +1,18 @@
 # Next Session Trigger
 
+## Gatilho canonico de retomada
+1. Ler a [frente ativa](ACTIVE_FRONT.md) e este gatilho. Confirmar pedido, branch, HEAD e alterações locais. A branch de trabalho pode diferir da base oficial.
+2. Aplicar a [classificação](DOCS_CLASSIFICATION.md) e a [hierarquia](README_DOCS_HIERARCHY.md). Localizar o cronograma e as decisões pelo [Almanaque](almanaque/README.md). Consultar apenas a [evidência](EXECUTION_TRACKING.md) afetada.
+3. Confirmar o último aceite, o próximo ID, os limites e a condição de parada. Na ausência de autorização, permanecer em leitura. W7 e W8 são históricos.
+4. Conferir a PR nº 4 separadamente. Se já integrada, validar a main resultante antes de registrar o fechamento da PR. Não inferir autorização de H1 a partir de B2.
+
+## Prompt curto para retomada
+Retome a Missão I após B2. Confira o estado da PR nº 4 e o escopo autorizado para H1. Preserve D1–D4 e o bloqueio de compra. Não inicie outra onda de auditoria.
+
+## Histórico até novembro de 2026
+
+Os títulos, comandos, frentes e autorizações abaixo descrevem a época do registro. Não são instruções para a sessão atual.
+
 Estado compacto da frente atual: `docs/NONFINANCIAL_AUDIT_STATUS.md`. Use a matriz de evidências antes de inferir maturidade a partir de snapshots históricos.
 
 Central de Ajuda no navegador (2026-11-11): Chromium local/headless em next dev respondeu 200. Busca sem resultado removeu aria-pressed das categorias e criou role=status com mensagem visivel como filho na arvore AX; busca com resultado exibiu contagem na regiao polite; FAQ abriu com Enter, aria-controls apontou para a resposta e fechou com Espaco; limpar busca restaurou categoria. Revisao independente nao achou defeito. Nao houve leitor de tela real, percurso completo por Tab ou mobile. Script temporario removido e servidor local encerrado. Proximo recorte: navegacao publica por teclado e layout mobile no Chromium local.
@@ -108,26 +121,8 @@ Objetivo: entender e auditar o projeto de ponta a ponta contra implementacao, co
 
 Pagamentos, banco de dados, esquema, migrations e problemas de persistencia ficam para a fase final. Nao investigar nem alterar esses domínios durante a fase atual; registrar apenas ponteiros evidentes para retomada final.
 
-## Gatilho canonico de retomada
-Toda nova sessao deve comecar por este gatilho, nesta ordem:
-1. Ler `docs/ACTIVE_FRONT.md`.
-2. Ler `docs/NEXT_SESSION_TRIGGER.md`.
-3. Ler `docs/EXECUTION_TRACKING.md`.
-4. Ler `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`.
-5. Confirmar verbalmente ou internamente:
-   - onde o trabalho parou;
-   - o que ja foi provado;
-   - qual e a frente unica ativa;
-   - qual e o proximo passo exato;
-   - qual e a condicao de pivot para evitar loop;
-   - se W7 e W8 estao sendo tratados como historico com metadados suficientes, sem inventar detalhes.
-6. So depois executar.
-
-## Prompt curto para retomada
-`Retome FRONT_SYSTEMIC_AUDIT_NONFINANCIAL. Audite e corrija em ondas pequenas os dominios nao financeiros, comparando codigo e comportamento com contratos e documentacao sem tratar docs como prova. Registre achados com evidencia, severidade, impacto, confianca e proximo responsavel em docs/SYSTEM_AUDIT_REGISTER.md. Pagamentos, banco, schema, migrations e problemas de persistencia ficam reservados para a fase final; nao investigar nem alterar agora, apenas apontar dependencias evidentes.`
-
 ### Prompt anterior, concluído pelo recorte comprovado
-Use este prompt literalmente ou com ajuste minimo:
+Exemplo encerrado. Não executar como instrução atual.
 
 `Confirme FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS como frente unica ativa. Execute somente o inventario tecnico e contratual de payment.approved, webhook inbox, transacao de aprovacao e outbox duravel, sem alterar codigo e sem executar gate funcional. Preserve FRONT_ORDER_CHECKOUT_PAYMENT_READINESS como PARCIAL fortalecida, nao DONE, e preserve cbdfc91/f1645a2, 349b21f/92778d6 e 90519b0/0b027bc. Nao toque provider real, HML, cutover, producao/envio, Dimona, affiliate, referral, attribution, comissoes ou payout.`
 
@@ -144,15 +139,11 @@ Se qualquer item acima for `NAO`, parar e corrigir a leitura antes de implementa
 ## Protocolo de continuidade operacional
 - `docs/ACTIVE_FRONT.md` passa a ser a memoria operacional canonica da frente em aberto.
 - `.agents/session-state.json` espelha o mesmo estado em formato legivel por maquina.
-- `docs/EXECUTION_TRACKING.md` continua como snapshot macro e ponte para historico.
+- O [retrato de agosto](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md) serve apenas para consulta histórica.
 - Se a sessao encerrar com bloqueio, registrar o bloqueio em `docs/ACTIVE_FRONT.md` e `.agents/session-state.json` antes de parar.
 
 ## Regra de retomada obrigatoria
-1. Ler antes de agir:
-   - `docs/ACTIVE_FRONT.md`
-   - `docs/NEXT_SESSION_TRIGGER.md`
-   - `docs/EXECUTION_TRACKING.md`
-   - `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`
+1. Aplicar o [gatilho de retomada](#gatilho-canonico-de-retomada) e consultar conforme o recorte:
    - `.agents/session-state.json`
    - `docs/ROUTES.md`
    - `docs/JOURNEY_MATRIX_BY_ROLE.md`
@@ -270,7 +261,7 @@ As entradas seguintes registram autorizacoes, evidencias e limites de frentes an
 - QA_ROLE_CLOSURE_ALIAS_QUARANTINE registrada como segunda acao tecnica da FRONT_QA_GATE_GOVERNANCE_CLEANUP. Commit tecnico: 9ae24f3 chore(qa): quarantine role closure alias. qa:role:closure foi colocado em quarentena/fail-fast explicito para evitar falso PASS e falsa cobertura de fechamento por papeis. qa:role:closure nao e evidencia funcional vigente. Eventual retomada de role closure exige recorte isolado e autorizacao humana explicita. qa:base:roles e pr:premerge permanecem inalterados nesta acao. Esta acao nao executa gates funcionais e nao valida maturidade completa do sistema. Esta acao nao altera produto, dominio, RBAC, migrations ou fluxos de negocio. Financeiro, pedido, checkout, pagamento, webhook, producao/envio, affiliate, referral, attribution, payout e Dimona continuam fora. T1 permanece nao iniciado.
 - QA_BASE_ROLES_ALIAS_QUARANTINE registrada como terceira acao tecnica da FRONT_QA_GATE_GOVERNANCE_CLEANUP. Commit tecnico: 4390f1a chore(qa): quarantine base roles alias. qa:base:roles foi colocado em quarentena/fail-fast explicito para evitar falso PASS e falsa cobertura de maturidade por papeis. qa:base:roles nao e evidencia funcional vigente. Eventual retomada de base roles exige decomposicao em recortes isolados e autorizacao humana explicita. pr:premerge permanece inalterado nesta acao. Esta acao nao executa gates funcionais e nao valida maturidade completa do sistema. Esta acao nao altera produto, dominio, RBAC, migrations ou fluxos de negocio. Financeiro, pedido, checkout, pagamento, webhook, producao/envio, affiliate, referral, attribution, payout e Dimona continuam fora. T1 permanece nao iniciado.
 - Pausa autorizada: a frente neutralizou qa:catalog, qa:full, qa:role:closure e qa:base:roles como aliases de risco para falso PASS e falsa cobertura. pr:premerge permanece governanca estatica de PR, nao evidencia funcional vigente. qa:catalog:persisted permanece historico/referencial, nao evidencia vigente de autoridade de catalogo. Os gates vigentes separados sao qa:catalog:curation, qa:catalog:authority e qa:catalog:lifecycle. Esta pausa nao valida maturidade completa do sistema nem pedido, checkout, pagamento, webhook, producao/envio, affiliate, referral, attribution, payout ou Dimona. Proximo avanco bloqueado por BLOCKED_BY_MISSING_NEXT_FRONT_AUTHORITY; T1 permanece nao iniciado.
-- Por autorizacao humana explicita, FRONT_ORDER_CHECKOUT_PAYMENT_READINESS aberta como frente ativa. Objetivo: readiness interno de pedido, checkout, webhook assinado e status, com MySQL QA isolado e sessao real. Esta frente nao e cutover externo e nao valida pagamento homologado com provedor real. Producao/envio, Dimona, affiliate, referral, attribution, comissoes e payout permanecem fora. Primeiro passo: inventario tecnico e documental sem alteracao de codigo.
+- **Registro histórico de abertura, sem autorização vigente.** FRONT_ORDER_CHECKOUT_PAYMENT_READINESS aberta como frente ativa. Objetivo: readiness interno de pedido, checkout, webhook assinado e status, com MySQL QA isolado e sessao real. Esta frente nao e cutover externo e nao valida pagamento homologado com provedor real. Producao/envio, Dimona, affiliate, referral, attribution, comissoes e payout permanecem fora. Primeiro passo: inventario tecnico e documental sem alteracao de codigo.
 - `real-payments-cutover` permanece dependencia externa bloqueada e nao deve ser reaberta como frente atual.
 - `npm run qa:campaign:authority` passou em MySQL QA local isolado, com schema `001`/`002`, provando persistencia de `Campaign` e `CampaignProduct` apos reinicio sem fallback dos dados locais obsoletos; os caches locais de campanha foram restaurados ao fim do gate.
 - Em 2026-07-28, `npm run qa:campaign:impact` passou em `useruah_qa_campaign_impact` no host `localhost`, usando somente `QA_DATABASE_URL`, distinta de `DATABASE_URL`, com schemas `001_payments.sql` e `002_distribution_authority.sql`. A base principal `useruah` foi preservada: a campanha criada existe uma vez na QA e zero vezes nela. O gate provou criacao, submissao, bloqueio por revisao pendente, aprovacao da revisao, ativacao, pausa e reativacao; chamou somente endpoints de campanhas e revisoes de impacto. `.tmp-store/active-agent-plan.json` permaneceu ausente. Nao houve pedido, checkout, pagamento, webhook, falha funcional reproduzivel, `CAMPAIGN_*_REPAIR` ou inicio de T1. `Campaign` e `CampaignProduct` seguem `PARCIAL`.
@@ -329,7 +320,7 @@ Revisão independente aprovou os alts específicos para as artes editoriais. Oco
 `POST /api/auth/login`, `POST /api/auth/register` e ambos os sucessos de `PATCH /api/auth/session/active-role` agora enviam `Cache-Control: private, no-store`. A revisão independente confirmou preservação de status, payload e cookies; contratos sincronizados. `npm run check` e `git diff --check` passaram, sem teste/runtime.
 
 ### Próxima ação
-Mapear estaticamente autorização efetiva para rotas públicas e namespaces não financeiros. Não rodar `qa:role:journeys` (mistura papéis/domínios e remove `.next`) nem `qa:auth:cookie` (inclui pedidos). `docs/EXECUTION_TRACKING.md` contém snapshot de 2026-08 explicitamente marcado como histórico; `ACTIVE_FRONT`/`NEXT_SESSION_TRIGGER` definem a frente atual.
+Mapear estaticamente autorização efetiva para rotas públicas e namespaces não financeiros. Não rodar `qa:role:journeys` (mistura papéis/domínios e remove `.next`) nem `qa:auth:cookie` (inclui pedidos). O [registro de agosto](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md) preserva o estado daquele ciclo; `ACTIVE_FRONT`/`NEXT_SESSION_TRIGGER` definem a frente atual.
 
 ### Onda concluída — matriz `/account/*`
 A matriz de workflow foi alinhada ao guard real: acesso somente `customer`;  os outros papéis vão às próprias homes. Revisão independente confirmou com `ROUTES.md`; `/register` permanece separado. Nenhuma regra do runtime foi alterada.

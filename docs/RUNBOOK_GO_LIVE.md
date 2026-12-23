@@ -145,7 +145,7 @@ Objetivo: colocar o projeto em producao comercial com controle de risco operacio
   - escalar trafego ou manter rampa com base em dados dos 2 primeiros dias
 
 ## Evidencias obrigatorias
-- `docs/EXECUTION_TRACKING.md` atualizado como snapshot ativo do ciclo
+- `docs/EXECUTION_TRACKING.md` atualizado com referência datada ao estado e às provas do ciclo
 - `docs/CHANGELOG_GOVERNANCE.md` atualizado
 - Referencia operacional: `docs/PAYMENTS_GATEWAY_REAL_CUTOVER_RUNBOOK.md`
 

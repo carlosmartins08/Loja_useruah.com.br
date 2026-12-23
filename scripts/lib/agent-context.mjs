@@ -8,10 +8,11 @@ const AUTHORITY_DOCS = [
   'docs/NEXT_SESSION_TRIGGER.md',
   'docs/DOCS_CLASSIFICATION.md',
   'docs/README_DOCS_HIERARCHY.md',
-  'docs/EXECUTION_TRACKING.md',
+  'docs/almanaque/README.md',
+  'docs/NONFINANCIAL_AUDIT_STATUS.md',
   'docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md',
   'docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md',
-  'docs/DECISIONS.md',
+  'docs/CHANGELOG_GOVERNANCE.md',
   'docs/ARCHITECTURE.md',
 ];
 
@@ -395,11 +396,13 @@ function parseActiveFront(text) {
   const statusMatch = text.match(/Status da frente:\s*`([^`]+)`/i);
   const objectiveMatch = text.match(/## Objetivo atual\s*\n([\s\S]*?)\n## /i);
   const branchMatch = text.match(/Branch:\s*`([^`]+)`/i);
+  const nextStep = text.match(/(?:^|\n)## Proximo passo exato[ \t]*\r?\n([\s\S]*?)(?=\n## |$)/);
 
   return {
     status: statusMatch?.[1] ?? null,
     objective: objectiveMatch?.[1]?.trim().replace(/\n+/g, ' ') ?? null,
     branch: branchMatch?.[1] ?? null,
+    nextStep: nextStep?.[1]?.trim(),
   };
 }
 
@@ -415,7 +418,14 @@ export function buildAgentPlan(root = process.cwd(), contextText = '') {
   const requestType = classifyRequestType(contextText);
   const requestPlan = requestType === 'systemic_nonpayment_audit' ? SYSTEMIC_NONPAYMENT_AUDIT_PLAN : requestType === 'audit_360' ? AUDIT_360_PLAN : requestType === 'coherence_audit' ? COHERENCE_AUDIT_PLAN : null;
   const executionPlan = requestType === 'execution_plan' ? EXECUTION_PLAN : null;
-  const selected = requestPlan || executionPlan || (front === 'FRONT_SYSTEMIC_AUDIT_NONFINANCIAL' ? SYSTEMIC_NONPAYMENT_AUDIT_PLAN : AGENT_PLANS[front]) || {
+  const continuityPlan = front === 'FRONT_MISSION_I_CONTINUITY' && objective ? {
+    currentMission: objective,
+    requiredAgents: ['Executive Orchestrator', 'Project Brain', 'Governance Guardian'],
+    supportOffices: ['Documentation Office'],
+    nextActions: activeFront.nextStep ? [activeFront.nextStep] : ['Consultar o gatilho de retomada antes de agir.'],
+    stopCondition: 'Sem autorização específica, manter somente leitura. Compra pública bloqueada. Preservar D1–D4 e GATE-10.',
+  } : null;
+  const selected = requestPlan || executionPlan || continuityPlan || (front === 'FRONT_SYSTEMIC_AUDIT_NONFINANCIAL' ? SYSTEMIC_NONPAYMENT_AUDIT_PLAN : AGENT_PLANS[front]) || {
     currentMission: 'Manter continuidade e roteamento enquanto a frente nao estiver mapeada.',
     requiredAgents: ['Executive Orchestrator', 'Project Brain', 'Governance Guardian'],
     supportOffices: ['Documentation Office'],

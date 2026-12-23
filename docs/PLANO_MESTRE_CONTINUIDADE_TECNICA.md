@@ -10,15 +10,35 @@ Definir um quadro unico de continuidade para o projeto evoluir sem reabrir fase,
 - Este documento nao redefine fase de produto.
 - Escopo oficial da fase atual continua em `docs/FASE_1_VENDA_DE_PRODUTO.md`.
 - Maturidade real continua em `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`.
-- `docs/EXECUTION_TRACKING.md` entra apenas como snapshot ativo e evidencia recente do ciclo.
+- Consultar `docs/DOCS_CLASSIFICATION.md` para distinguir evidências da frente e referências históricas.
 - Pagamento real continua na trilha transversal `docs/PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md`.
 - Planejamento por superficie continua em `docs/PLANO_DESENVOLVIMENTO.md`, `docs/PLANO_DESENVOLVIMENTO_FRONTEND.md` e `docs/PLANO_DESENVOLVIMENTO_BACKEND.md`.
+
+## Estratégia de produto orientada ao resultado
+
+**Que trabalho o cliente consegue concluir e quem responde se algo sair do previsto?** Essa pergunta orienta a escolha entre iniciativas já permitidas pela [frente ativa](ACTIVE_FRONT.md). Na venda, o cliente quer receber a peça escolhida e saber a quem recorrer se houver um problema. Para avaliar uma mudança, siga o pedido até o ponto em que o resultado prometido pode ser verificado.
+
+Julien Bek propõe em [Services: The New Software](https://sequoiacap.com/article/services-the-new-software) (Sequoia Capital, 05/03/2026) que uma empresa pode entregar o trabalho que o comprador já delega. Ele distingue a ferramenta que auxilia o profissional do serviço que assume a execução e separa tarefas de regras claras das decisões que exigem julgamento.
+
+### Como escolher o próximo recorte
+
+1. **Localizar o trabalho delegado.** Identificar quem hoje coordena a tarefa, quem a executa e qual erro, espera ou retrabalho justifica intervenção. Confirmar a demanda com evidência da operação. Uma atividade já terceirizada é uma pista sobre o que alguém aceita delegar. A disposição de pagar continua sendo uma hipótese até ser demonstrada.
+2. **Delimitar a entrega.** Entre alternativas de risco e valor semelhantes, preferir uma tarefa recorrente com entrada conhecida, responsável definido e resultado verificável. Identificar como o beneficiário recebe o resultado pelo canal que já utiliza. Verificar se a mudança apenas deslocou esforço para suporte, artista ou fornecedor.
+3. **Separar execução e julgamento.** Regras estáveis podem orientar validações determinísticas. Em caso de ambiguidade, indicar quem decide, qual informação falta e como retomar. Antes de ampliar a autonomia, examinar exceções e correções, validar a nova regra e manter uma forma segura de interromper a execução.
+4. **Comparar antes de expandir.** Usar a mesma unidade, período comparável e fonte de dados. Avaliar conclusão correta junto com esforço humano e erros. Sem uma linha de base, registrar o que falta medir. Uma melhoria técnica isolada não demonstra ganho operacional.
+
+### Exemplo de decisão na loja
+
+Se a cor e o tamanho não identificarem uma variante única, selecionar a primeira opção em estoque transfere ao cliente o risco de receber a peça errada. A decisão a investigar é como a equipe de catálogo pode resolver a ambiguidade antes da oferta. O cliente continua responsável pela escolha da peça. A [jornada de compra](almanaque/08-JORNADAS-E-CONTRATOS.md) localiza a interrupção atual.
+
+Para avaliar uma solução futura, comparar a proporção de seleções válidas que chegam ao pedido com o SKU correto, usando todas as tentativas válidas como denominador. Acompanhar também pedidos com variante incorreta e correções manuais. Uma operação que bloqueia todas as tentativas pode ter zero erros de expedição sem concluir uma única compra.
+
+Esses critérios orientam priorização e aceite. Permanecem vigentes o [escopo comercial](FASE_1_VENDA_DE_PRODUTO.md), as [regras de IA](AI_RULES.md) e as responsabilidades dos parceiros. Mudanças de preço, modelo de negócio, coleta de dados ou autonomia exigem decisão própria.
 
 ## Quadro unico de continuidade
 
 ### Agora
-- Fase 1 comercial: `IMPLEMENTADO` em ambiente controlado.
-- Fase 1 funcional: fechada.
+- O ciclo anterior registrou a Fase 1 como fechada em ambiente controlado. Para avaliar a venda na versão em análise, verificar a linha de criação de pedido na [matriz oficial](PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md) e os critérios da [Fase 1](FASE_1_VENDA_DE_PRODUTO.md). A prova anterior não cobre bloqueios posteriores.
 - `auth/session`: contrato preservado e identidade durável implementada em W1; `qa:auth:cookie` e `qa:auth:restart` passaram no MySQL local controlado. HML e produção ainda dependem de prova no ambiente-alvo.
 - `catalogo`: W2 fechou `catalog_items` como autoridade única no MySQL local controlado; fallback para `.tmp-store` foi removido e a prova de reinício passou. HML e produção ainda dependem de prova no ambiente-alvo.
 - `artwork/impact-review`: W3 fechou autoridade MySQL local controlada, adaptou os consumidores assíncronos e provou curadoria e reinício. Campanhas, referral e HML/produção continuam pendentes.
@@ -83,11 +103,11 @@ Regra:
 
 ### Etapa 2 - Baseline
 Se a Etapa 1 terminar em `GO` ou `GO CONDICIONADO` sem risco de regressao de fluxo:
-- atualizar `docs/EXECUTION_TRACKING.md` com evidencia recente do ciclo
+- registrar provas na fonte da frente conforme `docs/DOCS_CLASSIFICATION.md`
 - atualizar `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` se a maturidade real subir
 - registrar decisao em `docs/CHANGELOG_GOVERNANCE.md`
 - distinguir explicitamente:
-  - Fase 1 funcional fechada
+  - estado funcional da Fase 1 sustentado pela prova da jornada na versão avaliada
   - Fase 1 producao ainda condicionada ate aceite final de producao
 
 ### Etapa 3 - Frentes internas serializadas

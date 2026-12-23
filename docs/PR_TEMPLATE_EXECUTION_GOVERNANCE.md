@@ -117,7 +117,8 @@ Observacao de gate automatizado:
 
 ## 9) Checklist anticonflito (gate)
 - [ ] Nao dupliquei regra em documento paralelo.
-- [ ] Atualizei apenas o documento fonte do dominio afetado.
+- [ ] Atualizei a regra na fonte do domínio afetado.
+- [ ] Se o [controle de PR crítica](../scripts/gates/critical-pr-gate.mjs) se aplica, incluí no diff uma evidência datada em `docs/EXECUTION_TRACKING.md` e a decisão com impacto em `docs/CHANGELOG_GOVERNANCE.md`. Referenciei a fonte do domínio sem replicar a regra.
 - [ ] Se alterei regra global, atualizei `docs/DOCS_CLASSIFICATION.md`, `docs/README_DOCS_HIERARCHY.md` e, se necessario, `docs/EXECUTION_CONSOLIDATED_MASTER.md` como crosswalk apenas.
 - [ ] Se alterei rota/UI, alinhei `docs/ROUTE_DEFINITION_OF_DONE.md`.
 - [ ] Se alterei criterio de PR, alinhei este template e o baseline COBIT/ITIL.

@@ -14,7 +14,7 @@ Criar uma visao unica de realidade entre fase, dominio, entidade, superficie e m
   3. documento oficial da fase
   4. documento oficial do dominio
 - Em caso de conflito de maturidade, prevalece o runtime validado mais recente registrado em:
-  - `docs/EXECUTION_TRACKING.md` como snapshot/evidencia recente
+  - evidência do domínio com versão e ambiente identificados conforme a [classificação documental](DOCS_CLASSIFICATION.md)
   - gates oficiais
   - codigo atual
 
@@ -31,7 +31,7 @@ Criar uma visao unica de realidade entre fase, dominio, entidade, superficie e m
 | Classificacao | Dominio | Entidade / Capacidade | Superficie principal | Status documental | Status runtime | Fonte canonica | Decisao atual |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Fase 1 | venda | `CatalogItem` publicado | `/shop`, `/product/[id]`, `/api/catalog-items` | `IMPLEMENTADO` | `IMPLEMENTADO` | `docs/FASE_1_VENDA_DE_PRODUTO.md`, `docs/CATALOG_CURATION_DEFINITION_OF_DONE.md` | manter como base unica de venda |
-| Fase 1 | venda | `Order` + checkout | `/cart`, `/checkout`, `/api/orders`, `/api/payments/*` | `IMPLEMENTADO` | `IMPLEMENTADO` | `docs/FASE_1_VENDA_DE_PRODUTO.md`, `docs/PAYMENTS_DEFINITION_OF_DONE.md` | nao duplicar em fases posteriores |
+| Fase 1 | venda | `Order` + checkout | `/cart`, `/checkout`, `/api/orders`, `/api/payments/*` | `IMPLEMENTADO` | `BLOQUEADO` para criar pedido pela vitrine em `88804f9` | `docs/FASE_1_VENDA_DE_PRODUTO.md`, `docs/PAYMENTS_DEFINITION_OF_DONE.md` | A [guarda de SKU](../lib/product-purchase-readiness.ts) interrompe o [POST](../app/api/orders/route.ts) antes da leitura do corpo. Reavaliar com vínculo de variante comprovado e teste de criação. A leitura de pedidos existentes e os pagamentos ficam fora desta conclusão. |
 | Fase 1 | venda | `OrderItemSnapshot` fase atual | checkout e status do pedido | `IMPLEMENTADO` | `IMPLEMENTADO` com `snapshotVersion=phase1-v1` | `docs/FASE_1_VENDA_DE_PRODUTO.md`, `lib/order-store.ts` | manter e nao inventar extensoes nao implementadas |
 | Fase 1 | suporte | ticket e contexto 360 | `/account/support`, `/api/tickets`, `/api/support/orders/[orderId]/context` | `IMPLEMENTADO` | `IMPLEMENTADO` | `docs/SUPPORT_TICKETS_DEFINITION_OF_DONE.md` | manter como suporte minimo oficial |
 | Fase 2 | campanhas | `MovementCampaign` basico | `/community/campaigns`, `/api/campaigns` | `PARCIAL` | `PARCIAL` | `docs/FASE_2_MOVIMENTOS_CAMPANHAS_E_AFILIADOS.md`, `lib/campaign-store.ts` | tratar como camada parcial, nao como ecossistema completo |

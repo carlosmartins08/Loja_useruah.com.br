@@ -1,6 +1,6 @@
 # AI Agents Routing Matrix
 
-Data de revisao: 2026-10-30
+Data de revisao: 2026-12-23
 
 ## Objetivo
 Traduzir a estrutura operacional de agentes deste projeto para uso real, sem criar duplicidade de autoridade e sem ignorar a frente ativa.
@@ -24,12 +24,12 @@ Regra pratica:
 - se o agente encontra bloqueio, ele registra e escala em vez de improvisar
 
 ## Fonte de verdade
-Ordem de precedencia para este projeto:
+Ordem de consulta para este projeto:
 1. `docs/ACTIVE_FRONT.md`
 2. `docs/NEXT_SESSION_TRIGGER.md`
 3. `docs/DOCS_CLASSIFICATION.md`
 4. `docs/README_DOCS_HIERARCHY.md`
-5. `docs/EXECUTION_TRACKING.md`
+5. `docs/almanaque/README.md` para decisões e cronograma. Usar `docs/NONFINANCIAL_AUDIT_STATUS.md` apenas para evidências históricas.
 6. `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`
 7. `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`
 8. `docs/ARCHITECTURE.md`
@@ -37,7 +37,7 @@ Ordem de precedencia para este projeto:
 10. `.agents/session-state.json`
 11. `scripts/lib/agent-context.mjs`
 
-Se houver conflito, a frente ativa e o plano mestre do projeto mandam no curto prazo.
+Para conflitos, aplicar a hierarquia de autoridade de `docs/DOCS_CLASSIFICATION.md`.
 
 Regra para estado derivado:
 - `.agents/session-state.json` e um espelho operacional e nao pode vencer `docs/ACTIVE_FRONT.md`.
@@ -48,15 +48,10 @@ Nota:
 - a pasta `.ai-agents` nao faz parte da camada ativa deste repositorio
 - se existir em outro workspace, ela pode servir como referencia externa, mas nao como autoridade local
 
-## Leitura honesta do estado atual
-A frente ativa e `FRONT_SYSTEMIC_AUDIT_NONFINANCIAL`, conforme `docs/ACTIVE_FRONT.md`.
-O trabalho compara codigo, contratos, jornadas e evidencias; documentacao existente e referencia a validar, nao prova isolada.
-Pagamentos, banco de dados, schema, migrations e problemas de persistencia estao reservados para a fase final. Revisoes atuais devem limitar-se a anotar dependencias evidentes para essa fase.
+## Retomada da Missão I
 
-Conclusao pratica:
-- envolver especialistas por dominio e por etapa, com escopo e retorno verificavel;
-- priorizar fundamentos/seguranca e bloqueadores, depois jornadas nao financeiras, operacoes, qualidade e documentacao;
-- separar auditoria read-only da implementacao e evitar tarefas dependentes dos dominios estacionados.
+A frente vigente é definida em [ACTIVE_FRONT](ACTIVE_FRONT.md). Consultar o [gatilho](NEXT_SESSION_TRIGGER.md) para separar a continuidade da PR nº 4 da próxima entrega H1. O roteamento orienta a leitura e não autoriza execução. A auditoria sistêmica anterior só deve ser reaberta mediante pedido e evidência nova.
+Selecionar o responsável pelo recorte, separar implementação e revisão e manter as restrições da direção.
 
 ## Matriz de roteamento por fase
 

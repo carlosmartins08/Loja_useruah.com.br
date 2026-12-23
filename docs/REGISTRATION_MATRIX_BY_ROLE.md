@@ -8,7 +8,7 @@ Owner: Produto + Engenharia + Operacoes
 
 ## Estado atual de funcionamento
 - Runtime de sessao suporta `customer`, `artist`, `community_manager`, `affiliate`, `supplier`, `curator`, `support_agent`, `production_operator`, `finance_admin` e `platform_admin`.
-- Cada papel acima ja possui home canonica documentada em [ROUTES.md](/c:/Users/leobe/Documents/Aplicacao_vibe%20code_CarlosHenrique/Loja_%20UseRuah.com.br/docs/ROUTES.md).
+- Cada papel acima ja possui home canonica documentada em [ROUTES.md](ROUTES.md).
 - O ponto sensivel nao e mais “falta de rota”, e sim manter contrato coerente entre rota, guard e backend.
 
 ## Matriz por papel
