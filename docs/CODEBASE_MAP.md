@@ -199,6 +199,7 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
   - `components/commerce/CartDrawer.tsx`
   - `components/checkout/CheckoutPageView.tsx`
   - `context/CartContext.tsx`
+  - `lib/cart-storage.ts` — revisões, reserva e recuperação local
 - API:
   - `app/api/orders/route.ts`
   - `app/api/orders/[orderId]/cancel/route.ts`

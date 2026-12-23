@@ -20,6 +20,19 @@ Em PR crítica, seguir a seção 9 do [modelo de governança](PR_TEMPLATE_EXECUT
 - Na árvore de `7aba6d7`, aproveitar os cenários de compra suspensa, oferta estruturada, ausência de navegação e preservação do carrinho legado. Usar a prontidão atual. Não incorporar as alterações de termos nem recriar o módulo antigo de disponibilidade.
 - Preservar os testes atuais de snapshots e adaptar os cenários de isolamento e mesclagem no login. Os testes antigos usam funções ausentes na base. Manter a recusa 409 por `sku_mapping_unavailable` antes da leitura do pedido e as recusas de variante inexistente ou sem estoque. Nenhum teste histórico incorporado nesta etapa.
 
+### 23/12/2026 · H1 · validação local sobre ed282f5
+
+- PR nº 4 integrada em ed282f5 (pais ee7f1fd e 7cab811). H1 ainda sem aceite. Provas abaixo com dados sintéticos, sem banco, pedido ou pagamento.
+- 306247f · Adaptados os cenários de opções e acessibilidade. O mapeador e o componente preenchiam lacunas com tamanhos, estampa e embalagem sem cadastro. Seis dos sete novos cenários falharam antes da correção. Listas vazias e mensagens sob consulta preservam opções reais, inclusive Único. `npm run test:catalog-presentation` passou 10/10. Chromium offline com ProductInteractive isolado confirmou Tab, Enter e Espaço nos quatro grupos. O Guia de Medidas preexistente segue sem conteúdo.
+- Árvore de 7aba6d7 · Reutilizados os cenários de suspensão e ausência de oferta, descartados módulo obsoleto e mudanças de termos. `npm run test:product-purchase-readiness` passou 12/12. Renderização isolada com filhos e efeitos simulados, sem prova de navegação ponta a ponta. [POST e resolvedor](../tests/order-purchase-guard.test.mjs) exercitados separadamente. Combinações vendáveis dependem de S1/S2.
+- Carrinho · Substituídas as chamadas históricas incompatíveis por provas com snapshots atuais, releitura e [provider com armazenamento simulado](../tests/cart-provider-recovery.test.mjs). `npm run test:cart-storage` passou 10/12. Falha de leitura interpretada como ausência permite sobrescrever a conta com lista vazia. Falha de remoção deixa a revisão visitante acessível a outra conta porque o recibo só existe no destino.
+
+#### Complemento V2.6.1 · 23/12/2026
+
+- A direção incluiu ambos os P1 e determinou isolamento do visitante sem procedência. O [contrato da jornada](almanaque/08-JORNADAS-E-CONTRATOS.md) delimita a recuperação. A prova antiga de ordem exata das chamadas passou a exigir a reserva antes da conta e o recibo antes da limpeza. O visitante v1 antigo continua coberto separadamente.
+- Validação local de test:cart-storage passou de 10/12 para 29/29. Inclui leitura inconclusiva, registro parcialmente inválido, falhas de gravação e limpeza, retomada com nova revisão, concorrência e soma fora do intervalo seguro. O [ensaio de Chromium](../tests/cart-provider-browser.mjs) passou 6/6 via node tests/cart-provider-browser.mjs com React StrictMode, sessões sintéticas e duas abas offline. Reproduziu e corrigiu a reexibição de A em A → B → A sob trava ocupada. Revisão independente do recorte sem P0–P2 aberto.
+- Para 03B, repetir os cenários de troca e reenvio com identidade real de teste quando autorizada. Esta prova local não comprova autenticação integrada, persistência entre dispositivos ou homologação. A CI e a integração devem ser conferidas pelo SHA da PR.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

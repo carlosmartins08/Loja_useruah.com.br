@@ -1,13 +1,13 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { composeCampaignPrice, type MovementMarkupSnapshot } from '@/lib/campaign-pricing';
 import { useUser } from '@/context/UserContext';
 import {
-  GUEST_CART_STORAGE_KEY,
+  ACTIVE_GUEST_KEY,
+  createCartStorage,
   getUserCartStorageKey,
   mergeCartLines,
-  mergeGuestCartSnapshot,
   parseCartStorageSnapshot,
   type CartStorageSnapshot,
 } from '@/lib/cart-storage';
@@ -142,148 +142,127 @@ function createCartRevision() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 }
 
-function readCartSnapshot(key: string): CartStorageSnapshot<CartItem> | null {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const snapshot = parseCartStorageSnapshot<CartItem>(JSON.parse(raw));
-    if (!snapshot) return null;
-    const items = snapshot.items
-        .filter((item): item is CartItem => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
-        .map((item) => normalizeCartItem(item))
-        .filter((item) => item.id.trim().length > 0 && item.variantId.trim().length > 0);
-    return {
-      ...snapshot,
-      items: mergeCartLines(items, []).map((item) => applyPricingToCartItem(item, item.quantity)),
-    };
-  } catch {
-    return null;
-  }
+function reprice(items: CartItem[]) {
+  return mergeCartLines(items, []).map(item => applyPricingToCartItem(item, item.quantity));
 }
 
-function writeCartSnapshot(key: string, snapshot: CartStorageSnapshot<CartItem>) {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(snapshot));
-    return true;
-  } catch {
-    return false;
+function parseSnapshot(raw: unknown) {
+  const snapshot = parseCartStorageSnapshot<CartItem>(raw);
+  if (!snapshot) return null;
+  for (const item of snapshot.items) {
+    if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+        !Number.isSafeInteger(item.quantity) || item.quantity < 1 ||
+        !Number.isFinite(item.basePrice ?? item.price) ||
+        (item.variantId !== undefined && (typeof item.variantId !== 'string' || !item.variantId.trim()))) return null;
   }
+  const items = reprice(snapshot.items.map(normalizeCartItem));
+  return items.every(item => Number.isSafeInteger(item.quantity)) ? { ...snapshot, items } : null;
 }
+
+const storage = createCartStorage(parseSnapshot, createCartRevision, reprice);
+const lockName = 'ruah-cart:storage';
+const emptyGift = { isGift: false, message: '', premiumPackage: false };
+
+type CartSession = {
+  id: symbol;
+  key: string;
+  saved: string | undefined;
+  snapshot: CartStorageSnapshot<CartItem> | null;
+  open: boolean;
+  gift: typeof emptyGift;
+};
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isSessionReady, userId } = useUser();
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [cartOwnerKey, setCartOwnerKey] = useState<string | null>(null);
-  const [isCartHydrated, setIsCartHydrated] = useState(false);
-  const [cartRevision, setCartRevision] = useState('');
-  const [mergedGuestRevision, setMergedGuestRevision] = useState<string | undefined>();
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [gifting, setGifting] = useState({ isGift: false, message: '', premiumPackage: false });
-  const activeCartKey = isAuthenticated ? getUserCartStorageKey(userId) : GUEST_CART_STORAGE_KEY;
+  const key = !isSessionReady ? null : isAuthenticated ? getUserCartStorageKey(userId) : ACTIVE_GUEST_KEY;
+  const owner = useRef<CartSession | null>(null);
+  const [view, setView] = useState<CartSession | null>(null);
+  if (view && view.key !== key) setView(null);
+
+  function publish(next: CartSession | null) {
+    owner.current = next;
+    setView(next);
+  }
 
   useEffect(() => {
-    if (!isSessionReady) return;
-    if (isCartHydrated && cartOwnerKey === activeCartKey) return;
-    if (!activeCartKey) return;
-    const accountSnapshot = activeCartKey === GUEST_CART_STORAGE_KEY ? null : readCartSnapshot(activeCartKey);
-    let nextSnapshot = activeCartKey === GUEST_CART_STORAGE_KEY ? readCartSnapshot(GUEST_CART_STORAGE_KEY) : accountSnapshot;
-    let nextItems = nextSnapshot?.items ?? [];
-    let nextMergedGuestRevision = nextSnapshot?.mergedGuestRevision;
-
-    if (activeCartKey !== GUEST_CART_STORAGE_KEY) {
-      const storedGuestSnapshot = readCartSnapshot(GUEST_CART_STORAGE_KEY);
-      const guestSnapshot = cartOwnerKey === GUEST_CART_STORAGE_KEY && cartRevision
-        ? { version: 1 as const, revision: cartRevision, items: cart }
-        : storedGuestSnapshot;
-      const mergeResult = mergeGuestCartSnapshot(accountSnapshot, guestSnapshot);
-      nextItems = mergeCartLines(mergeResult.items, []).map((item) =>
-        applyPricingToCartItem(item, item.quantity)
-      );
-      nextMergedGuestRevision = mergeResult.mergedGuestRevision;
-
-      if (guestSnapshot?.items.length && guestSnapshot.revision) {
-        const mergedSnapshot: CartStorageSnapshot<CartItem> = {
-          version: 1,
-          revision: createCartRevision(),
-          mergedGuestRevision: nextMergedGuestRevision,
-          items: nextItems,
-        };
-        if (writeCartSnapshot(activeCartKey, mergedSnapshot)) {
-          nextSnapshot = mergedSnapshot;
-          try {
-            window.localStorage.removeItem(GUEST_CART_STORAGE_KEY);
-          } catch {
-            // The stored merge receipt prevents duplicate quantities on retry.
-          }
-        }
-      }
+    let cancelled = false;
+    owner.current = null;
+    function hydrate(locked: boolean, refreshOnly = false) {
+      if (cancelled) return;
+      if (!key) return;
+      let snapshot = storage.current(key);
+      if (snapshot === undefined) return publish(null);
+      const previous = owner.current;
+      if (refreshOnly && previous && previous.saved === snapshot?.revision) return;
+      if (locked && key !== ACTIVE_GUEST_KEY) snapshot = storage.recover(key, snapshot);
+      publish({ id: Symbol(), key, snapshot, saved: snapshot?.revision, open: false, gift: emptyGift });
     }
+    const locks = window.navigator?.locks;
+    if (key && locks) {
+      void locks.request(lockName, () => hydrate(true)).catch(() => hydrate(false));
+    } else {
+      void Promise.resolve().then(() => hydrate(false));
+    }
+    function refresh(event: StorageEvent) {
+      if (!key || (event.key !== null && event.key !== key)) return;
+      hydrate(false, true);
+    }
+    window.addEventListener?.('storage', refresh);
+    return () => {
+      cancelled = true;
+      owner.current = null;
+      window.removeEventListener?.('storage', refresh);
+    };
+  }, [key]);
 
-    const timeoutId = window.setTimeout(() => {
-      setCart(nextItems);
-      setCartOwnerKey(activeCartKey);
-      setCartRevision(nextSnapshot?.revision ?? createCartRevision());
-      setMergedGuestRevision(nextMergedGuestRevision);
-      setIsCartOpen(false);
-      setGifting({ isGift: false, message: '', premiumPackage: false });
-      setIsCartHydrated(true);
-    }, 0);
-    return () => window.clearTimeout(timeoutId);
-  }, [activeCartKey, cart, cartOwnerKey, cartRevision, isCartHydrated, isSessionReady]);
+  const session = view?.key === key ? view : null;
+  const visibleCart = session?.snapshot?.items ?? [];
+  const visibleGifting = session?.gift ?? emptyGift;
 
-  useEffect(() => {
-    if (!isCartHydrated || !isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
-    writeCartSnapshot(activeCartKey, {
-      version: 1,
-      revision: cartRevision || createCartRevision(),
-      mergedGuestRevision,
-      items: cart,
-    });
-  }, [activeCartKey, cart, cartOwnerKey, cartRevision, isCartHydrated, isSessionReady, mergedGuestRevision]);
-
-  const addToCart = (item: Omit<CartItem, 'lineId'> & { lineId?: string }) => {
-    if (!isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
-    setCart((prev) => {
-      const nextItem = applyPricingToCartItem(item, item.quantity);
-      const existing = prev.find((row) => row.lineId === nextItem.lineId);
-      if (existing) {
-        return prev.map((row) =>
-          row.lineId === nextItem.lineId ? applyPricingToCartItem({ ...row, ...nextItem }, row.quantity + nextItem.quantity) : row
-        );
+  function change(transform: (items: CartItem[]) => CartItem[], open = false) {
+    if (!session || owner.current?.id !== session.id || !window.navigator?.locks) return;
+    void window.navigator.locks.request(lockName, () => {
+      const current = owner.current;
+      if (current?.id !== session.id) return;
+      const saved = storage.current(session.key);
+      if (saved === undefined || saved?.revision !== current.saved) {
+        owner.current = null;
+        setView(null);
+        return;
       }
-      return [...prev, nextItem];
+      const items = transform(current.snapshot?.items ?? []);
+      const next = { version: 1 as const, revision: createCartRevision(), items,
+        mergedGuestRevision: saved?.mergedGuestRevision };
+      if (!parseSnapshot(next)) return;
+      // An unsaved edit belongs only to this mounted session, never to a later login.
+      const persisted = storage.save(session.key, next);
+      publish({ ...current, snapshot: next, saved: persisted ? next.revision : current.saved,
+        open: current.open || open });
+    }).catch(() => {
+      if (owner.current?.id === session.id) publish(null);
     });
-    setCartRevision(createCartRevision());
-    setIsCartOpen(true);
-  };
+  }
 
-  const removeFromCart = (lineId: string) => {
-    if (!isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
-    setCart((prev) => prev.filter((item) => item.lineId !== lineId));
-    setCartRevision(createCartRevision());
-  };
-
+  const addToCart: CartContextType['addToCart'] = item => change(prev => {
+    const next = applyPricingToCartItem(item, item.quantity);
+    if (!prev.some(row => row.lineId === next.lineId)) return [...prev, next];
+    return prev.map(row => row.lineId === next.lineId
+      ? applyPricingToCartItem({ ...row, ...next }, row.quantity + next.quantity) : row);
+  }, true);
+  const removeFromCart = (lineId: string) => change(prev => prev.filter(item => item.lineId !== lineId));
   const updateQuantity = (lineId: string, quantity: number) => {
-    if (quantity < 1 || !isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
-    setCart((prev) =>
-      prev.map((item) => (item.lineId === lineId ? applyPricingToCartItem(item, quantity) : item))
-    );
-    setCartRevision(createCartRevision());
+    if (quantity >= 1) change(prev => prev.map(item => item.lineId === lineId
+      ? applyPricingToCartItem(item, quantity) : item));
   };
-
-  const clearCart = () => {
-    if (!isSessionReady || !activeCartKey || cartOwnerKey !== activeCartKey) return;
-    setCart([]);
-    setCartRevision(createCartRevision());
-  };
-
-  const visibleCart = isSessionReady && activeCartKey && cartOwnerKey === activeCartKey ? cart : [];
-  const hasActiveCartOwner = Boolean(isSessionReady && activeCartKey && cartOwnerKey === activeCartKey);
-  const visibleGifting = hasActiveCartOwner ? gifting : { isGift: false, message: '', premiumPackage: false };
-  const updateGifting = (nextGifting: typeof gifting) => {
-    if (!hasActiveCartOwner) return;
-    setGifting(nextGifting);
-  };
+  const clearCart = () => change(() => []);
+  function setIsCartOpen(open: boolean) {
+    if (!session || owner.current?.id !== session.id) return;
+    publish({ ...owner.current, open });
+  }
+  function updateGifting(gift: typeof emptyGift) {
+    if (!session || owner.current?.id !== session.id) return;
+    publish({ ...owner.current, gift });
+  }
   const totalQuantity = visibleCart.reduce((acc, item) => acc + item.quantity, 0);
   const subtotal = round2(visibleCart.reduce((acc, item) => acc + item.basePrice * item.quantity, 0));
   const total = round2(visibleCart.reduce((acc, item) => acc + item.price * item.quantity, 0));
@@ -297,7 +276,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         removeFromCart,
         updateQuantity,
         clearCart,
-        isCartOpen,
+        isCartOpen: session?.open ?? false,
         setIsCartOpen,
         total,
         subtotal,

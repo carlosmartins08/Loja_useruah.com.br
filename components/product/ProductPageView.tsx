@@ -33,7 +33,9 @@ interface ProductPageViewProps {
 
 export function ProductPageView({ product, jsonLd, recommendations, campaignContext }: ProductPageViewProps) {
   const availableColors = React.useMemo(() => Object.keys(product.colorImages), [product.colorImages]);
-  const defaultColor = availableColors[0] ?? 'Padrão';
+  const fabric = product.fabric.trim() || 'Sob consulta';
+  const printTypeDescription = product.printTypeDescription.trim() || 'Sob consulta';
+  const washGuide = product.washGuide.trim() || 'Sob consulta';
   const [selectedColor, setSelectedColor] = React.useState<string | null>(null);
   const [failedHeroImages, setFailedHeroImages] = React.useState<Record<string, true>>({});
   const segmentLabel = product.segment === 'Base' ? 'Linha essencial' : 'Linha autoral';
@@ -42,8 +44,8 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
     [product.tags]
   );
   const catalogContext = [product.category, segmentLabel, accentTag].filter(Boolean).join(' · ');
-  const activeColor = selectedColor && product.colorImages[selectedColor] ? selectedColor : defaultColor;
-  const activeImage = product.colorImages[activeColor] ?? product.image;
+  const activeColor = selectedColor && availableColors.includes(selectedColor) ? selectedColor : availableColors[0];
+  const activeImage = (activeColor && product.colorImages[activeColor]) || product.image;
   const heroStage = getProductStageTone(activeImage);
   const heroFailed = Boolean(failedHeroImages[activeImage]);
   const heroUsesEditorialArtwork = isProductMockupPlaceholder(activeImage);
@@ -91,7 +93,7 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
                     <AppImage
                       context="hero"
                       src={activeImage}
-                      alt={`${product.name} - ${activeColor}`}
+                      alt={activeColor ? `${product.name} - ${activeColor}` : product.name}
                       fill
                       priority
                       sizes="(max-width: 1024px) 100vw, 50vw"
@@ -133,10 +135,10 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
         <div className="section-container">
           <TrustBadgeGrid
             items={[
-              { label: 'Frete nacional', detail: 'Cálculo no checkout', icon: Truck },
+              { label: 'Frete', detail: 'Sob consulta', icon: Truck },
               { label: 'Pagamento seguro', detail: 'Pix e cartão', icon: Shield },
               { label: 'Rastreio simples', detail: 'Atualização após postagem', icon: Package },
-              { label: 'Prazo por produto', detail: 'Consulte a ficha do item', icon: Calendar }
+              { label: 'Prazo de produção', detail: product.productionDays === undefined ? 'Sob consulta' : `${product.productionDays} dias úteis`, icon: Calendar }
             ]}
             iconSize={18}
           />
@@ -150,9 +152,9 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
             <h2 className="text-3xl font-serif italic uppercase text-ruah-950 mt-4">Detalhes do produto</h2>
             <ul className="mt-6 flex flex-col gap-4 text-sm font-semibold text-ruah-600">
               <li><span className="text-ruah-950">Caimento:</span> {product.fit}</li>
-              <li><span className="text-ruah-950">Tecido:</span> {product.fabric}</li>
-              <li><span className="text-ruah-950">Estampa:</span> {product.printTypeDescription}</li>
-              <li><span className="text-ruah-950">Lavagem:</span> {product.washGuide}</li>
+              <li><span className="text-ruah-950">Tecido:</span> {fabric}</li>
+              <li><span className="text-ruah-950">Estampa:</span> {printTypeDescription}</li>
+              <li><span className="text-ruah-950">Lavagem:</span> {washGuide}</li>
             </ul>
           </div>
           <div className="lg:col-span-6 self-start">
@@ -189,9 +191,9 @@ export function ProductPageView({ product, jsonLd, recommendations, campaignCont
             </div>
             <div className="lg:col-span-8 self-start">
               <ProductFAQ
-                fabric={product.fabric}
-                printTypeDescription={product.printTypeDescription}
-                washGuide={product.washGuide}
+                fabric={fabric}
+                printTypeDescription={printTypeDescription}
+                washGuide={washGuide}
                 productionDays={product.productionDays}
               />
             </div>

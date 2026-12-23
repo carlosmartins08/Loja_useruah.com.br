@@ -1,19 +1,19 @@
 # Active Front
 
-Revisão de 23/12/2026 · Missão I V2.5.2 · Base oficial
+Revisão de 23/12/2026 · Missão I V2.6.1 · H1 sobre a base oficial
 Branch: `main`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-B2 concluída na main ee7f1fd. Consolidar a continuidade da Missão I e conferir a PR nº 4. H1 é a próxima entrega do cronograma e exige autorização própria.
+H1 sobre ed282f5. Validar a entrega de produto, isolamento do carrinho e recusas de pedido mantendo a compra suspensa.
 
 ## Proximo passo exato
-Conferir a base e o HEAD da PR nº 4 no GitHub. Se aberta, validar a CI e a revisão independente e aguardar autorização da direção para integrar os SHAs finais. Antes de iniciar H1, confirmar o pedido da direção.
+Conferir a PR de test/h1-regressoes-produto-carrinho-pedidos e a CI do SHA vigente. Exigir revisão independente e autorização de integração por SHA conforme D1. Se já integrada, conferir a árvore e a CI da main antes de encerrar H1.
 
 ## Limites da retomada
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
-- D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA. Tratar a PR nº 4 separadamente. Sua integração não é pré-requisito de H1.
-- H1 prepara testes de regressão. D2 mantém a implementação de variantes condicionada a P-12 e GATE-10. GATE-05 encerrado conceitualmente. GATE-06, GATE-07 e GATE-10 pendentes.
+- D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
+- H1 inclui as correções de recuperação local. D2 mantém a implementação de variantes condicionada a P-12 e GATE-10. GATE-05 encerrado conceitualmente. GATE-06, GATE-07 e GATE-10 pendentes.
 - Compras públicas bloqueadas. D3 exige autorização e banco descartável independente antes do catálogo persistente. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
 - Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
 

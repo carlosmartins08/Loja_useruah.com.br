@@ -50,18 +50,17 @@ export function ProductInteractive({
   variantLabel,
   productionDays,
   installmentCount = 3,
-  sizeOptions = ['P', 'M', 'G', 'GG'],
-  printOptions = ['Serigrafia'],
-  packagingOptions = [{ name: 'Pack UseRuah', description: 'Proteção essencial com apresentação limpa.' }],
+  sizeOptions = [],
+  printOptions = [],
+  packagingOptions = [],
   pricingPolicyMinPrice,
   campaignContext,
   selectedColor,
-  colorOptions,
+  colorOptions = [],
   purchaseEnabled,
   onColorChange,
 }: ProductInteractiveProps) {
   const router = useRouter();
-  const resolvedColorOptions = React.useMemo(() => (colorOptions?.length ? colorOptions : ['Padrão']), [colorOptions]);
   const [quantity, setQuantity] = React.useState(1);
   const [internalPrintType, setInternalPrintType] = React.useState<string | null>(null);
   const [internalColor, setInternalColor] = React.useState<string | null>(null);
@@ -71,13 +70,14 @@ export function ProductInteractive({
   const [isReviewing, setIsReviewing] = React.useState(false);
   const reviewRef = React.useRef<HTMLDivElement>(null);
   const { addToCart } = useCart();
-  const color = selectedColor ?? internalColor ?? resolvedColorOptions[0];
-  const printType = internalPrintType && printOptions.includes(internalPrintType) ? internalPrintType : (printOptions[0] ?? 'Serigrafia');
-  const size = internalSize && sizeOptions.includes(internalSize) ? internalSize : (sizeOptions[0] ?? 'Único');
+  const requestedColor = selectedColor ?? internalColor;
+  const color = requestedColor && colorOptions.includes(requestedColor) ? requestedColor : (colorOptions[0] ?? '');
+  const printType = internalPrintType && printOptions.includes(internalPrintType) ? internalPrintType : (printOptions[0] ?? '');
+  const size = internalSize && sizeOptions.includes(internalSize) ? internalSize : (sizeOptions[0] ?? '');
   const packaging =
     internalPackaging && packagingOptions.some((option) => option.name === internalPackaging)
       ? internalPackaging
-      : (packagingOptions[0]?.name ?? 'Pack UseRuah');
+      : (packagingOptions[0]?.name ?? '');
   const priceComposition = React.useMemo(
     () =>
       composeCampaignPrice({
@@ -274,7 +274,8 @@ export function ProductInteractive({
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400 mb-4">Cores disponíveis</h3>
             <div className="flex gap-3">
-               {resolvedColorOptions.map((option) => (
+               {colorOptions.length === 0 && <p className="text-sm text-ruah-500">Cores sob consulta.</p>}
+               {colorOptions.map((option) => (
                  <button type="button" key={option} aria-pressed={color === option}
                   onClick={() => {
                     if (onColorChange) {
@@ -307,6 +308,7 @@ export function ProductInteractive({
               </button>
             </div>
             <div className="flex gap-3">
+               {sizeOptions.length === 0 && <p className="text-sm text-ruah-500">Tamanhos sob consulta.</p>}
                {sizeOptions.map((s) => (
                  <button type="button" key={s} aria-pressed={size === s}
                    onClick={() => setInternalSize(s)}
@@ -325,6 +327,7 @@ export function ProductInteractive({
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400 mb-4">Técnica de Estamparia</h3>
              <div className="flex flex-wrap gap-3">
+                {printOptions.length === 0 && <p className="text-sm text-ruah-500">Técnica de estampa sob consulta.</p>}
                 {printOptions.map((p) => (
                   <button type="button" key={p} aria-pressed={printType === p}
                    onClick={() => setInternalPrintType(p)}
@@ -343,6 +346,7 @@ export function ProductInteractive({
           <div>
              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400 mb-4">Embalagem</h3>
              <div className="flex gap-4">
+                {packagingOptions.length === 0 && <p className="text-sm text-ruah-500">Embalagem sob consulta.</p>}
                 {packagingOptions.map((option) => (
                   <button type="button" key={option.name} aria-pressed={packaging === option.name}
                    onClick={() => setInternalPackaging(option.name)}

@@ -5,6 +5,7 @@ Use este capítulo para encaminhar o achado ao lugar certo. As pendências da au
 | Sinal encontrado | Próxima verificação | Onde resolver |
 |---|---|---|
 | Um prompt antigo manda abrir outra frente | Confrontar data, autorização e escopo do pedido vigente | [Frente ativa](../ACTIVE_FRONT.md) e [retomada](../NEXT_SESSION_TRIGGER.md) |
+| Revisão visitante não incorporada | Verificar procedência, Web Locks, reserva e recibo da própria conta. Preservar dados de origem incerta | [Regressões do provider](../../tests/cart-provider-recovery.test.mjs) e [evidências](../EXECUTION_TRACKING.md) |
 | Um roteiro espera sucesso e o servidor recusa | Comparar as pré-condições e a primeira saída antecipada do handler | [Contratos](../API_CONTRACTS.md) e [provas da jornada](08-JORNADAS-E-CONTRATOS.md) |
 | Duas versões alteram o mesmo arquivo | Comparar cada lado com o ancestral comum e testar a intenção de cada mudança | [Histórico](11-HISTORICO-DE-CONSOLIDACAO.md) e revisão do recorte |
 | Um documento declara a capacidade pronta | Localizar a prova na mesma versão e ambiente ou delimitar a diferença | [Matriz oficial](../PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md) |

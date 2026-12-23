@@ -3,7 +3,7 @@
   "branch": "main",
   "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
-  "objective": "B2 concluída na main ee7f1fd. Consolidar a continuidade da Missão I e conferir a PR nº 4. H1 é a próxima entrega do cronograma e exige autorização própria.",
+  "objective": "H1 sobre ed282f5. Validar a entrega de produto, isolamento do carrinho e recusas de pedido mantendo a compra suspensa.",
   "activeFront": "FRONT_MISSION_I_CONTINUITY",
   "resumeTrigger": {
     "entrypoint": "docs/NEXT_SESSION_TRIGGER.md",
@@ -68,7 +68,7 @@
     "2026-10-30: Loja — filtro de segmento preserva categoria e Footer usa Linha autoral/segment=Customizada; Acessorios foi validado por codepoints como correto. npm run check PASS, git diff --check PASS; sem testes ou runtime.",
     "Trinta recortes nao financeiros estao em cadeia local limpa audit/nonfinancial-registration-export-scope ate 383d3bf. O commit 404aa2f sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium e fallback storage; 383d3bf remove limite 40 indevido do CSV de cadastros e explicita que criticos/contagens da tela sao da pagina carregada. Teste de handler 8/8, check, UTF-8, diff, Chromium com API simulada e revisoes independentes passaram. Main continua misto com 319 caminhos pendentes alem desta documentacao; nao stagear em massa. Nenhum push, PR, CI remoto ou staging; cookie e store reais nao foram provados. Termos versionados aprovados ainda nao existem. Proximo passo: revisar a cadeia limpa para integracao/PR e buscar somente lacunas nao financeiras novas com evidencia. Filtro critico global/exportacao integral, corrida de PATCH de papel com cookie de logout, janela civil de campanha, reabertura de ticket, banco e pagamentos ficam na fase final."
   ],
-  "lastStep": "B2 aceita em ee7f1fd. CI da main 51297271653 aprovada. DB4 confirmada por comparação estática.",
+  "lastStep": "H1 V2.6.1 validada localmente. Consultar docs/EXECUTION_TRACKING.md.",
   "blocked": false,
   "blockers": [],
   "externalDependencies": [
@@ -138,7 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "Conferir a base e o HEAD da PR nº 4 no GitHub. Se aberta, validar a CI e a revisão independente e aguardar autorização da direção para integrar os SHAs finais. Antes de iniciar H1, confirmar o pedido da direção."
+    "Conferir a PR de test/h1-regressoes-produto-carrinho-pedidos e a CI do SHA vigente. Exigir revisão independente e autorização de integração por SHA conforme D1. Se já integrada, conferir a árvore e a CI da main antes de encerrar H1."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",
