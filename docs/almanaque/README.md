@@ -4,6 +4,8 @@ Guia de consulta para quem precisa localizar uma regra, estimar o impacto de uma
 
 **Retomada.** Leia a [frente ativa](../ACTIVE_FRONT.md) e o [gatilho de retomada](../NEXT_SESSION_TRIGGER.md). Confira a branch, o HEAD e o estado local. Escolha abaixo a pergunta da missão. Leia só os capítulos necessários.
 
+**Decisões das missões.** No acervo local de 21/12/2026, consulte `outputs/useruah-20261221/UseRuah_Cronograma.xlsx` (aba **Decisões**, D1–D8, estado e prova) e `UseRuah_Missoes_Codex.md` (critérios por missão). Caminhos relativos a `Documents/Codex/2026-12-21/new-chat` do responsável. Para a Missão I, procure D1 e D2 nas linhas 6 e 7 da aba. Para a Missão II, consulte D3 na linha 8 antes do catálogo persistente e D4 na linha 9 antes do pedido isolado. Confira os IDs se a ordem mudar. O estado de uma decisão exige evidência atual de aprovação.
+
 | Pergunta | Entrada |
 |---|---|
 | Como uma decisão de um papel afeta os demais? | [01 · Visão sistêmica](01-VISAO-SISTEMICA.md) |

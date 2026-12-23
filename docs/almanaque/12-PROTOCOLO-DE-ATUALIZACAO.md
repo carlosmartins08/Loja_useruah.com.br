@@ -4,6 +4,8 @@ A [classificação documental](../DOCS_CLASSIFICATION.md) define o ciclo de vida
 
 ## Antes de editar
 
+Para uma decisão identificada por código, consulte primeiro as fontes de planejamento indicadas no [índice](README.md). Confira o ID, a versão, a prova e a etapa em que a decisão se aplica. Se a fonte estiver indisponível, registre “fonte não localizada” na pendência existente e preserve a última definição comprovada. Não crie uma definição substituta. Se houver divergência, encaminhe ao responsável e suspenda somente a ação afetada.
+
 1. Identifique o resultado pretendido e o documento responsável pelo domínio. Consulte a última prova e o SHA associado.
 2. Compare versões com `git diff --name-status -M <origem> <destino>`. Para trabalho local inclua `git status --short`, `git diff` e `git diff --cached`. Verifique arquivos novos separadamente.
 3. Siga os símbolos afetados pelo [mapa de dependências](03-MAPA-DE-DEPENDENCIAS.md). Verifique se o contrato, a interpretação de um teste ou a orientação de algum capítulo mudou.
