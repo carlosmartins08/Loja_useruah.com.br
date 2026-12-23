@@ -30,6 +30,7 @@
     "test:registration-action-response": "node tests/registration-action-response.test.mjs",
     "test:admin-registrations-handler": "node tests/admin-registrations-handler.test.mjs",
     "test:ops-alerts-handler": "node tests/ops-alerts-handler.test.mjs",
+    "test:financial-gate-boundary": "node --test tests/financial-gate-boundary.test.mjs",
     "test:admin-dimona-test-handler": "node tests/admin-dimona-test-handler.test.mjs",
     "test:admin-supplier-intelligence-handler": "node tests/admin-supplier-intelligence-handler.test.mjs",
     "test:dimona-client": "node tests/dimona-client.test.mjs",
