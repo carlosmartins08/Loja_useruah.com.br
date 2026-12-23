@@ -28,6 +28,7 @@ console.log(
       requestText: route.requestText,
       requestType: route.requestType,
       routingMode: route.routingMode,
+      skillCatalogStatus: route.skillCatalogStatus,
       executionPlan: Boolean(route.executionPlan),
       primaryAgents: route.requiredAgents,
       recommendedSkills: route.recommendedSkills?.slice(0, 5)?.map((skill) => skill.name) ?? [],
