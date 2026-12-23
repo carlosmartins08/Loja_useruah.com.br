@@ -33,6 +33,12 @@ Em PR crítica, seguir a seção 9 do [modelo de governança](PR_TEMPLATE_EXECUT
 - Validação local de test:cart-storage passou de 10/12 para 29/29. Inclui leitura inconclusiva, registro parcialmente inválido, falhas de gravação e limpeza, retomada com nova revisão, concorrência e soma fora do intervalo seguro. O [ensaio de Chromium](../tests/cart-provider-browser.mjs) passou 6/6 via node tests/cart-provider-browser.mjs com React StrictMode, sessões sintéticas e duas abas offline. Reproduziu e corrigiu a reexibição de A em A → B → A sob trava ocupada. Revisão independente do recorte sem P0–P2 aberto.
 - Para 03B, repetir os cenários de troca e reenvio com identidade real de teste quando autorizada. Esta prova local não comprova autenticação integrada, persistência entre dispositivos ou homologação. A CI e a integração devem ser conferidas pelo SHA da PR.
 
+#### Complemento V2.6.2 · 23/12/2026 · PR nº 5
+
+- A revisão externa acrescentou dois casos ao [ensaio Chromium](../tests/cart-provider-browser.mjs). Sobre 0d52720, reproduzimos 7/8. A gravação de X funcionava, mas a falha na releitura mantinha a referência anterior de carrinho vazio. Após A consumir X, a aba ignorava a notificação de vazio e recriava X junto com Y para B.
+- O [contrato de recuperação](almanaque/08-JORNADAS-E-CONTRATOS.md#recuperação-local) distingue falha de escrita e confirmação inconclusiva. A reserva continua exigindo confirmação para avançar. Os [testes do provider](../tests/cart-provider-recovery.test.mjs) verificam também a edição antes do evento, a revisão ainda válida e a falha real de escrita. Para 03B, repetir a combinação de falhas com identidade de teste e tratar a [limitação sem Web Locks](almanaque/10-DIVERGENCIAS-E-PENDENCIAS.md).
+- Resultado local de test:cart-storage com 30/33 antes da correção inicial e 34/34 ao final. A revisão independente reproduziu ainda a perda de Y quando a notificação chegava com a adição já na fila da trava. A nova regressão exige preservar essa adição e descartar edições da revisão anterior. Chromium offline 8/8 com A mantendo X, visitante sem X e B recebendo apenas Y dos novos itens. Evidência limitada ao provider com sessão sintética. Conferir a CI do novo HEAD antes de qualquer decisão D1.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

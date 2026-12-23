@@ -17,7 +17,9 @@
 
 A hidratação distingue ausência, vazio válido, leitura indisponível e conteúdo inválido. Só uma revisão visitante nova e identificável pode entrar na conta. As chaves antigas ruah-cart e ruah-cart:guest:v1 permanecem isoladas. Os carrinhos de conta continuam em v1.
 
-O [provider](../../context/CartContext.tsx) serializa operações com Web Locks. Sem exclusividade, permite somente leitura. Uma reserva vinculada à conta por token opaco retira a revisão da circulação antes da soma. O recibo na conta evita somá-la novamente. A limpeza só ocorre após confirmação. Uma sessão posterior da mesma conta retoma a reserva, inclusive quando há outro visitante ativo. Edições comuns sem gravação confirmada ficam apenas na sessão atual.
+O [provider](../../context/CartContext.tsx) serializa operações com Web Locks. Sem exclusividade, permite somente leitura. Uma reserva vinculada à conta por token opaco retira a revisão da circulação antes da soma. O recibo na conta evita somá-la novamente. A limpeza só ocorre após confirmação. Uma sessão posterior da mesma conta retoma a reserva, inclusive quando há outro visitante ativo.
+
+Se a gravação falha, a edição fica em memória apenas na sessão atual. Se a gravação termina e a releitura falha, a aba compara a nova revisão com o armazenamento tanto ao receber uma notificação quanto antes de editar sob a trava. Se essa revisão visitante desapareceu, a aba não reaproveita seus itens. Antes da notificação, uma nova adição pode iniciar um carrinho vazio, sem repetir a revisão anterior.
 
 O isolamento vale para clientes cooperantes na mesma origem. Não protege contra leitura direta do armazenamento, limpeza pelo navegador ou escrita de abas antigas. Para 03B, preservar a distinção entre propriedade, revisão e confirmação de consumo.
 

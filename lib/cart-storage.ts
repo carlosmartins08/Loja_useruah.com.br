@@ -113,15 +113,27 @@ function read<T>(key: string, parse: (value: unknown) => T | null): Read<T> {
   }
 }
 
-function persist(key: string, value: unknown): boolean {
+type WriteResult = 'failed' | 'unconfirmed' | 'confirmed';
+
+function writeAndVerify(key: string, value: unknown): WriteResult {
+  let raw;
   try {
-    const raw = value === null ? null : JSON.stringify(value);
+    raw = value === null ? null : JSON.stringify(value);
     if (raw === null) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, raw);
-    return window.localStorage.getItem(key) === raw;
   } catch {
-    return false;
+    return 'failed';
   }
+  try {
+    return window.localStorage.getItem(key) === raw ? 'confirmed' : 'unconfirmed';
+  } catch {
+    return 'unconfirmed';
+  }
+}
+
+// Recovery may advance or clean up a reservation only after a verified write.
+function persist(key: string, value: unknown): boolean {
+  return writeAndVerify(key, value) === 'confirmed';
 }
 
 function identifier(value: unknown): value is string {
@@ -172,10 +184,10 @@ export function createCartStorage<T extends CartStorageLine>(
     return result.state === 'valid' ? result.value : undefined;
   }
 
-  function save(key: string, snapshot: Snapshot<T>) {
-    if (key !== ACTIVE_GUEST_KEY) return persist(key, snapshot);
+  function save(key: string, snapshot: Snapshot<T>): WriteResult {
+    if (key !== ACTIVE_GUEST_KEY) return writeAndVerify(key, snapshot);
     const guests = visitors();
-    return !!guests && persist(key, { ...guests, active: snapshot });
+    return guests ? writeAndVerify(key, { ...guests, active: snapshot }) : 'failed';
   }
 
   // Called synchronously inside the same origin-wide exclusive lock as ordinary writes.

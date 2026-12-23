@@ -493,3 +493,83 @@ test('rapid A to B to A switch hides the first session until a fresh read comple
   assert.equal(current.totalQuantity, 3);
   assert.equal(current.gifting.message, '');
 });
+
+const ids = (view) => view.cart.map((row) => row.id);
+
+async function firstGuestEdit(failMethod) {
+  const device = browser();
+  device.data.clear();
+  const visitor = mount(device);
+  const empty = await visitor.login('');
+  let failed = false;
+  device.fail = (method, key) => {
+    if (failed || key !== guest || method !== failMethod) return false;
+    // Only fail getItem once setItem has actually created the guest snapshot.
+    if (method === 'getItem' && !device.data.has(guest)) return false;
+    failed = true;
+    return true;
+  };
+  empty.addToCart(item('X'));
+  const edited = await visitor.flush();
+  assert.equal(failed, true);
+  if (failMethod === 'getItem') {
+    assert.deepEqual(device.read(guest).active.items.map((row) => row.id), ['X']);
+  } else {
+    assert.equal(device.data.has(guest), false);
+  }
+  return { device, visitor, edited };
+}
+
+test('after a failed confirmation and a claim by A, notification allows only the next edit into B', async () => {
+  const { device, visitor } = await firstGuestEdit('getItem');
+  assert.deepEqual(ids(await mount(device).login('A')), ['X']);
+  assert.equal(device.data.has(guest), false);
+  const refreshed = await visitor.notify(guest);
+  refreshed.addToCart(item('Y'));
+  await visitor.flush();
+  assert.deepEqual(ids(await mount(device).login('B')), ['Y']);
+  assert.deepEqual(ids(refreshed), []);
+  assert.deepEqual(ids(await mount(device).login('A')), ['X']);
+});
+
+test('without notification a stale edit cannot restore X after A claimed the unconfirmed write', async () => {
+  const { device, visitor, edited } = await firstGuestEdit('getItem');
+  assert.deepEqual(ids(await mount(device).login('A')), ['X']);
+  assert.equal(device.data.has(guest), false);
+  edited.addToCart(item('Y'));
+  const current = await visitor.flush();
+  assert.deepEqual(ids(current), ['Y']);
+  assert.equal(current.totalQuantity, 1);
+  const accountB = await mount(device).login('B');
+  assert.deepEqual(ids(accountB), ['Y']);
+  assert.equal(accountB.totalQuantity, 1);
+  assert.deepEqual(ids(await mount(device).login('A')), ['X']);
+});
+
+test('notification while Y waits for the lock keeps the queued addition but drops stale edits', async () => {
+  const { device, visitor, edited } = await firstGuestEdit('getItem');
+  assert.deepEqual(ids(await mount(device).login('A')), ['X']);
+  edited.addToCart(item('Y'));
+  edited.clearCart();
+  const refreshed = await visitor.notify(guest);
+  assert.deepEqual(ids(refreshed), ['Y']);
+  assert.equal(refreshed.totalQuantity, 1);
+  assert.deepEqual(ids(await mount(device).login('B')), ['Y']);
+  assert.deepEqual(ids(await mount(device).login('A')), ['X']);
+});
+
+test('a failed confirmation with no intervening claim preserves X when Y is added', async () => {
+  const { device, visitor, edited } = await firstGuestEdit('getItem');
+  edited.addToCart(item('Y'));
+  assert.deepEqual(ids(await visitor.flush()), ['X', 'Y']);
+  assert.deepEqual(ids(await mount(device).login('')), ['X', 'Y']);
+});
+
+test('a failed setItem keeps X in memory for the next edit in the same visitor session', async () => {
+  const { device, visitor, edited } = await firstGuestEdit('setItem');
+  assert.deepEqual(ids(edited), ['X']);
+  assert.deepEqual(ids(await mount(device).login('')), []);
+  edited.addToCart(item('Y'));
+  assert.deepEqual(ids(await visitor.flush()), ['X', 'Y']);
+  assert.deepEqual(ids(await mount(device).login('')), ['X', 'Y']);
+});

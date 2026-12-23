@@ -246,3 +246,64 @@ test('two tabs queued on the same Web Lock consume one guest revision exactly on
   assert.equal(accounts.flatMap((cart) => cart.items).reduce((sum, item) => sum + item.quantity, 0), 4);
   assert.equal(await stored(first, 'guest'), null);
 });
+
+for (const failReceiptRead of [false, true]) {
+  const scenario = failReceiptRead ? 'one failed read after a successful guest write' : 'normal guest write';
+  test('a stale tab cannot transfer an item already claimed by A to B: ' + scenario, async (t) => {
+    const visitor = await isolated(t, { seed: 'accounts' });
+    const other = await visitor.context().newPage();
+    await other.goto(visitor.url());
+    await other.evaluate(install, { sources });
+    await render(visitor, 'guest');
+    await visitor.waitForFunction(() => window.probe.commits.length >= 2 && window.probe.locks.length > 0);
+
+    // Fail only the first read-back. The data is already in the real origin storage.
+    await visitor.evaluate((inject) => {
+      const probe = window.probe;
+      const write = Storage.prototype.setItem;
+      const read = Storage.prototype.getItem;
+      let writtenKey;
+      probe.guestNotifications = 0;
+      window.addEventListener('storage', (event) => {
+        if (event.key === writtenKey) probe.guestNotifications++;
+      });
+      Storage.prototype.setItem = function (key, value) {
+        const result = write.call(this, key, value);
+        writtenKey = key;
+        return result;
+      };
+      Storage.prototype.getItem = function (key) {
+        if (inject && key === writtenKey && !probe.failures) {
+          probe.failures++;
+          throw new DOMException('Synthetic read-back failure', 'SecurityError');
+        }
+        return read.call(this, key);
+      };
+      probe.addItem = (id) => probe.cart.addToCart({
+        id, name: id, quantity: 1, price: 10, basePrice: 10, image: '', variantId: 'M',
+      });
+      probe.addItem('X');
+    }, failReceiptRead);
+    await visitor.waitForFunction(() => window.probe.stored('guest')?.active?.items.some(i => i.id === 'X'));
+    assert.equal(await visitor.evaluate(() => window.probe.failures), Number(failReceiptRead));
+
+    await render(other, 'A');
+    await visible(other, 'AX', 2);
+    await visitor.waitForFunction(() => window.probe.guestNotifications > 0 && !window.probe.stored('guest')?.active);
+    await visitor.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const afterImport = await visitor.evaluate(() => window.probe.commits.at(-1).ids);
+
+    await visitor.evaluate(() => window.probe.addItem('Y'));
+    await visitor.waitForFunction(() => window.probe.stored('guest')?.active?.items.some(i => i.id === 'Y'));
+    const next = (await stored(visitor, 'guest')).active;
+    await render(other, 'B');
+    await other.waitForFunction(() => window.probe.commits.at(-1).ids.includes('Y'));
+    const ids = snapshot => snapshot.items.map(i => i.id).sort().join('');
+    const accountA = ids(await stored(visitor, 'A'));
+    const accountB = ids(await stored(visitor, 'B'));
+    assert.deepEqual(
+      { afterImport, nextVisitor: ids(next), accountA, accountB },
+      { afterImport: '', nextVisitor: 'Y', accountA: 'AX', accountB: 'BY' },
+    );
+  });
+}

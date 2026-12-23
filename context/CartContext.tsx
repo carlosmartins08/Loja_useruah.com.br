@@ -165,8 +165,10 @@ const emptyGift = { isGift: false, message: '', premiumPackage: false };
 
 type CartSession = {
   id: symbol;
+  queuedAddsFrom?: symbol;
   key: string;
-  saved: string | undefined;
+  expectedRevision: string | undefined;
+  unconfirmed: boolean;
   snapshot: CartStorageSnapshot<CartItem> | null;
   open: boolean;
   gift: typeof emptyGift;
@@ -193,9 +195,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       let snapshot = storage.current(key);
       if (snapshot === undefined) return publish(null);
       const previous = owner.current;
-      if (refreshOnly && previous && previous.saved === snapshot?.revision) return;
+      if (refreshOnly && previous && previous.expectedRevision === snapshot?.revision) {
+        if (previous.unconfirmed) publish({ ...previous, unconfirmed: false });
+        return;
+      }
       if (locked && key !== ACTIVE_GUEST_KEY) snapshot = storage.recover(key, snapshot);
-      publish({ id: Symbol(), key, snapshot, saved: snapshot?.revision, open: false, gift: emptyGift });
+      // An addition already queued in this tab may outlive the consumed guest
+      // revision. Never carry over an edit, a new callback or a different login.
+      const queuedAddsFrom = refreshOnly && key === ACTIVE_GUEST_KEY &&
+        previous?.unconfirmed && snapshot === null ? previous.id : undefined;
+      publish({ id: Symbol(), queuedAddsFrom, key, snapshot, expectedRevision: snapshot?.revision,
+        unconfirmed: false, open: false, gift: emptyGift });
     }
     const locks = window.navigator?.locks;
     if (key && locks) {
@@ -219,25 +229,31 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const visibleCart = session?.snapshot?.items ?? [];
   const visibleGifting = session?.gift ?? emptyGift;
 
-  function change(transform: (items: CartItem[]) => CartItem[], open = false) {
+  function change(transform: (items: CartItem[]) => CartItem[], operation: 'add' | 'edit' = 'edit') {
     if (!session || owner.current?.id !== session.id || !window.navigator?.locks) return;
     void window.navigator.locks.request(lockName, () => {
       const current = owner.current;
-      if (current?.id !== session.id) return;
+      if (!current || (current.id !== session.id &&
+          !(operation === 'add' && current.queuedAddsFrom === session.id))) return;
       const saved = storage.current(session.key);
-      if (saved === undefined || saved?.revision !== current.saved) {
-        owner.current = null;
-        setView(null);
-        return;
-      }
-      const items = transform(current.snapshot?.items ?? []);
+      if (saved === undefined) return publish(null);
+      // The lock can arrive before the storage event. Only a fresh addition can
+      // start an empty guest cart after the unconfirmed revision disappeared.
+      const restart = current.unconfirmed && session.key === ACTIVE_GUEST_KEY &&
+        saved === null && operation === 'add';
+      if (!restart && saved?.revision !== current.expectedRevision) return publish(null);
+      const items = transform(restart ? [] : current.snapshot?.items ?? []);
       const next = { version: 1 as const, revision: createCartRevision(), items,
         mergedGuestRevision: saved?.mergedGuestRevision };
       if (!parseSnapshot(next)) return;
-      // An unsaved edit belongs only to this mounted session, never to a later login.
-      const persisted = storage.save(session.key, next);
-      publish({ ...current, snapshot: next, saved: persisted ? next.revision : current.saved,
-        open: current.open || open });
+      const result = storage.save(session.key, next);
+      // A completed setItem changes the revision to compare even if read-back fails.
+      publish({ ...current, snapshot: next,
+        id: restart ? Symbol() : current.id,
+        queuedAddsFrom: restart ? current.id : current.queuedAddsFrom,
+        expectedRevision: result === 'failed' ? saved?.revision : next.revision,
+        unconfirmed: result === 'unconfirmed',
+        gift: restart ? emptyGift : current.gift, open: current.open || operation === 'add' });
     }).catch(() => {
       if (owner.current?.id === session.id) publish(null);
     });
@@ -248,7 +264,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (!prev.some(row => row.lineId === next.lineId)) return [...prev, next];
     return prev.map(row => row.lineId === next.lineId
       ? applyPricingToCartItem({ ...row, ...next }, row.quantity + next.quantity) : row);
-  }, true);
+  }, 'add');
   const removeFromCart = (lineId: string) => change(prev => prev.filter(item => item.lineId !== lineId));
   const updateQuantity = (lineId: string, quantity: number) => {
     if (quantity >= 1) change(prev => prev.map(item => item.lineId === lineId
