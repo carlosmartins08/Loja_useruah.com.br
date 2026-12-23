@@ -307,3 +307,64 @@ for (const failReceiptRead of [false, true]) {
     );
   });
 }
+
+for (const mode of ['add-only', 'remove', 'quantity', 'clear']) {
+  test('two tabs, delayed storage events and a fresh addition: ' + mode, async (t) => {
+    const visitor = await isolated(t, { seed: 'accounts' });
+    const account = await visitor.context().newPage();
+    await account.goto(visitor.url());
+    await account.evaluate(install, { sources });
+    // Delay only notifications. Keep real Web Locks, React, origin storage and reads/writes.
+    await visitor.evaluate(() => {
+      const p = window.probe;
+      p.held = [];
+      p.defer = e => {
+        e.stopImmediatePropagation();
+        p.held.push({ key: e.key, oldValue: e.oldValue, newValue: e.newValue, url: e.url });
+      };
+      window.addEventListener('storage', p.defer, true);
+    });
+    await render(visitor, 'guest');
+    await visitor.waitForFunction(() => window.probe.commits.length >= 2 && window.probe.locks.length > 0);
+    await visitor.evaluate(() => {
+      const p = window.probe;
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key) {
+        if (!p.failures && p.writes.includes(key)) {
+          p.failures++;
+          throw new DOMException('Synthetic read-back failure', 'SecurityError');
+        }
+        return read.call(this, key);
+      };
+      p.add = id => p.cart.addToCart({ id, name: id, quantity: 1, price: 10, basePrice: 10, image: '', variantId: 'M' });
+      p.add('X');
+    });
+    await visible(visitor, 'X', 1);
+    assert.equal(await visitor.evaluate(() => window.probe.failures), 1);
+    await render(account, 'A');
+    await visible(account, 'AX', 2);
+    await visitor.waitForFunction(() => window.probe.held.some(e => e.newValue === null));
+    assert.equal(await stored(visitor, 'guest'), null);
+    await visitor.evaluate(async action => {
+      const p = window.probe;
+      const lock = p.locks.at(-1);
+      const x = p.cart.cart.find(row => row.id === 'X');
+      if (action === 'remove') p.cart.removeFromCart(x.lineId);
+      if (action === 'quantity') p.cart.updateQuantity(x.lineId, 2);
+      if (action === 'clear') p.cart.clearCart();
+      p.add('Y');
+      await navigator.locks.request(lock, () => {});
+      window.removeEventListener('storage', p.defer, true);
+      for (const data of p.held) window.dispatchEvent(new StorageEvent('storage', { ...data, storageArea: localStorage }));
+    }, mode);
+    const saved = (await stored(visitor, 'guest'))?.active;
+    await render(account, 'B');
+    await account.waitForFunction(() => window.probe.commits.at(-1).ids.includes('B'));
+    const lines = snapshot => (snapshot?.items ?? []).map(row => [row.id, row.quantity]);
+    const a = lines(await stored(account, 'A'));
+    const b = lines(await stored(account, 'B'));
+    assert.deepEqual({ guest: lines(saved), a, b }, {
+      guest: [['Y', 1]], a: [['A', 1], ['X', 1]], b: [['B', 1], ['Y', 1]],
+    });
+  });
+}

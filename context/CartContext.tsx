@@ -174,6 +174,11 @@ type CartSession = {
   gift: typeof emptyGift;
 };
 
+function freshSession(key: string, snapshot: CartSession['snapshot'], queuedAddsFrom?: symbol): CartSession {
+  return { id: Symbol(), queuedAddsFrom, key, snapshot, expectedRevision: snapshot?.revision,
+    unconfirmed: false, open: false, gift: emptyGift };
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isSessionReady, userId } = useUser();
   const key = !isSessionReady ? null : isAuthenticated ? getUserCartStorageKey(userId) : ACTIVE_GUEST_KEY;
@@ -204,8 +209,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // revision. Never carry over an edit, a new callback or a different login.
       const queuedAddsFrom = refreshOnly && key === ACTIVE_GUEST_KEY &&
         previous?.unconfirmed && snapshot === null ? previous.id : undefined;
-      publish({ id: Symbol(), queuedAddsFrom, key, snapshot, expectedRevision: snapshot?.revision,
-        unconfirmed: false, open: false, gift: emptyGift });
+      publish(freshSession(key, snapshot, queuedAddsFrom));
     }
     const locks = window.navigator?.locks;
     if (key && locks) {
@@ -237,23 +241,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           !(operation === 'add' && current.queuedAddsFrom === session.id))) return;
       const saved = storage.current(session.key);
       if (saved === undefined) return publish(null);
-      // The lock can arrive before the storage event. Only a fresh addition can
-      // start an empty guest cart after the unconfirmed revision disappeared.
-      const restart = current.unconfirmed && session.key === ACTIVE_GUEST_KEY &&
-        saved === null && operation === 'add';
-      if (!restart && saved?.revision !== current.expectedRevision) return publish(null);
-      const items = transform(restart ? [] : current.snapshot?.items ?? []);
+      // Observing consumption under the lock must have the same effect as
+      // receiving the storage event, even when a stale edit is first in line.
+      let base = current;
+      if (saved?.revision !== current.expectedRevision) {
+        if (!current.unconfirmed || session.key !== ACTIVE_GUEST_KEY || saved !== null) return publish(null);
+        base = freshSession(session.key, null, current.id);
+        publish(base);
+        if (operation !== 'add') return;
+      }
+      const items = transform(base.snapshot?.items ?? []);
       const next = { version: 1 as const, revision: createCartRevision(), items,
         mergedGuestRevision: saved?.mergedGuestRevision };
       if (!parseSnapshot(next)) return;
       const result = storage.save(session.key, next);
       // A completed setItem changes the revision to compare even if read-back fails.
-      publish({ ...current, snapshot: next,
-        id: restart ? Symbol() : current.id,
-        queuedAddsFrom: restart ? current.id : current.queuedAddsFrom,
+      publish({ ...base, snapshot: next,
         expectedRevision: result === 'failed' ? saved?.revision : next.revision,
         unconfirmed: result === 'unconfirmed',
-        gift: restart ? emptyGift : current.gift, open: current.open || operation === 'add' });
+        open: base.open || operation === 'add' });
     }).catch(() => {
       if (owner.current?.id === session.id) publish(null);
     });

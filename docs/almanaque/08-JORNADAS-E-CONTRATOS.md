@@ -21,7 +21,9 @@ O [provider](../../context/CartContext.tsx) serializa operações com Web Locks.
 
 Se a gravação falha, a edição fica em memória apenas na sessão atual. Se a gravação termina e a releitura falha, a aba compara a nova revisão com o armazenamento tanto ao receber uma notificação quanto antes de editar sob a trava. Se essa revisão visitante desapareceu, a aba não reaproveita seus itens. Antes da notificação, uma nova adição pode iniciar um carrinho vazio, sem repetir a revisão anterior.
 
-O isolamento vale para clientes cooperantes na mesma origem. Não protege contra leitura direta do armazenamento, limpeza pelo navegador ou escrita de abas antigas. Para 03B, preservar a distinção entre propriedade, revisão e confirmação de consumo.
+Quando a revisão visitante sem confirmação já foi consumida, a primeira operação sob a trava pode descobrir o consumo antes do evento entre abas. Nos dois caminhos, descartar remoção, mudança de quantidade e limpeza da revisão antiga. Preservar somente as adições já enfileiradas pelo mesmo visitante, mesmo quando uma edição obsoleta chegou primeiro. A troca de sessão invalida a fila anterior.
+
+O isolamento vale para clientes cooperantes na mesma origem. Não protege contra leitura direta do armazenamento, limpeza pelo navegador ou escrita de abas antigas. Para 03B, repetir as duas ordens de edição e adição com notificações imediatas e atrasadas, usando as [regressões da fila](../../tests/cart-provider-recovery.test.mjs) e o [ensaio entre abas](../../tests/cart-provider-browser.mjs).
 
 ### Como interpretar uma recusa
 

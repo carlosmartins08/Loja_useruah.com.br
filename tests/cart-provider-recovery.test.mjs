@@ -573,3 +573,29 @@ test('a failed setItem keeps X in memory for the next edit in the same visitor s
   assert.deepEqual(ids(await visitor.flush()), ['X', 'Y']);
   assert.deepEqual(ids(await mount(device).login('')), ['X', 'Y']);
 });
+
+for (const mode of ['remove', 'quantity', 'clear']) {
+  for (const editFirst of [true, false]) {
+    const order = editFirst ? 'edit then add' : 'add then edit';
+    test('delayed notification after A consumes X: preserve only Y (' + mode + ', ' + order + ')', async () => {
+      const { device, visitor, edited } = await firstGuestEdit('getItem');
+      assert.deepEqual(ids(await mount(device).login('A')), ['X']);
+      const line = edited.cart[0].lineId;
+      const obsoleteEdit = () => {
+        if (mode === 'clear') edited.clearCart();
+        if (mode === 'remove') edited.removeFromCart(line);
+        if (mode === 'quantity') edited.updateQuantity(line, 2);
+      };
+      if (editFirst) obsoleteEdit();
+      edited.addToCart(item('Y'));
+      if (!editFirst) obsoleteEdit();
+      // Both operations reach the lock before the external storage notification.
+      await visitor.flush();
+      const view = await visitor.notify(guest);
+      const accountB = await mount(device).login('B');
+      const accountA = await mount(device).login('A');
+      const lines = state => state.cart.map(row => [row.id, row.quantity]);
+      assert.deepEqual([lines(view), lines(accountA), lines(accountB)], [[['Y', 1]], [['X', 1]], [['Y', 1]]]);
+    });
+  }
+}

@@ -39,6 +39,12 @@ Em PR crítica, seguir a seção 9 do [modelo de governança](PR_TEMPLATE_EXECUT
 - O [contrato de recuperação](almanaque/08-JORNADAS-E-CONTRATOS.md#recuperação-local) distingue falha de escrita e confirmação inconclusiva. A reserva continua exigindo confirmação para avançar. Os [testes do provider](../tests/cart-provider-recovery.test.mjs) verificam também a edição antes do evento, a revisão ainda válida e a falha real de escrita. Para 03B, repetir a combinação de falhas com identidade de teste e tratar a [limitação sem Web Locks](almanaque/10-DIVERGENCIAS-E-PENDENCIAS.md).
 - Resultado local de test:cart-storage com 30/33 antes da correção inicial e 34/34 ao final. A revisão independente reproduziu ainda a perda de Y quando a notificação chegava com a adição já na fila da trava. A nova regressão exige preservar essa adição e descartar edições da revisão anterior. Chromium offline 8/8 com A mantendo X, visitante sem X e B recebendo apenas Y dos novos itens. Evidência limitada ao provider com sessão sintética. Conferir a CI do novo HEAD antes de qualquer decisão D1.
 
+#### Complemento V2.6.3 · 23/12/2026 · PR nº 5
+
+- Incorporados os dez casos da revisão externa (fila-Y) sem substituir os anteriores. Em d027901, armazenamento e recuperação passaram 37/40 e Chromium 9/12. Com a notificação atrasada, remover X, alterar sua quantidade ou limpar antes de adicionar Y invalidava a fila inteira. A ordem inversa já preservava Y.
+- A [regra de recuperação para 03B](almanaque/08-JORNADAS-E-CONTRATOS.md#recuperação-local) agora vale também quando a trava revela o consumo antes do evento. A mantém X e B recebe apenas uma unidade de Y do visitante. Revisão independente sem P0–P2 no recorte.
+- Após a correção, 40/40 no carrinho e 12/12 em três rodadas de Chromium offline. Em memória, sem ampliar a suíte permanente, passaram também 12 variações de navegador (ordem inversa com atraso e ambas as ordens com entrega dos eventos retidos antes de liberar a fila) e sete provas do provider (seis com notificação imediata e uma com troca de conta antes da trava). Sessões sintéticas.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.
