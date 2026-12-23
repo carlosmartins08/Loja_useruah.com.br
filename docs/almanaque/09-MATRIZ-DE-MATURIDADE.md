@@ -12,7 +12,7 @@ A [matriz de implementação por fase e domínio](../PHASE_DOMAIN_IMPLEMENTATION
 
 ### Exemplo de leitura
 
-Na [jornada de compra](08-JORNADAS-E-CONTRATOS.md), separe a linha de `CatalogItem` publicado da linha de `Order` e checkout. A prova HTTP da vitrine citada no [histórico](11-HISTORICO-DE-CONSOLIDACAO.md) termina antes da escolha do SKU. O teste da guarda demonstra a recusa prevista. Nenhum desses resultados comprova criação de pedido.
+Na [jornada de compra](08-JORNADAS-E-CONTRATOS.md), separe a linha de `CatalogItem` publicado da linha de `Order` e checkout. A prova HTTP da vitrine citada no [histórico](11-HISTORICO-DE-CONSOLIDACAO.md) termina antes da escolha do SKU. O POST isolado comprova as recusas 401, 403 e 409. A [interface isolada](../../tests/sku-purchase-suspension-ui.test.mjs) comprova controles desativados e ausência de links para checkout. O [ensaio do carrinho](../../tests/cart-provider-browser.mjs) cobre React e armazenamento em navegador isolado com sessão sintética. Nenhum desses resultados comprova criação de pedido.
 
 Ao encontrar uma evidência mais recente, compare o recorte com os [critérios de QA](../QA_ACCEPTANCE_TESTS.md). Atualize apenas a capacidade demonstrada na matriz oficial. Registre a limitação quando faltar versão, ambiente ou cobertura da transição.
 

@@ -58,11 +58,9 @@ export function mapCatalogItemToProductPageModel(item: CatalogItemRecord): Produ
     washGuide: item.washGuide,
     installmentCount: item.installmentCount,
     productionDays: merchandising?.productionDays,
-    sizeOptions: merchandising?.sizeOptions ?? ['P', 'M', 'G', 'GG'],
-    printOptions: merchandising?.printOptions ?? ['Serigrafia premium'],
-    packagingOptions: merchandising?.packagingOptions ?? [
-      { name: 'Pack UseRuah', description: 'Proteção essencial com apresentação limpa.' },
-    ],
+    sizeOptions: merchandising?.sizeOptions ?? [],
+    printOptions: merchandising?.printOptions ?? [],
+    packagingOptions: merchandising?.packagingOptions ?? [],
     detailImages: item.detailImages,
     modelMockups: item.modelMockups,
   };
