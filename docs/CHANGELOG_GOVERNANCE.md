@@ -2,6 +2,10 @@
 
 Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou governanca documental, evitando perda de contexto e retrabalho.
 
+## 2026-12-23 — D1 e continuidade da Missão I
+
+A direção substituiu a aprovação humana externa ordinária pela integração administrativa via PR com revisão independente por agentes e autorização expressa dos SHAs. O ruleset 30286240 restringe atualizações à administração por PR. O 30169264 mantém PR atualizada, CI obrigatória e bloqueios de exclusão e push forçado, sem exceção. A decisão anterior permanece histórica (Plano Mestre §§ 56–57). A [frente ativa](ACTIVE_FRONT.md) prevalece sobre o espelho e os relatos anteriores. A liberação no cronograma não autoriza executar a entrega.
+
 ## 2026-12-21 — Remoção de guias e redirecionadores superados
 Foram retiradas quatro pontes de compatibilidade da base `88804f9`. Os destinos vigentes são a [matriz de maturidade](PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md), o [índice de evidências](EXECUTION_TRACKING.md), o [checklist de PR](PR_TEMPLATE_EXECUTION_GOVERNANCE.md) e a [pré-condição transversal](PRECONDICAO_OPERACIONAL_PAGAMENTO_REAL_E_PERSISTENCIA_FINANCEIRA.md). As orientações úteis dos antigos guias de cores v2 e imagem social foram incorporadas ao [contrato de cores](BRAND_COLOR_SYSTEM.md) e ao [guia de exportação](../public/brand/README_BRAND_EXPORT.md). Referências em registros históricos descrevem os caminhos da época.
 

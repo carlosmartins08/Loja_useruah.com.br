@@ -67,6 +67,25 @@ test('keeps ordinary routing tied to the active front', () => {
   }
 });
 
+test('mission continuity reads the current handoff without reopening historical audits', (t) => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'useruah-continuity-'));
+  t.after(() => fs.rmSync(fixture, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(fixture, 'docs'));
+  fs.writeFileSync(path.join(fixture, 'docs', 'ACTIVE_FRONT.md'), [
+    'Status da frente: `FRONT_MISSION_I_CONTINUITY`',
+    '## Objetivo atual', 'B2 concluída. Próxima entrega H1.',
+    '## Proximo passo exato', 'Conferir a PR nº 4.', 'Aguardar autorização.',
+    '## Histórico', 'Retome a auditoria sistêmica.',
+  ].join('\r\n'));
+  const route = buildAgentRoute(fixture, 'Retomar H1');
+  assert.equal(route.currentMission, 'B2 concluída. Próxima entrega H1.');
+  assert.deepEqual(route.nextActions, ['Conferir a PR nº 4.\r\nAguardar autorização.']);
+  assert.equal(route.auditPlan, null);
+  assert.equal(route.executionPlan, null);
+  assert.match(formatAgentBrief(route), /Compra pública bloqueada/);
+  assertRouteSummary(fixture, 'Retomar H1', route);
+});
+
 test('keeps ACTIVE_FRONT ahead of a divergent session-state mirror', (t) => {
   const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'useruah-agent-context-'));
   t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));

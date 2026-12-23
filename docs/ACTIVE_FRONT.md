@@ -1,13 +1,34 @@
 # Active Front
 
+Revisão de 23/12/2026 · Missão I V2.5.2 · Base oficial
+Branch: `main`
+Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
+
+## Objetivo atual
+B2 concluída na main ee7f1fd. Consolidar a continuidade da Missão I e conferir a PR nº 4. H1 é a próxima entrega do cronograma e exige autorização própria.
+
+## Proximo passo exato
+Conferir a base e o HEAD da PR nº 4 no GitHub. Se aberta, validar a CI e a revisão independente e aguardar autorização da direção para integrar os SHAs finais. Antes de iniciar H1, confirmar o pedido da direção.
+
+## Limites da retomada
+- A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
+- D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA. Tratar a PR nº 4 separadamente. Sua integração não é pré-requisito de H1.
+- H1 prepara testes de regressão. D2 mantém a implementação de variantes condicionada a P-12 e GATE-10. GATE-05 encerrado conceitualmente. GATE-06, GATE-07 e GATE-10 pendentes.
+- Compras públicas bloqueadas. D3 exige autorização e banco descartável independente antes do catálogo persistente. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
+- Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
+
+## Histórico até novembro de 2026
+
+Os títulos, comandos, frentes e autorizações abaixo descrevem a época do registro. Não são instruções para a sessão atual.
+
 Estado de evidências mais recente desta frente: `docs/NONFINANCIAL_AUDIT_STATUS.md` (2026-11-11). Os passos históricos abaixo devem ser lidos à luz desse resumo e do registro de achados.
 
 Data de revisao: 2026-11-11
 Branch: `main`
 Responsavel atual: `Codex + usuario`
-Status da frente: `FRONT_SYSTEMIC_AUDIT_NONFINANCIAL` â€” `ATIVA`
+Status histórico: `FRONT_SYSTEMIC_AUDIT_NONFINANCIAL` â€” `ATIVA`
 
-## Objetivo atual
+## Objetivo de novembro
 Auditar de ponta a ponta o projeto confrontando implementacao, fluxos reais, contratos e documentacao; identificar falhas, duplicidades, incoerencias, lacunas, localizacao inadequada e partes funcionais; priorizar correcoes em ondas pequenas.
 
 ## Prioridade e limite de fase
@@ -17,7 +38,7 @@ Auditar de ponta a ponta o projeto confrontando implementacao, fluxos reais, con
 - Auditoria read-only e implementacao sao etapas separadas. Cada correcao deve ter causa, escopo, dependencias, criterio de aceite e validacao apropriada.
 - As secoes posteriores que ainda descrevem prontidao de pagamento/outbox ou ondas anteriores sao historico; nao substituem esta frente ativa nem seu proximo passo.
 
-## Proximo passo exato
+## Próximo passo de novembro
 Confirmar a missão vigente, o HEAD e o que mudou desde a prova aplicável. Consultar [a classificação](DOCS_CLASSIFICATION.md) em caso de dúvida. As ondas, planos e autorizações abaixo registram seus ciclos de origem. Só retomar um recorte com escopo confirmado e lacuna concreta.
 
 ### Ponto de partida registrado em 11/11/2026

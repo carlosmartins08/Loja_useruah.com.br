@@ -1,6 +1,17 @@
 # Next Session Trigger
 
-> Comece pelo [gatilho de retomada](#gatilho-canonico-de-retomada). Relatos de ondas, prompts e autorizações anteriores são históricos. O pedido vigente delimita o trabalho.
+## Gatilho canonico de retomada
+1. Ler a [frente ativa](ACTIVE_FRONT.md) e este gatilho. Confirmar pedido, branch, HEAD e alterações locais. A branch de trabalho pode diferir da base oficial.
+2. Aplicar a [classificação](DOCS_CLASSIFICATION.md) e a [hierarquia](README_DOCS_HIERARCHY.md). Localizar o cronograma e as decisões pelo [Almanaque](almanaque/README.md). Consultar apenas a [evidência](EXECUTION_TRACKING.md) afetada.
+3. Confirmar o último aceite, o próximo ID, os limites e a condição de parada. Na ausência de autorização, permanecer em leitura. W7 e W8 são históricos.
+4. Conferir a PR nº 4 separadamente. Se já integrada, validar a main resultante antes de registrar o fechamento da PR. Não inferir autorização de H1 a partir de B2.
+
+## Prompt curto para retomada
+Retome a Missão I após B2. Confira o estado da PR nº 4 e o escopo autorizado para H1. Preserve D1–D4 e o bloqueio de compra. Não inicie outra onda de auditoria.
+
+## Histórico até novembro de 2026
+
+Os títulos, comandos, frentes e autorizações abaixo descrevem a época do registro. Não são instruções para a sessão atual.
 
 Estado compacto da frente atual: `docs/NONFINANCIAL_AUDIT_STATUS.md`. Use a matriz de evidências antes de inferir maturidade a partir de snapshots históricos.
 
@@ -109,24 +120,6 @@ Wave update (2026-10-31): artwork submission now requires an authenticated actor
 Objetivo: entender e auditar o projeto de ponta a ponta contra implementacao, contratos e evidencias; priorizar e corrigir problemas independentes de pagamentos e banco de dados.
 
 Pagamentos, banco de dados, esquema, migrations e problemas de persistencia ficam para a fase final. Nao investigar nem alterar esses domínios durante a fase atual; registrar apenas ponteiros evidentes para retomada final.
-
-## Gatilho canonico de retomada
-Toda nova sessao deve comecar por este gatilho, nesta ordem:
-1. Ler `docs/ACTIVE_FRONT.md`.
-2. Ler `docs/NEXT_SESSION_TRIGGER.md`.
-3. Conferir branch, HEAD e mudanças locais. Aplicar `docs/DOCS_CLASSIFICATION.md`.
-4. Consultar as evidências e o plano aplicável conforme `docs/README_DOCS_HIERARCHY.md`.
-5. Confirmar verbalmente ou internamente:
-   - onde o trabalho parou;
-   - o que ja foi provado;
-   - qual e a frente unica ativa;
-   - qual e o proximo passo exato;
-   - qual e a condicao de pivot para evitar loop;
-   - se W7 e W8 estao sendo tratados como historico com metadados suficientes, sem inventar detalhes.
-6. So depois executar.
-
-## Prompt curto para retomada
-`Retome FRONT_SYSTEMIC_AUDIT_NONFINANCIAL. Audite e corrija em ondas pequenas os dominios nao financeiros, comparando codigo e comportamento com contratos e documentacao sem tratar docs como prova. Registre achados com evidencia, severidade, impacto, confianca e proximo responsavel em docs/SYSTEM_AUDIT_REGISTER.md. Pagamentos, banco, schema, migrations e problemas de persistencia ficam reservados para a fase final; nao investigar nem alterar agora, apenas apontar dependencias evidentes.`
 
 ### Prompt anterior, concluído pelo recorte comprovado
 Exemplo encerrado. Não executar como instrução atual.

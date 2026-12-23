@@ -1,6 +1,6 @@
 # AI Agents Routing Matrix
 
-Data de revisao: 2026-10-30
+Data de revisao: 2026-12-23
 
 ## Objetivo
 Traduzir a estrutura operacional de agentes deste projeto para uso real, sem criar duplicidade de autoridade e sem ignorar a frente ativa.
@@ -29,7 +29,7 @@ Ordem de consulta para este projeto:
 2. `docs/NEXT_SESSION_TRIGGER.md`
 3. `docs/DOCS_CLASSIFICATION.md`
 4. `docs/README_DOCS_HIERARCHY.md`
-5. `docs/NONFINANCIAL_AUDIT_STATUS.md` para evidências da frente não financeira
+5. `docs/almanaque/README.md` para decisões e cronograma. Usar `docs/NONFINANCIAL_AUDIT_STATUS.md` apenas para evidências históricas.
 6. `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`
 7. `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md`
 8. `docs/ARCHITECTURE.md`
@@ -48,15 +48,10 @@ Nota:
 - a pasta `.ai-agents` nao faz parte da camada ativa deste repositorio
 - se existir em outro workspace, ela pode servir como referencia externa, mas nao como autoridade local
 
-## Leitura honesta do estado atual
-A frente ativa e `FRONT_SYSTEMIC_AUDIT_NONFINANCIAL`, conforme `docs/ACTIVE_FRONT.md`.
-O trabalho compara codigo, contratos, jornadas e evidencias; documentacao existente e referencia a validar, nao prova isolada.
-Pagamentos, banco de dados, schema, migrations e problemas de persistencia estao reservados para a fase final. Revisoes atuais devem limitar-se a anotar dependencias evidentes para essa fase.
+## Retomada da Missão I
 
-Conclusao pratica:
-- envolver especialistas por dominio e por etapa, com escopo e retorno verificavel;
-- priorizar fundamentos/seguranca e bloqueadores, depois jornadas nao financeiras, operacoes, qualidade e documentacao;
-- separar auditoria read-only da implementacao e evitar tarefas dependentes dos dominios estacionados.
+A frente vigente é definida em [ACTIVE_FRONT](ACTIVE_FRONT.md). Consultar o [gatilho](NEXT_SESSION_TRIGGER.md) para separar a continuidade da PR nº 4 da próxima entrega H1. O roteamento orienta a leitura e não autoriza execução. A auditoria sistêmica anterior só deve ser reaberta mediante pedido e evidência nova.
+Selecionar o responsável pelo recorte, separar implementação e revisão e manter as restrições da direção.
 
 ## Matriz de roteamento por fase
 
