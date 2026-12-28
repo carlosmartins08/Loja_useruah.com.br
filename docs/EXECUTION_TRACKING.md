@@ -65,6 +65,27 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 - Em `338b91f`, a [resolução isolada](almanaque/08-JORNADAS-E-CONTRATOS.md) identificou os quatro SKUs de D2 nas 24 ordens. Areia G manteve o SKU esgotado. Dados incompletos, conflitos e pares inexistentes geraram recusas explícitas. A revisão independente confirmou isolamento e determinismo. Nenhuma integração com consumidores públicos.
 - Testes locais de apresentação 11/11, proteção e resolução 26/26, carrinho 40/40. A rota simulada preservou 401/403/409 antes da leitura do corpo. ESLint e TypeScript passaram na extração isolada do commit técnico. Cronograma em revisão. Sem publicação, CI remota ou aceite integrado. S2 depende de aceite e autorização específica.
 
+### 28/12/2026 · V2.8.2 · Aceite de S1 na etapa 02
+
+- A direção autorizou a [PR nº 7](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/7) sob D1 após a [CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52398555805) e a revisão independente. Merge `52512b550bd4775f793b9cd205bcbf4751ab4376`, pais `541a43d0d3766c3a441fd902fba3509adb483c7d` e `ebb083255e349b4293af7e7955511d9930cd73af`, nessa ordem. A árvore `4420ada3f4e800f977c0b297af6d361c3ade5e4b` corresponde à autorizada. Integridade e isolamento confirmados por revisão independente.
+- A [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52399616124) passou em catálogo, proteção de compra, carrinho, qualidade, MySQL efêmero, build, rotas e vitrine publicada. O [contrato de S1](almanaque/08-JORNADAS-E-CONTRATOS.md) separa identidade de disponibilidade. A resolução não autoriza compra. Apenas os testes usam o módulo. Permanecem `canPurchase: false` e a recusa 409.
+- Evidência complementar externa informada pela direção, sem atribuição à execução local do Codex: revisão independente de 14 testes do módulo e 4.336 verificações adicionais em memória. Não somar esses números aos resultados locais ou da CI.
+- P3 aceitos para cobertura futura. Na próxima alteração pertinente das suítes, automatizar a inversão com tamanhos cadastrados e os conflitos no próprio par ou em conjunto com uma escolha ausente. A V2.8.1 verificou esses casos pontualmente em memória, sem alterar a suíte publicada.
+- A main integrada contém o código e os registros até a validação local da V2.8. O encerramento posterior fica em `docs/s1-closure-52512b5` sem publicação. S2 exige nova missão e autorização específica. Preservar os limites de D2, sem persistência ou compra.
+
+### 28/12/2026 · V2.9 · S2 em memória, validação local
+
+- Base `52512b5` e encerramento de S1 `b4be5c8` preservados por ancestralidade. A direção autorizou a implementação local sob o Plano Mestre §§ 60.1–60.3. Em `4b67545`, grade D2 compartilhada e P3 de duplicidade no par solicitado ou ausente. Permanece P3 de tamanhos cadastrados na inversão de apresentação.
+- Em `4a0a245`, [contrato e rastreabilidade](almanaque/08-JORNADAS-E-CONTRATOS.md) com S1 real e controles positivos independentes da guarda HTTP. A revisão identificou que uma medida alterada poderia passar com a mesma versão. Três casos falharam antes da correção e passaram após comparar a medida com a apresentada. Em `a95314e`, duas unidades e frete único passaram de 2.100 para 2.500 centavos sintéticos com reconfirmação.
+- Apresentação 11/11, proteção e resolução 116/116 (89 de S2), carrinho 40/40. ESLint e TypeScript passaram na árvore técnica isolada. A rota simulada preservou 401/403/409 sem ler o corpo nem chamar os armazenamentos. O ensaio não criou pedidos nem usou serviços. A revisão independente não identificou bloqueantes.
+- Este marco comprova a implementação local. Para determinar publicação e aceite, conferir PR, CI, ancestralidade da main e cronograma conforme o [gatilho de retomada](NEXT_SESSION_TRIGGER.md). GATE-11 permanece aberto. Não avançar automaticamente para a Missão II.
+
+### 28/12/2026 · V2.9.2 · Coerência de S2 na PR nº 8
+
+- A [CI anterior](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52404877620) de `3f5e415` passou, mas a composição só exigia vendedor único. Identificadores de linha diferentes permitiam repetir um SKU. A direção delimitou a [regra experimental](almanaque/08-JORNADAS-E-CONTRATOS.md) no Plano Mestre § 60.4.
+- Antes da correção, 91/97 casos da oferta passaram. Falharam cinco recusas e o caso de conflitos simultâneos. Em `84b133d`, 97/97 passaram. As linhas são válidas isoladamente e a recusa conjunta é estável nas duas ordens. Incluídas as provas P3 de preços compensatórios e de medida adulterada igual à atual. Permanece P3 sobre tamanhos cadastrados na apresentação.
+- Validação local de catálogo 11/11, proteção e resolução 124/124, carrinho 40/40. A [PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/8) concentra a prova remota por HEAD. Este registro não concede aceite integrado, autorização de compra nem fechamento de GATE-11.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

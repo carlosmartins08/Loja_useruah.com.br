@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { catalogItemId, variants, grid } from './fixtures/product-variant-d2.mjs';
 
 const source = await readFile(new URL('../lib/product-variant-resolution.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, {
@@ -11,14 +12,6 @@ const { resolveProductVariant: resolve } = await import(
   'data:text/javascript;base64,' + Buffer.from(outputText).toString('base64')
 );
 
-const catalogItemId = 'fixture-shirt';
-const variants = Object.freeze([
-  { variantId: 'v1', colorId: 'black', sizeId: 'M', sku: 'UR-TEST-PT-M', inStock: true },
-  { variantId: 'v2', colorId: 'black', sizeId: 'G', sku: 'UR-TEST-PT-G', inStock: true },
-  { variantId: 'v3', colorId: 'sand', sizeId: 'M', sku: 'UR-TEST-AR-M', inStock: true },
-  { variantId: 'v4', colorId: 'sand', sizeId: 'G', sku: 'UR-TEST-AR-G', inStock: false },
-].map(Object.freeze));
-const grid = Object.freeze({ catalogItemId, variants });
 const selection = Object.freeze({ catalogItemId, colorId: 'black', sizeId: 'M' });
 
 function permutations(rows) {
@@ -97,6 +90,14 @@ for (const [patch, reason] of [
     reject({ catalogItemId, variants: rows.reverse() }, selection, reason);
   });
 }
+
+test('a duplicate pair invalidates the grid before selecting an existing or absent pair', () => {
+  const conflicting = { ...variants[0], variantId: 'extra', sku: 'other' };
+  for (const rows of [[...variants, conflicting], [conflicting, ...variants]]) {
+    reject({ catalogItemId, variants: rows }, selection, 'duplicate_combination');
+    reject({ catalogItemId, variants: rows }, { ...selection, sizeId: 'P' }, 'duplicate_combination');
+  }
+});
 
 test('dimension IDs remain distinct even when they contain separators', () => {
   const rows = [

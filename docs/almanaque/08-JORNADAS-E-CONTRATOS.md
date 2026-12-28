@@ -20,6 +20,27 @@ A projeção da vitrine depende da ordem da lista. As cores vêm das imagens e o
 
 A seleção exige IDs exatos, sem espaços externos. A grade inteira precisa ter linhas válidas e estoque booleano. Duplicidades de ID de variante, SKU ou par de dimensões invalidam a grade, nessa prioridade. Uma grade pode ter lacunas. Um par ausente resulta em `rejected` com `combination_not_found`, sem substituição. A unicidade vale dentro do produto. A relação com códigos externos e a validação da oferta exigem provas próprias. A loja e a API continuam sob a guarda de compra.
 
+### S2 · Validação da oferta em memória
+
+O [validador](../../lib/product-offer-validation.ts) recebe a escolha alegada, uma cópia confiável das condições apresentadas, a oferta atual e um instante em milissegundos. As duas referências são independentes do cliente. A [suíte](../../tests/product-offer-validation.test.mjs) fornece dados fictícios de D2, sem campanha. Somente os testes usam esse contrato. A rota pública continua bloqueada antes de ler o pedido.
+
+| Transição de GATE-11 | Autoridade e prova | Decisão e tratamento |
+|---|---|---|
+| Escolha → identidade | S1 resolve a grade atual do produto. Conferir linha, par, variante, SKU e oferta | Recusar divergência sem substituir nem apagar linhas. Esgotamento mantém a identidade. |
+| Apresentação → oferta atual | A simulação do servidor confronta versão, preço, medida, configuração e participantes com o registro anterior | Alegações divergentes são inválidas. Referência incompleta exige corrigir a origem. Mudança legítima de condições exige reconfirmação. |
+| Linhas → composição | Um vendedor, fabricante distinto, vínculo de fornecimento, mínimos por linha e grupo, capacidade compartilhada e relógio explícito | Expirar no instante limite. Uma linha indisponível impede a composição. Somar preços em centavos por quantidade e frete uma vez. Conferir prazo em dias e total. |
+| Resultado → teste | Comparar motivo, linha afetada e diferenças com os valores esperados, preservando o original | `invalid_selection`, `insufficient_data`, `offer_unavailable`, `reconfirmation_required` ou `valid_selection`. Nenhum autoriza compra. |
+
+A prioridade segue entrada, referências, vínculo de oferta, identidade, alegações, participantes e medidas, disponibilidade individual, composição e reconfirmação. Dentro de cada fase vale a ordem estável dos IDs de linha. Não há reserva de capacidade, cálculo logístico real, aceite persistido ou homologação de fornecedor. Parâmetros sintéticos não definem regras comerciais definitivas.
+
+#### Composição do piloto D2 · Plano Mestre § 60.4
+
+Após confrontar cada linha com a escolha apresentada, a grade e a oferta atual, o validador compara a composição inteira. A concordância individual pode ocultar incompatibilidades entre linhas. Sob GATE-11, a direção define o recorte e o servidor simulado devolve `invalid_selection` à suíte, sem corrigir a entrada. A prioridade é `mixed_sellers`, `duplicate_line_sku`, `mixed_manufacturers`, `mixed_suppliers` e `mixed_configurations`, antes dos limites agregados.
+
+Cada SKU ocupa uma linha mesmo quando há ofertas diferentes. Várias unidades usam a quantidade da linha. Não confundir a duplicidade da escolha com `duplicate_sku` na grade de S1. O fabricante difere do vendedor. Fornecedor e fabricante são vínculos independentes. A configuração comum identifica arte, impressão e embalagem.
+
+Somente para este piloto, 03A deverá fornecer esses vínculos, 03B deverá preservar variantes distintas e representar unidades pela quantidade, e 04A deverá revalidar o conjunto no servidor. São dependências futuras, sem autorização para implementação ou restrição permanente às expansões.
+
 ### Recuperação local
 
 A hidratação distingue ausência, vazio válido, leitura indisponível e conteúdo inválido. Só uma revisão visitante nova e identificável pode entrar na conta. As chaves antigas ruah-cart e ruah-cart:guest:v1 permanecem isoladas. Os carrinhos de conta continuam em v1.

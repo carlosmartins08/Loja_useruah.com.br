@@ -7,7 +7,7 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-S1 em revisão local. Conferir as provas da V2.8 em EXECUTION_TRACKING e o cronograma antes de publicar. Aguardar aceite e autorização para a PR e sua CI remota com MySQL descartável. Preservar D1–D4, GATE-10 pendente, GATE-11 obrigatório e a suspensão da compra. S2 segue sem autorização.
+S1 aceita na PR nº 7. Para S2, consultar [provas](EXECUTION_TRACKING.md), cronograma e [PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/8). Conferir a ancestralidade da correção `84b133d` e o HEAD final da PR com a documentação. A CI anterior de `3f5e415` não cobre a correção. Não repetir publicação ou integração. D1 exige autorização pelos identificadores atuais. Conferir a CI da main e o aceite após integração. A exceção termina com S2. Preservar D2–D4, GATE-10 pendente, GATE-11 obrigatório e compra suspensa. Não iniciar a Missão II.
 
 ## Histórico até novembro de 2026
 
