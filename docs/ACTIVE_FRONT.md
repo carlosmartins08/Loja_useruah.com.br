@@ -1,17 +1,17 @@
 # Active Front
 
-Revisão de 28/12/2026 · Missão I V2.8 · Etapa 02
-Branch: `feat/s1-deterministic-variant-resolution`
+Revisão de 28/12/2026 · Missão I V2.8.2 · Etapa 02
+Branch: `docs/s1-closure-52512b5`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-S1 implementada e validada localmente em memória sobre a main 541a43d. Aguardando aceite local e autorização de publicação. Compra suspensa.
+S1 aceita na main 52512b5 (PR nº 7). A etapa 02 permanece aberta. S2 aguarda nova missão e autorização expressa da direção. Compra pública suspensa.
 
 ## Proximo passo exato
-Conferir a entrega S1 e o cronograma em revisão. Solicitar autorização para publicar a PR com a CI institucional isolada. Integrar somente conforme D1. S2 exige aceite de S1 e autorização própria.
+Aguardar autorização específica para S2. Depois, reutilizar o resolvedor de S1 e a grade D2 para simular as recusas do servidor em memória, sem gravações. Conferir o cronograma e o Plano Mestre §§ 60.1–60.3. Parar diante de dependência incompatível ou ao concluir S2.
 
 ## Limites da retomada
-- H1 e 01B aceitas. D2 aprovada. A exceção dos §§ 60.1–60.2 permite apenas S1 e depois S2 em memória, com dados fictícios e sem gravações. O contrato local não está ligado à loja.
+- H1 e 01B aceitas. D2 aprovada. A exceção restringe S2 a dados fictícios em memória. O [resolvedor integrado](almanaque/08-JORNADAS-E-CONTRATOS.md) não está ligado à loja. O MySQL descartável da CI não autoriza persistência local.
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
 - G1 e GATE-10 pendentes. GATE-11 obrigatório em aberto. A exceção termina em S2 ou diante de dependência incompatível. Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) § 60. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes.

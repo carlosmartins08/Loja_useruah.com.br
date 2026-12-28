@@ -65,6 +65,14 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 - Em `338b91f`, a [resolução isolada](almanaque/08-JORNADAS-E-CONTRATOS.md) identificou os quatro SKUs de D2 nas 24 ordens. Areia G manteve o SKU esgotado. Dados incompletos, conflitos e pares inexistentes geraram recusas explícitas. A revisão independente confirmou isolamento e determinismo. Nenhuma integração com consumidores públicos.
 - Testes locais de apresentação 11/11, proteção e resolução 26/26, carrinho 40/40. A rota simulada preservou 401/403/409 antes da leitura do corpo. ESLint e TypeScript passaram na extração isolada do commit técnico. Cronograma em revisão. Sem publicação, CI remota ou aceite integrado. S2 depende de aceite e autorização específica.
 
+### 28/12/2026 · V2.8.2 · Aceite de S1 na etapa 02
+
+- A direção autorizou a [PR nº 7](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/7) sob D1 após a [CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52398555805) e a revisão independente. Merge `52512b550bd4775f793b9cd205bcbf4751ab4376`, pais `541a43d0d3766c3a441fd902fba3509adb483c7d` e `ebb083255e349b4293af7e7955511d9930cd73af`, nessa ordem. A árvore `4420ada3f4e800f977c0b297af6d361c3ade5e4b` corresponde à autorizada. Integridade e isolamento confirmados por revisão independente.
+- A [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52399616124) passou em catálogo, proteção de compra, carrinho, qualidade, MySQL efêmero, build, rotas e vitrine publicada. O [contrato de S1](almanaque/08-JORNADAS-E-CONTRATOS.md) separa identidade de disponibilidade. A resolução não autoriza compra. Apenas os testes usam o módulo. Permanecem `canPurchase: false` e a recusa 409.
+- Evidência complementar externa informada pela direção, sem atribuição à execução local do Codex: revisão independente de 14 testes do módulo e 4.336 verificações adicionais em memória. Não somar esses números aos resultados locais ou da CI.
+- P3 aceitos para cobertura futura. Na próxima alteração pertinente das suítes, automatizar a inversão com tamanhos cadastrados e os conflitos no próprio par ou em conjunto com uma escolha ausente. A V2.8.1 verificou esses casos pontualmente em memória, sem alterar a suíte publicada.
+- A main integrada contém o código e os registros até a validação local da V2.8. O encerramento posterior fica em `docs/s1-closure-52512b5` sem publicação. S2 exige nova missão e autorização específica. Preservar os limites de D2, sem persistência ou compra.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

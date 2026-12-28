@@ -7,7 +7,7 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-S1 em revisão local. Conferir as provas da V2.8 em EXECUTION_TRACKING e o cronograma antes de publicar. Aguardar aceite e autorização para a PR e sua CI remota com MySQL descartável. Preservar D1–D4, GATE-10 pendente, GATE-11 obrigatório e a suspensão da compra. S2 segue sem autorização.
+S1 aceita na PR nº 7, main 52512b5. O encerramento V2.8.2 está na branch documental local `docs/s1-closure-52512b5`. O texto da main nesse SHA ainda descreve a revisão anterior à publicação. Conferir [provas](EXECUTION_TRACKING.md) e cronograma. Aguardar nova missão com autorização específica de S2, exclusivamente em memória. Preservar D1–D4, GATE-10 pendente, GATE-11 obrigatório e a suspensão da compra. Não iniciar a Missão II.
 
 ## Histórico até novembro de 2026
 
