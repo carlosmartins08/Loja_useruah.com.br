@@ -86,6 +86,13 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 - Antes da correção, 91/97 casos da oferta passaram. Falharam cinco recusas e o caso de conflitos simultâneos. Em `84b133d`, 97/97 passaram. As linhas são válidas isoladamente e a recusa conjunta é estável nas duas ordens. Incluídas as provas P3 de preços compensatórios e de medida adulterada igual à atual. Permanece P3 sobre tamanhos cadastrados na apresentação.
 - Validação local de catálogo 11/11, proteção e resolução 124/124, carrinho 40/40. A [PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/8) concentra a prova remota por HEAD. Este registro não concede aceite integrado, autorização de compra nem fechamento de GATE-11.
 
+### 28/12/2026 · V2.9.3 · Encerramento técnico da Missão I
+
+- D1 · Revisão independente de agentes sem bloqueio. [CI da PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52409615109) aprovada. Integração administrativa autorizada em [ed46f5c](https://github.com/carlosmartins08/Loja_useruah.com.br/commit/ed46f5cabcad2d288e27b833fec66d70a14f3a49), pais `52512b5` e `7f03e76`, árvore `78bf7c1955aa848c0c115f70efa474dbd9a140d8` idêntica à da PR. Regras 30169264 e 30286240 ativas.
+- [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52411928532/job/162125836866) aprovada. Prontidão 124/124, incluindo 97 casos de oferta, as seis regressões do P2 corrigido em `84b133d` e recusas 401/403/409 antes de acesso aos dados. P3 residual de apresentação conforme V2.9.2.
+- Cronograma, Entregas K6:K13 · A1–A3, B1–B2, H1, S1 e S2 aceitas. Preservação e ensaio conforme `integrity.json`, `restoration.json` e `worktrees-after.json`. No acervo privado UseRuah-DB1-20261222, DB1 documentada em `manifest.json`, DB2 em `restore-check.json` (520 entradas), DB3 em `db4.tsv` (173 relações sem órfãos detectados). DB4 estática conforme B2 acima. Nenhuma dessas provas habilita D3.
+- Plano Mestre § 60.5 · Fim da exceção do § 60.2. Regras dos §§ 60.1, 60.3 e 60.4 preservadas. Sem aprovação conceitual ou comercial. Aguardar a direção conforme [frente ativa](ACTIVE_FRONT.md). O registro de encerramento fica na branch documental local.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

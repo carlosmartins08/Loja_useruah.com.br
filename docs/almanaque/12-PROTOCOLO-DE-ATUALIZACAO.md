@@ -26,4 +26,10 @@ O responsável pela mudança vincula a prova ao recorte, preserva tentativas út
 
 Para uma revisão independente, peça a outra pessoa ou agente que parta do índice e localize a regra, o código, o teste e o limite da prova. No caso de SKU, a resposta deve distinguir produto público, variante de exibição e criação do pedido. Se o revisor precisar inferir uma autorização de um relato antigo, corrija o ponto de entrada antes de encerrar.
 
+### Retomada após integração
+
+Se a frente na main anteceder o aceite, confira os pais e a árvore do merge, a CI do SHA integrado e a célula de aceite no cronograma. Consulte o [registro de execução](../EXECUTION_TRACKING.md) da branch documental local quando disponível. Registre lacunas se faltar a prova. Evite uma PR apenas para narrar outra. Reutilize a revisão independente somente no recorte já coberto.
+
+Da Missão I, preserve três distinções ao revisar mudanças. Cópia íntegra e restauração comprovada são evidências diferentes. No carrinho, testar falhas de leitura, troca de conta e concorrência entre abas antes de afirmar isolamento. Na [oferta](08-JORNADAS-E-CONTRATOS.md), resolver o SKU determinístico por escolha, validar as condições apresentadas e conferir a composição nas duas ordens. Linhas válidas isoladamente podem violar D2 em conjunto. Mantenha o caso que falhou como regressão.
+
 [Índice](README.md) · [Voltar à visão sistêmica](01-VISAO-SISTEMICA.md)

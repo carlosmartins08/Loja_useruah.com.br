@@ -1,20 +1,20 @@
 # Active Front
 
-Revisão de 28/12/2026 · Missão I V2.9.2 · Etapa 02
-Branch: `feat/s2-deterministic-offer-validation`
+Revisão de 28/12/2026 · Missão I V2.9.3 · Continuidade após encerramento
+Branch: `docs/mission-i-closure-ed46f5c`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-S1 aceita na main 52512b5. S2 em memória com a regra D2 do § 60.4. Conferir o estado da PR nº 8, da CI e do aceite. Compra pública suspensa.
+Missão I encerrada tecnicamente. S1 e S2 aceitas em memória na main ed46f5c. Exceção encerrada. Compra pública suspensa.
 
 ## Proximo passo exato
-Conferir se a PR nº 8 contém 84b133d. Para D1, exigir revisão, CI do HEAD final e autorização expressa pelos identificadores atuais. Após integração, verificar pais, árvore, CI da main e aceite no cronograma. Não iniciar a Missão II.
+Aguardar decisão da direção sobre G1 e GATE-10. Não iniciar a Missão II. C1 exige D3 e o pedido isolado exige D4. GATE-11 continua obrigatório em aberto.
 
 ## Limites da retomada
-- H1 e 01B aceitas. D2 aprovada. A exceção restringe S2 a dados fictícios em memória. O [resolvedor integrado](almanaque/08-JORNADAS-E-CONTRATOS.md) não está ligado à loja. O MySQL descartável da CI não autoriza persistência local.
+- H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, sem ligação com a loja. O MySQL descartável da CI não autoriza persistência local.
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
-- G1 e GATE-10 pendentes. GATE-11 obrigatório em aberto. A exceção termina em S2 ou diante de dependência incompatível. Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) § 60. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes.
+- Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) §§ 60.3–60.5. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes. A frente ativa mantém apenas a continuidade.
 - Compras públicas bloqueadas. D3 exige autorização e banco descartável independente antes do catálogo persistente. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
 - Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
 
