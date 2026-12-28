@@ -7,7 +7,7 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-Confirme as condições de entrada de S1 na frente ativa e na aba Decisões. Preserve D1–D4 e a suspensão da compra. Não iniciar variantes sem autorização.
+D2 aceita no Plano Mestre § 60.1. Conferir a exceção do § 60.2 na frente ativa antes de solicitar autorização para S1. Preservar D1–D4, GATE-10 pendente, GATE-11 obrigatório e a suspensão da compra.
 
 ## Histórico até novembro de 2026
 

@@ -12,6 +12,14 @@ Executar com foco, sem tarefa incompleta, sem conflito entre documentacao e codi
 4. Executar um item por vez usando o cartao operacional abaixo.
 5. Fechar a semana atualizando snapshot, documento de dominio e changelog.
 
+## Escolha do modo e retomada
+
+- Usar planejamento para decisões abertas, modo normal para intervenção pontual definida e Meta para um resultado autorizado com prova e condição de parada. Uma Meta não amplia permissões.
+- Reutilizar a última prova do mesmo escopo e versão. Consultar diferenças em paralelo apenas quando independentes. Usar ambientes isolados para simulações e separar autoria de revisão.
+- Após duas tentativas equivalentes sem êxito, interromper a estratégia e rever a hipótese. Registrar causa, reprodução, mudança, resultado e prevenção na fonte do domínio. Para falhas de estado, combinar interrupção, repetição, ordem das operações, troca de sessão e concorrência quando pertinentes.
+- Atualizar o contrato afetado junto com a mudança e apontar a evidência no registro de execução. Antes de compactar, preservar decisão, versão, limites, risco e próximo passo. Registrar consumo somente quando medido.
+- No encerramento de um marco, verificar se um agente sem histórico identifica o último aceite e os bloqueios pelas fontes vigentes. Corrigir a referência divergente na origem.
+
 ## Regra de Classificacao Pre-Patch
 Antes de qualquer patch, o agente deve responder objetivamente.
 

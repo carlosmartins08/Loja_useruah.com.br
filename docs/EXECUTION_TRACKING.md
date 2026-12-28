@@ -51,6 +51,10 @@ Em PR crítica, seguir a seção 9 do [modelo de governança](PR_TEMPLATE_EXECUT
 - [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/51327375716) aprovada, incluindo carrinho, produto, compilação, rotas e vitrine. A prova local de Chromium está registrada acima. O aceite não libera compras. Para 03B, retomar a [recuperação local](almanaque/08-JORNADAS-E-CONTRATOS.md#recuperação-local) e as [limitações](almanaque/10-DIVERGENCIAS-E-PENDENCIAS.md).
 - [Plano Mestre v0.42 § 59](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit#heading=h.gt8qqll5x5vw) e cronograma, Entregas K11, registram H1 aceita. A linha conjunta 01B e 02 permanece em andamento até S1 e S2. Próximas condições na [frente ativa](ACTIVE_FRONT.md).
 
+### 28/12/2026 · V2.7 · Decisão de Produto
+
+A direção adotou as dez recomendações do Plano Mestre v0.43 § 60. D2 aceita na aba Decisões. Cronograma local conferido com 167 fórmulas preservadas e S1 bloqueada por autorização própria. Os 18 blocos do roteiro Markdown coincidem com a versão HTML. A validação foi conceitual e documental. S1 e S2 não executadas.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

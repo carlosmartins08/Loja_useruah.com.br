@@ -1,19 +1,19 @@
 # Active Front
 
-Revisão de 23/12/2026 · Missão I V2.6.3 · Encerramento de 01B
+Revisão de 28/12/2026 · Missão I V2.7 · Preparação de 02
 Branch: `main`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-H1 e etapa 01B aceitas na main 29d03d8. A próxima entrega é S1, etapa 02, aguardando D2 e GATE-10.
+H1 e 01B aceitas na main 29d03d8. D2 aprovada. A próxima entrega é S1, etapa 02, aguardando autorização própria.
 
 ## Proximo passo exato
-Conferir a decisão de Produto em D2 e a deliberação da direção sobre GATE-10 no Plano Mestre. P-12 já definiu o recorte estratégico. Até as aprovações, limitar-se à concepção. S1 requer autorização própria e S2 depende de S1.
+Conferir D2 no Plano Mestre §§ 60.1–60.2 e na aba Decisões. Solicitar autorização específica de S1 antes de executar. A exceção admite somente S1 e depois S2 em memória, com dados fictícios e sem gravações. S2 exige aceite de S1 e autorização própria.
 
 ## Limites da retomada
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
-- H1 inclui as correções de recuperação local. D2 aguarda confirmação da peça e grade simuladas. Ver Plano Mestre §§ 52 e 59. GATE-05 encerrado conceitualmente. GATE-06, GATE-07 e GATE-10 pendentes.
+- G1 e GATE-10 pendentes. GATE-11 obrigatório em aberto. A exceção termina em S2 ou diante de dependência incompatível. Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) § 60. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes.
 - Compras públicas bloqueadas. D3 exige autorização e banco descartável independente antes do catálogo persistente. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
 - Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
 

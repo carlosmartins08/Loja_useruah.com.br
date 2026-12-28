@@ -1,9 +1,9 @@
 {
-  "reviewedAt": "2026-12-23",
+  "reviewedAt": "2026-12-28",
   "branch": "main",
   "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
-  "objective": "H1 e etapa 01B aceitas na main 29d03d8. A próxima entrega é S1, etapa 02, aguardando D2 e GATE-10.",
+  "objective": "H1 e 01B aceitas na main 29d03d8. D2 aprovada. A próxima entrega é S1, etapa 02, aguardando autorização própria.",
   "activeFront": "FRONT_MISSION_I_CONTINUITY",
   "resumeTrigger": {
     "entrypoint": "docs/NEXT_SESSION_TRIGGER.md",
@@ -138,7 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "Conferir a decisão de Produto em D2 e a deliberação da direção sobre GATE-10 no Plano Mestre. P-12 já definiu o recorte estratégico. Até as aprovações, limitar-se à concepção. S1 requer autorização própria e S2 depende de S1."
+    "Conferir D2 no Plano Mestre §§ 60.1–60.2 e na aba Decisões. Solicitar autorização específica de S1 antes de executar. A exceção admite somente S1 e depois S2 em memória, com dados fictícios e sem gravações. S2 exige aceite de S1 e autorização própria."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",
