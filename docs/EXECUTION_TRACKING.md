@@ -55,6 +55,10 @@ Em PR crítica, seguir a seção 9 do [modelo de governança](PR_TEMPLATE_EXECUT
 
 A direção adotou as dez recomendações do Plano Mestre v0.43 § 60. D2 aceita na aba Decisões. Cronograma local conferido com 167 fórmulas preservadas e S1 bloqueada por autorização própria. Os 18 blocos do roteiro Markdown coincidem com a versão HTML. A validação foi conceitual e documental. S1 e S2 não executadas.
 
+### 28/12/2026 · V2.7.1 · Encerramento documental da V2.7
+
+Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52385644075), a administração integrou a [PR nº 6](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/6) sob D1. A main `541a43d0d3766c3a441fd902fba3509adb483c7d` preservou os pais `29d03d8` e `f579824`, nessa ordem, e a árvore autorizada `d57287d9c82bb454902bea7241ad24b37b1dbb5f`. A [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52387142880) passou. As regras 30169264 e 30286240 permaneceram ativas e inalteradas. A revisão independente pós-integração confirmou a integridade e a retomada documental. S1 e S2 seguem sem autorização de execução.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.
