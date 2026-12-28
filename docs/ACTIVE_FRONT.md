@@ -1,14 +1,14 @@
 # Active Front
 
-Revisão de 28/12/2026 · Missão I V2.9 · Etapa 02
+Revisão de 28/12/2026 · Missão I V2.9.2 · Etapa 02
 Branch: `feat/s2-deterministic-offer-validation`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-S1 aceita na main 52512b5. S2 validada em memória na V2.9. Confirmar o marco de publicação, integração e aceite pelo Git, CI e cronograma. Compra pública suspensa.
+S1 aceita na main 52512b5. S2 em memória com a regra D2 do § 60.4. Conferir o estado da PR nº 8, da CI e do aceite. Compra pública suspensa.
 
 ## Proximo passo exato
-Se S2 estiver apenas local, aguardar aceite e autorização para publicar. Se houver PR, conferir D1 e a CI antes de integrar com autorização por SHA. Após integração, verificar pais, árvore, CI da main e aceite no cronograma. Encerrar a etapa 02 e aguardar nova missão.
+Conferir se a PR nº 8 contém 84b133d. Para D1, exigir revisão, CI do HEAD final e autorização expressa pelos identificadores atuais. Após integração, verificar pais, árvore, CI da main e aceite no cronograma. Não iniciar a Missão II.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 aprovada. A exceção restringe S2 a dados fictícios em memória. O [resolvedor integrado](almanaque/08-JORNADAS-E-CONTRATOS.md) não está ligado à loja. O MySQL descartável da CI não autoriza persistência local.

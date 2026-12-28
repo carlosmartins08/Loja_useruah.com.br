@@ -33,6 +33,14 @@ O [validador](../../lib/product-offer-validation.ts) recebe a escolha alegada, u
 
 A prioridade segue entrada, referências, vínculo de oferta, identidade, alegações, participantes e medidas, disponibilidade individual, composição e reconfirmação. Dentro de cada fase vale a ordem estável dos IDs de linha. Não há reserva de capacidade, cálculo logístico real, aceite persistido ou homologação de fornecedor. Parâmetros sintéticos não definem regras comerciais definitivas.
 
+#### Composição do piloto D2 · Plano Mestre § 60.4
+
+Após confrontar cada linha com a escolha apresentada, a grade e a oferta atual, o validador compara a composição inteira. A concordância individual pode ocultar incompatibilidades entre linhas. Sob GATE-11, a direção define o recorte e o servidor simulado devolve `invalid_selection` à suíte, sem corrigir a entrada. A prioridade é `mixed_sellers`, `duplicate_line_sku`, `mixed_manufacturers`, `mixed_suppliers` e `mixed_configurations`, antes dos limites agregados.
+
+Cada SKU ocupa uma linha mesmo quando há ofertas diferentes. Várias unidades usam a quantidade da linha. Não confundir a duplicidade da escolha com `duplicate_sku` na grade de S1. O fabricante difere do vendedor. Fornecedor e fabricante são vínculos independentes. A configuração comum identifica arte, impressão e embalagem.
+
+Somente para este piloto, 03A deverá fornecer esses vínculos, 03B deverá preservar variantes distintas e representar unidades pela quantidade, e 04A deverá revalidar o conjunto no servidor. São dependências futuras, sem autorização para implementação ou restrição permanente às expansões.
+
 ### Recuperação local
 
 A hidratação distingue ausência, vazio válido, leitura indisponível e conteúdo inválido. Só uma revisão visitante nova e identificável pode entrar na conta. As chaves antigas ruah-cart e ruah-cart:guest:v1 permanecem isoladas. Os carrinhos de conta continuam em v1.

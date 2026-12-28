@@ -7,7 +7,7 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-S1 aceita na PR nº 7. Para S2, consultar [provas](EXECUTION_TRACKING.md) e cronograma. A branch indica a origem da entrega. Verificar se `a95314e` já é ancestral da main oficial e se existe PR correspondente antes de pedir publicação. Sem prova remota, registrar a lacuna. Não repetir publicação, integração ou ensaios já comprovados. D1 exige autorização por SHA. Após o aceite integrado, a exceção termina. Preservar D2–D4, GATE-10 pendente, GATE-11 obrigatório e compra suspensa. Não iniciar a Missão II.
+S1 aceita na PR nº 7. Para S2, consultar [provas](EXECUTION_TRACKING.md), cronograma e [PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/8). Conferir a ancestralidade da correção `84b133d` e o HEAD final da PR com a documentação. A CI anterior de `3f5e415` não cobre a correção. Não repetir publicação ou integração. D1 exige autorização pelos identificadores atuais. Conferir a CI da main e o aceite após integração. A exceção termina com S2. Preservar D2–D4, GATE-10 pendente, GATE-11 obrigatório e compra suspensa. Não iniciar a Missão II.
 
 ## Histórico até novembro de 2026
 

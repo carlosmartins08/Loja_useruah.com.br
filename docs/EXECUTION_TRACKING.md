@@ -80,6 +80,12 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 - Apresentação 11/11, proteção e resolução 116/116 (89 de S2), carrinho 40/40. ESLint e TypeScript passaram na árvore técnica isolada. A rota simulada preservou 401/403/409 sem ler o corpo nem chamar os armazenamentos. O ensaio não criou pedidos nem usou serviços. A revisão independente não identificou bloqueantes.
 - Este marco comprova a implementação local. Para determinar publicação e aceite, conferir PR, CI, ancestralidade da main e cronograma conforme o [gatilho de retomada](NEXT_SESSION_TRIGGER.md). GATE-11 permanece aberto. Não avançar automaticamente para a Missão II.
 
+### 28/12/2026 · V2.9.2 · Coerência de S2 na PR nº 8
+
+- A [CI anterior](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52404877620) de `3f5e415` passou, mas a composição só exigia vendedor único. Identificadores de linha diferentes permitiam repetir um SKU. A direção delimitou a [regra experimental](almanaque/08-JORNADAS-E-CONTRATOS.md) no Plano Mestre § 60.4.
+- Antes da correção, 91/97 casos da oferta passaram. Falharam cinco recusas e o caso de conflitos simultâneos. Em `84b133d`, 97/97 passaram. As linhas são válidas isoladamente e a recusa conjunta é estável nas duas ordens. Incluídas as provas P3 de preços compensatórios e de medida adulterada igual à atual. Permanece P3 sobre tamanhos cadastrados na apresentação.
+- Validação local de catálogo 11/11, proteção e resolução 124/124, carrinho 40/40. A [PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/8) concentra a prova remota por HEAD. Este registro não concede aceite integrado, autorização de compra nem fechamento de GATE-11.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.
