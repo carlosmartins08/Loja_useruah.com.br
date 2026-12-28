@@ -189,6 +189,76 @@ refusal('mixed sellers', s => {
 refusal('line removed', s => { s.input.lines.pop(); }, invalid, 'line_set_mismatch', null, [0, 2]);
 refusal('line added', s => { s.input.lines.push(scenario([0, 2]).input.lines[1]); }, invalid, 'line_set_mismatch', null);
 
+function rejectComposition(s, reason) {
+  // A mismatch within a line would mask the cross-line rule under test.
+  for (const line of s.input.lines) {
+    const single = structuredClone(s);
+    for (const snapshot of [single.input, single.presented]) {
+      snapshot.lines = snapshot.lines.filter(row => row.lineId === line.lineId);
+      snapshot.totalCents = 1100;
+    }
+    valid(single);
+  }
+  const reversed = structuredClone(s);
+  reversed.input.lines.reverse();
+  reversed.presented.lines.reverse();
+  reversed.current.offers.reverse();
+  for (const candidate of [s, reversed]) {
+    const original = structuredClone(candidate);
+    assert.deepEqual(run(candidate), { status: invalid, reason });
+    assert.deepEqual(candidate, original);
+  }
+}
+
+for (const [field, reason] of [
+  ['manufacturerId', 'mixed_manufacturers'],
+  ['supplierId', 'mixed_suppliers'],
+  ['configurationId', 'mixed_configurations'],
+]) {
+  test('D2 refuses ' + reason + ' even when each reference agrees', () => {
+    const s = scenario([0, 2]);
+    s.input.lines[1][field] = s.presented.lines[1][field] = s.current.offers[2][field] = 'other';
+    rejectComposition(s, reason);
+  });
+}
+
+for (const distinctOffers of [false, true]) {
+  test('D2 refuses repeated SKU with ' + (distinctOffers ? 'different offers' : 'one offer'), () => {
+    const s = scenario([0, 0]);
+    if (distinctOffers) {
+      s.current.offers.push({ ...s.current.offers[0], offerId: 'alternate' });
+      s.input.lines[1].offerId = s.presented.lines[1].offerId = 'alternate';
+    }
+    rejectComposition(s, 'duplicate_line_sku');
+  });
+}
+
+test('D2 checks every line with stable precedence across conflicts', () => {
+  const s = scenario([0, 1, 2]);
+  s.current.capacities[0].units = 3;
+  valid(structuredClone(s));
+  s.current.offers[1].supplierId = s.input.lines[1].supplierId = s.presented.lines[1].supplierId = 'other-supplier';
+  s.current.offers[2].manufacturerId = s.input.lines[2].manufacturerId = s.presented.lines[2].manufacturerId = 'other-factory';
+  rejectComposition(s, 'mixed_manufacturers');
+});
+
+test('offsetting price changes require both line confirmations even with unchanged total', () => {
+  const s = scenario([0, 2]);
+  s.current.offers[0].unitPriceCents = 900;
+  s.current.offers[2].unitPriceCents = 1100;
+  const lines = structuredClone(s.presented.lines);
+  lines[0].unitPriceCents = 900;
+  lines[1].unitPriceCents = 1100;
+  assert.deepEqual(run(s), { status: 'reconfirmation_required', lines, changes: [
+    { field: 'unitPriceCents', before: 1000, after: 900, lineId: 'L0' },
+    { field: 'unitPriceCents', before: 1000, after: 1100, lineId: 'L1' },
+  ] });
+});
+
+refusal('submitted measurement matches current but differs from presented', s => {
+  s.input.lines[0].measurementCm = s.current.offers[0].measurementCm = 55;
+}, invalid, 'measurement_mismatch');
+
 test('sold-out second line prevents acceptance and leaves original intact', () => {
   const s = scenario([0, 3]);
   const before = structuredClone(s);

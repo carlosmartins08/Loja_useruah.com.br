@@ -246,7 +246,12 @@ export function validateProductOfferSelection(
     if (!natural(units)) return reject('quantity_overflow');
     quantities.set(pool, units);
   }
+  // D2 pilot only. All lines already match their snapshots and resolved offers.
   if (new Set(lines.map(line => line.sellerId)).size !== 1) return reject('mixed_sellers');
+  if (new Set(lines.map(line => line.sku)).size !== lines.length) return reject('duplicate_line_sku');
+  if (new Set(lines.map(line => line.manufacturerId)).size !== 1) return reject('mixed_manufacturers');
+  if (new Set(lines.map(line => line.supplierId)).size !== 1) return reject('mixed_suppliers');
+  if (new Set(lines.map(line => line.configurationId)).size !== 1) return reject('mixed_configurations');
   for (const [pool, units] of quantities) {
     if (units < pool.minimumUnits) return reject('group_minimum_not_met');
     if (units > pool.units) return unavailable('aggregate_capacity_exceeded');
