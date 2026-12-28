@@ -7,7 +7,7 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-D2 aceita no Plano Mestre § 60.1. Conferir a exceção do § 60.2 na frente ativa antes de solicitar autorização para S1. Preservar D1–D4, GATE-10 pendente, GATE-11 obrigatório e a suspensão da compra.
+S1 em revisão local. Conferir as provas da V2.8 em EXECUTION_TRACKING e o cronograma antes de publicar. Aguardar aceite e autorização para a PR e sua CI remota com MySQL descartável. Preservar D1–D4, GATE-10 pendente, GATE-11 obrigatório e a suspensão da compra. S2 segue sem autorização.
 
 ## Histórico até novembro de 2026
 

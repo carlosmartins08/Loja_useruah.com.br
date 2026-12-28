@@ -32,6 +32,21 @@ test('missing merchandising preserves the catalog item without inventing options
   assert.equal('offers' in schema, false);
 });
 
+test('a display variant can change with catalog order without establishing a purchasable selection', () => {
+  const variants = [
+    { variantId: 'a', label: 'Preta', price: 70, inStock: true },
+    { variantId: 'b', label: 'Areia', price: 80, inStock: true },
+  ];
+  const colorImages = { Preta: '/a.webp', Areia: '/b.webp' };
+  const first = mapItem({ ...item, colorImages, variants });
+  const second = mapItem({ ...item, colorImages, variants: [...variants].reverse() });
+  assert.deepEqual(first.colorImages, second.colorImages);
+  assert.deepEqual(first.sizeOptions, second.sizeOptions);
+  assert.deepEqual([first.variantId, second.variantId], ['a', 'b']);
+  assert.equal(first.purchaseEnabled, false);
+  assert.equal(second.purchaseEnabled, false);
+});
+
 test('registered merchandising keeps Único, color images and the in-stock display price', () => {
   const colorImages = { Areia: '/areia.webp' };
   const product = mapItem({

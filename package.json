@@ -50,7 +50,7 @@
     "test:catalog-item-reopen-handler": "node tests/catalog-item-reopen-handler.test.mjs",
     "test:campaign-product-readiness": "node tests/campaign-product-readiness.test.mjs",
     "test:campaign-reject-handler": "node tests/campaign-reject-handler.test.mjs",
-    "test:product-purchase-readiness": "node --test tests/product-purchase-readiness.test.mjs tests/sku-purchase-suspension-ui.test.mjs tests/order-purchase-guard.test.mjs",
+    "test:product-purchase-readiness": "node --test tests/product-purchase-readiness.test.mjs tests/sku-purchase-suspension-ui.test.mjs tests/order-purchase-guard.test.mjs tests/product-variant-resolution.test.mjs",
     "test:cart-storage": "node --test tests/cart-storage.test.mjs tests/cart-provider-recovery.test.mjs",
     "test:seo-metadata": "node tests/seo-metadata.test.mjs",
     "test:registration-draft-progress": "node tests/registration-draft-progress.test.mjs",
