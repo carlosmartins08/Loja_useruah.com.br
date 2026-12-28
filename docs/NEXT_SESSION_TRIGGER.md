@@ -4,10 +4,10 @@
 1. Ler a [frente ativa](ACTIVE_FRONT.md) e este gatilho. Confirmar pedido, branch, HEAD e alterações locais. A branch de trabalho pode diferir da base oficial.
 2. Aplicar a [classificação](DOCS_CLASSIFICATION.md) e a [hierarquia](README_DOCS_HIERARCHY.md). Localizar o cronograma e as decisões pelo [Almanaque](almanaque/README.md). Consultar apenas a [evidência](EXECUTION_TRACKING.md) afetada.
 3. Confirmar o último aceite, o próximo ID, os limites e a condição de parada. Na ausência de autorização, permanecer em leitura. W7 e W8 são históricos.
-4. A PR nº 4 entrou em ed282f5. Para H1, consultar as provas de recuperação em docs/EXECUTION_TRACKING.md e o passo de integração na frente ativa.
+4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-Retome H1 pelo próximo passo da frente ativa. Preserve D1–D4 e a suspensão da compra. Não avance para S1 ou S2.
+D2 aceita no Plano Mestre § 60.1. Conferir a exceção do § 60.2 na frente ativa antes de solicitar autorização para S1. Preservar D1–D4, GATE-10 pendente, GATE-11 obrigatório e a suspensão da compra.
 
 ## Histórico até novembro de 2026
 

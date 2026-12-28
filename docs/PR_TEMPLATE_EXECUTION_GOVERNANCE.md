@@ -2,6 +2,8 @@
 
 Use este template em todo PR que altere fluxo, estado, contrato, permissao ou comportamento operacional.
 
+Manter a branch curta, limitada à entrega que está sendo validada. Para D1, conferir a regra vigente no Plano Mestre § 56 e na frente ativa. Registrar base, HEAD, árvore prevista, revisão independente, CI obrigatória e autorização expressa da direção por SHA. Se a base ou o conteúdo mudar, revalidar antes de integrar. Após o merge, conferir ancestralidade, árvore e CI da main antes do aceite. Registrar o resultado na fonte de continuidade.
+
 ## 0) Classificacao de mudanca (COBIT/ITIL)
 - Tipo de mudanca:
   - [ ] `standard` (baixo risco, procedimento conhecido)

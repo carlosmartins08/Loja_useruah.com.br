@@ -45,6 +45,16 @@ Em PR crítica, seguir a seção 9 do [modelo de governança](PR_TEMPLATE_EXECUT
 - A [regra de recuperação para 03B](almanaque/08-JORNADAS-E-CONTRATOS.md#recuperação-local) agora vale também quando a trava revela o consumo antes do evento. A mantém X e B recebe apenas uma unidade de Y do visitante. Revisão independente sem P0–P2 no recorte.
 - Após a correção, 40/40 no carrinho e 12/12 em três rodadas de Chromium offline. Em memória, sem ampliar a suíte permanente, passaram também 12 variações de navegador (ordem inversa com atraso e ambas as ordens com entrega dos eventos retidos antes de liberar a fila) e sete provas do provider (seis com notificação imediata e uma com troca de conta antes da trava). Sessões sintéticas.
 
+#### Aceite de H1 e encerramento de 01B · 23/12/2026
+
+- [PR nº 5](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/5) integrada sob D1 após revisão independente e [CI obrigatória](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/51322327517). A [main 29d03d8](https://github.com/carlosmartins08/Loja_useruah.com.br/commit/29d03d8c948f8af50a4dad032155c88bafbc8dcd) preservou ed282f5 e 889c985 como pais, nessa ordem. A árvore e9d9f127bb74d4924d6de4e9d7c6f5f261ac8bc7 coincide com a autorizada. QA independente confirmou a ancestralidade e as proteções.
+- [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/51327375716) aprovada, incluindo carrinho, produto, compilação, rotas e vitrine. A prova local de Chromium está registrada acima. O aceite não libera compras. Para 03B, retomar a [recuperação local](almanaque/08-JORNADAS-E-CONTRATOS.md#recuperação-local) e as [limitações](almanaque/10-DIVERGENCIAS-E-PENDENCIAS.md).
+- [Plano Mestre v0.42 § 59](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit#heading=h.gt8qqll5x5vw) e cronograma, Entregas K11, registram H1 aceita. A linha conjunta 01B e 02 permanece em andamento até S1 e S2. Próximas condições na [frente ativa](ACTIVE_FRONT.md).
+
+### 28/12/2026 · V2.7 · Decisão de Produto
+
+A direção adotou as dez recomendações do Plano Mestre v0.43 § 60. D2 aceita na aba Decisões. Cronograma local conferido com 167 fórmulas preservadas e S1 bloqueada por autorização própria. Os 18 blocos do roteiro Markdown coincidem com a versão HTML. A validação foi conceitual e documental. S1 e S2 não executadas.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

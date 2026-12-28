@@ -50,8 +50,10 @@ Nota:
 
 ## Retomada da Missão I
 
-A frente vigente é definida em [ACTIVE_FRONT](ACTIVE_FRONT.md). Consultar o [gatilho](NEXT_SESSION_TRIGGER.md) para separar a continuidade da PR nº 4 da próxima entrega H1. O roteamento orienta a leitura e não autoriza execução. A auditoria sistêmica anterior só deve ser reaberta mediante pedido e evidência nova.
+A frente vigente é definida em [ACTIVE_FRONT](ACTIVE_FRONT.md). Consultar o [gatilho](NEXT_SESSION_TRIGGER.md) e o último aceite antes de escolher a entrega. O roteamento orienta a leitura e não autoriza execução. A auditoria sistêmica anterior só deve ser reaberta mediante pedido e evidência nova.
 Selecionar o responsável pelo recorte, separar implementação e revisão e manter as restrições da direção.
+
+Para consultas independentes, dividir as fontes por pergunta. Entregar a cada subagente somente a decisão vigente, o recorte, as permissões e a prova esperada. Uma pessoa ou agente escreve por arquivo. O coordenador confronta os resultados antes de consolidar. Diferenciar competências disponíveis de agentes efetivamente mobilizados.
 
 ## Matriz de roteamento por fase
 
