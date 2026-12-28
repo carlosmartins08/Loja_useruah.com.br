@@ -147,6 +147,27 @@ refusal('forged total', s => { s.input.totalCents++; }, invalid, 'total_mismatch
 refusal('forged freight', s => { s.input.freightCents++; }, invalid, 'freight_mismatch', null);
 refusal('forged deadline', s => { s.input.deliveryDays++; }, invalid, 'deadline_mismatch', null);
 
+test('two units on one line multiply the price but not the freight, including on reconfirmation', () => {
+  const s = scenario();
+  for (const snapshot of [s.input, s.presented]) {
+    snapshot.lines[0].quantity = 2;
+    snapshot.totalCents = 2100;
+  }
+  s.current.offers[0].minimumPerLine = 2;
+  valid(s);
+  const changed = structuredClone(s);
+  changed.current.offers[0].unitPriceCents = 1200;
+  assert.deepEqual(run(changed), {
+    status: 'reconfirmation_required',
+    lines: [{ ...s.presented.lines[0], unitPriceCents: 1200 }],
+    changes: [
+      { field: 'unitPriceCents', before: 1000, after: 1200, lineId: 'L0' },
+      { field: 'totalCents', before: 2100, after: 2500 },
+    ],
+  });
+  assert.deepEqual(changed.presented, s.presented);
+});
+
 test('two lines at exact group minimum and capacity, freight counted once, order independent', () => {
   const s = scenario([0, 2]);
   s.current.capacities[0].minimumUnits = 2;
