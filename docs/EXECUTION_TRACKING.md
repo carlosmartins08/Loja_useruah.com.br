@@ -59,6 +59,12 @@ A direção adotou as dez recomendações do Plano Mestre v0.43 § 60. D2 aceita
 
 Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52385644075), a administração integrou a [PR nº 6](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/6) sob D1. A main `541a43d0d3766c3a441fd902fba3509adb483c7d` preservou os pais `29d03d8` e `f579824`, nessa ordem, e a árvore autorizada `d57287d9c82bb454902bea7241ad24b37b1dbb5f`. A [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52387142880) passou. As regras 30169264 e 30286240 permaneceram ativas e inalteradas. A revisão independente pós-integração confirmou a integridade e a retomada documental. S1 e S2 seguem sem autorização de execução.
 
+### 28/12/2026 · V2.8 · S1 em revisão local
+
+- Base `541a43d`. A direção autorizou o ensaio em memória do Plano Mestre v0.43 §§ 60.1–60.2. O registro da V2.7.1 foi preservado em `98b950a`. Em `7d79132`, inverter a ordem de duas variantes disponíveis mudou o ID exibido mantendo as opções. A projeção não determina o SKU da escolha.
+- Em `338b91f`, a [resolução isolada](almanaque/08-JORNADAS-E-CONTRATOS.md) identificou os quatro SKUs de D2 nas 24 ordens. Areia G manteve o SKU esgotado. Dados incompletos, conflitos e pares inexistentes geraram recusas explícitas. A revisão independente confirmou isolamento e determinismo. Nenhuma integração com consumidores públicos.
+- Testes locais de apresentação 11/11, proteção e resolução 26/26, carrinho 40/40. A rota simulada preservou 401/403/409 antes da leitura do corpo. ESLint e TypeScript passaram na extração isolada do commit técnico. Cronograma em revisão. Sem publicação, CI remota ou aceite integrado. S2 depende de aceite e autorização específica.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

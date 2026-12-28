@@ -10,8 +10,15 @@
 | Consultar | A loja filtra itens publicados e resolve a campanha. A consulta do detalhe distingue item ausente de contexto de campanha inválido | [Loja](../../lib/shop-products.ts) e [detalhe](../../lib/product-page-query.ts) |
 | Exibir | `selectCatalogDisplayVariant` prefere a primeira variante em estoque e usa a primeira disponível na lista como alternativa. Uma lista vazia resulta em `null` | [Seleção](../../lib/catalog-presentation.ts) e [preço exibido](../../tests/catalog-presentation.test.mjs) |
 | Escolher | Grupos sem cadastro exibem “sob consulta”. Cor e tamanho precisam determinar uma variante vendável única. A escolha para exibição não demonstra essa relação | [Interface do produto](../../components/product/ProductPageView.tsx) e [guarda da compra](../../lib/product-purchase-readiness.ts) |
+| Resolver em memória (S1) | Uma grade por `catalogItemId`. O par exato `colorId` e `sizeId` identifica a variante interna e seu SKU. Tanto `available` quanto `sold_out` preservam a identidade. Nenhum autoriza compra. | [Contrato](../../lib/product-variant-resolution.ts) e [prova D2](../../tests/product-variant-resolution.test.mjs) |
 | Transportar | O carrinho usa chaves por usuário. A [recuperação local](#recuperação-local) isola revisões visitantes. Com a compra bloqueada, o checkout mostra “Compra indisponível” nas etapas anteriores à confirmação. A serialização de `item.variantId` fica após essa interrupção | [Mesclagem](../../lib/cart-storage.ts) e [checkout](../../components/checkout/CheckoutPageView.tsx) |
 | Criar | `POST /api/orders` verifica ator, papel e disponibilidade antes de interpretar o corpo | [Rota](../../app/api/orders/route.ts) e [contratos](../API_CONTRACTS.md) |
+
+### Limites da resolução experimental
+
+A projeção da vitrine depende da ordem da lista. As cores vêm das imagens e os tamanhos do merchandising. Por isso, inferir um SKU pelo rótulo, pela posição ou pelo `variantId` legado perderia a relação com a escolha. O ensaio usa uma função pura e dados sintéticos apenas nos testes, sem alterar o cadastro persistente.
+
+A seleção exige IDs exatos, sem espaços externos. A grade inteira precisa ter linhas válidas e estoque booleano. Duplicidades de ID de variante, SKU ou par de dimensões invalidam a grade, nessa prioridade. Uma grade pode ter lacunas. Um par ausente resulta em `rejected` com `combination_not_found`, sem substituição. A unicidade vale dentro do produto. A relação com códigos externos e a validação da oferta exigem provas próprias. A loja e a API continuam sob a guarda de compra.
 
 ### Recuperação local
 

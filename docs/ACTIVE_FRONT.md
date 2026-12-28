@@ -1,16 +1,17 @@
 # Active Front
 
-Revisão de 28/12/2026 · Missão I V2.7 · Preparação de 02
-Branch: `main`
+Revisão de 28/12/2026 · Missão I V2.8 · Etapa 02
+Branch: `feat/s1-deterministic-variant-resolution`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-H1 e 01B aceitas na main 29d03d8. D2 aprovada. A próxima entrega é S1, etapa 02, aguardando autorização própria.
+S1 implementada e validada localmente em memória sobre a main 541a43d. Aguardando aceite local e autorização de publicação. Compra suspensa.
 
 ## Proximo passo exato
-Conferir D2 no Plano Mestre §§ 60.1–60.2 e na aba Decisões. Solicitar autorização específica de S1 antes de executar. A exceção admite somente S1 e depois S2 em memória, com dados fictícios e sem gravações. S2 exige aceite de S1 e autorização própria.
+Conferir a entrega S1 e o cronograma em revisão. Solicitar autorização para publicar a PR com a CI institucional isolada. Integrar somente conforme D1. S2 exige aceite de S1 e autorização própria.
 
 ## Limites da retomada
+- H1 e 01B aceitas. D2 aprovada. A exceção dos §§ 60.1–60.2 permite apenas S1 e depois S2 em memória, com dados fictícios e sem gravações. O contrato local não está ligado à loja.
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
 - G1 e GATE-10 pendentes. GATE-11 obrigatório em aberto. A exceção termina em S2 ou diante de dependência incompatível. Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) § 60. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes.
