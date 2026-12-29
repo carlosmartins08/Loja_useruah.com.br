@@ -1,9 +1,7 @@
 import { readJsonRequest } from '@/lib/json-request';
 import { isKRuntime } from '@/lib/k-runtime';
-import { lifetimeSeconds, preview, redeem, session } from '@/lib/k-session';
+import { lifetimeSeconds, preview, redeem, session, sessionCookie, tokenFrom, trustedRequest } from '@/lib/k-session';
 
-const host = '127.0.0.1:3311';
-const origin = 'http://' + host;
 const anonymous = { owner: null, expiresAt: null };
 const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' };
 
@@ -12,18 +10,11 @@ async function handle(request: Request) {
   const fail = (status: number) => Response.json(anonymous, { status, headers });
   try {
     if (!isKRuntime()) return fail(404);
-    const source = request.headers.get('origin');
-    const site = request.headers.get('sec-fetch-site');
-    const referer = request.headers.get('referer');
-    if (request.headers.get('host') !== host ||
-        ((request.method !== 'GET' || source !== null) && source !== origin) ||
-        (site !== null && site !== 'same-origin') ||
-        (referer !== null && !referer.startsWith(origin + '/'))) return fail(403);
-
-    const token = request.headers.get('cookie')?.match(/(?:^|;\s*)ruah_k_session=([^;]+)/)?.[1] ?? '';
+    if (!trustedRequest(request)) return fail(403);
+    const token = tokenFrom(request);
     if (request.method === 'GET') return Response.json(await session(token) ?? anonymous, { headers: timed() });
     const cookie = (value: string, seconds: number) =>
-      `ruah_k_session=${value}; Path=/api/experimental/session; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
+      `${sessionCookie}=${value}; Path=/api/experimental/session; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
     if (request.method === 'DELETE') {
       await session(token, true);
       return Response.json(anonymous, { headers: { ...headers, 'Set-Cookie': cookie('', 0) } });

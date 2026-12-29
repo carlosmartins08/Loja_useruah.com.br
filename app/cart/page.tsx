@@ -6,6 +6,7 @@ import { Trash2, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { AppImage } from '@/components/shared/AppImage';
 import Link from 'next/link';
 import { KIdentity } from '@/components/commerce/KIdentity';
+import { Simulation } from '@/components/commerce/Simulation';
 import { KCart } from '@/components/commerce/KCart';
 import { useCart } from '@/context/CartContext';
 import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
@@ -22,6 +23,8 @@ export default function CartPage() {
           <h1 className="font-serif text-4xl italic">Carrinho experimental</h1>
           <KIdentity cart={experimental} />
           <KCart cart={experimental} />
+          {experimental.simulation && experimental.identity === 'A' &&
+            <Simulation key={experimental.sessionExpiry} cart={experimental} />}
           <Link href="/shop" prefetch={false} className="inline-block py-3 text-sm font-semibold underline underline-offset-4">
             Continuar navegando
           </Link>
