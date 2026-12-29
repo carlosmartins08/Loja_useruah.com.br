@@ -1,3 +1,5 @@
+import { isKRuntime } from './k-runtime';
+import { overlayKGrid } from './k-quote';
 import type { CatalogItemRecord } from './catalog-item-store';
 import { projectC2Product } from './c2-catalog';
 import type { ExperimentalGrid } from './storefront-view-models';
@@ -5,7 +7,7 @@ import type { ExperimentalGrid } from './storefront-view-models';
 export function displayGrid(item: CatalogItemRecord): ExperimentalGrid | null {
   const view = projectC2Product(item);
   if (!view) return null;
-  return {
+  const grid: ExperimentalGrid = {
     catalogItemId: view.catalogItemId,
     nowMs: Date.now(),
     variants: view.variants.map(v => ({
@@ -15,4 +17,5 @@ export function displayGrid(item: CatalogItemRecord): ExperimentalGrid | null {
       unitPriceCents: Math.round(v.price * 100),
     })),
   };
+  return isKRuntime() ? overlayKGrid(grid) : grid;
 }

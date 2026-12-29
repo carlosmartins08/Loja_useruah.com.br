@@ -249,8 +249,8 @@ async function run() {
 }
 
 // Reuse the attested local instance without allowing C1 lifecycle or seed actions on C2.
-export async function verifiedC2Host() {
-  preflight('feat/c2-experimental-storefront');
+export async function verifiedC2Host(cart = false) {
+  preflight(cart ? 'feat/k1-k2-experimental-cart' : 'feat/c2-experimental-storefront');
   const state = loadState();
   const c = identify(state);
   check(c.State.Running && c.State.Health?.Status === 'healthy', 'MySQL C1 indisponivel');

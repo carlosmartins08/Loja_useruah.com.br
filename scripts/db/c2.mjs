@@ -6,7 +6,7 @@ import { verifyC2Schema } from './d3-schema.mjs';
 
 const database = 'useruah_journey_disposable';
 const localState = '.c1/c2.json'; // Inherits C1's owner-only ACL.
-const action = process.argv[2];
+const action = ({'k-status':'status','k-app':'app'})[process.argv[2]] ?? process.argv[2];
 const grants = {
   migrator: ['SELECT, INSERT, UPDATE, CREATE, REFERENCES, INDEX, ALTER ON `useruah\\_journey\\_disposable`.*'],
   app: Object.entries({
@@ -70,7 +70,8 @@ async function provision(server) {
 }
 async function run() {
   check(process.argv.length===3 && ['status','provision','app','qa'].includes(action),'acao invalida');
-  const server = await verifiedC2Host();
+  const cart = process.argv[2]?.startsWith('k-');
+  const server = await verifiedC2Host(cart);
   if(action==='provision') await provision(server);
   check(existsSync(localState),'execute provision');
   const state = JSON.parse(readFileSync(localState,'utf8'));
@@ -81,7 +82,7 @@ async function run() {
     migrations:proof.migrations.map(m=>m.version)}));
   if(action!=='app' && action!=='qa') return;
   const env = {...environment(server,state,'app'), NODE_ENV:'development', QA_NEXT_DIST_DIR:'.next-c2',
-    AUTH_SESSION_SECRET:state.session, RBAC_ACTIVE:'true', ALLOW_HEADER_ACTOR_FALLBACK:'false', NEXT_TELEMETRY_DISABLED:'1'};
+    USERUAH_K:cart?'1':'0', AUTH_SESSION_SECRET:state.session, RBAC_ACTIVE:'true', ALLOW_HEADER_ACTOR_FALLBACK:'false', NEXT_TELEMETRY_DISABLED:'1'};
   const args = action==='app'
     ? ['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3311']
     : ['scripts/qa/qa-c2.mjs'];

@@ -5,13 +5,30 @@ import { Header } from '@/components/navigation/Header';
 import { Trash2, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { AppImage } from '@/components/shared/AppImage';
 import Link from 'next/link';
+import { KIdentity } from '@/components/commerce/KIdentity';
+import { KCart } from '@/components/commerce/KCart';
 import { useCart } from '@/context/CartContext';
 import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export default function CartPage() {
-  const { cart, subtotal, total, discount, updateQuantity, removeFromCart } = useCart();
+  const { experimental, cart, subtotal, total, discount, updateQuantity, removeFromCart } = useCart();
   const [updatingItemId, setUpdatingItemId] = React.useState<string | null>(null);
   const [cartError, setCartError] = React.useState<string | null>(null);
+
+  if (experimental) {
+    return (
+      <main className="min-h-screen bg-ruah-50 px-4 py-6 text-ruah-950 sm:py-12">
+        <div className="mx-auto max-w-2xl space-y-5">
+          <h1 className="font-serif text-4xl italic">Carrinho experimental</h1>
+          <KIdentity cart={experimental} />
+          <KCart cart={experimental} />
+          <Link href="/shop" prefetch={false} className="inline-block py-3 text-sm font-semibold underline underline-offset-4">
+            Continuar navegando
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   const handleQuantityChange = (id: string, nextQuantity: number) => {
     if (nextQuantity < 1) return;

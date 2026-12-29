@@ -1,20 +1,20 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.12.1 · 03A C2 em revisão
-Branch: `feat/c2-experimental-storefront`
+Revisão de 29/12/2026 · V2.13 · 03A aceita e 03B local
+Branch: `feat/k1-k2-experimental-cart`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 e C1 aceitas. PR 10 integrada em 87cd4b1 com CI 52523476077 aprovada. C2 implementada e validada localmente em useruah-c1, em revisão. V2.12.1 autoriza publicação da branch e uma PR com CI. Sem integração ou aceite.
+Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. PR 11 integrada em c34fa75 com CI 52533813678 aprovada. V2.13 autoriza K1 e K2 somente em desenvolvimento isolado.
 
 ## Proximo passo exato
-Conferir a PR de feat/c2-experimental-storefront, HEAD, CI e árvore candidata no GitHub. Aguardar autorização administrativa D1. Sem K1, K2 ou D4 operacional. Compra suspensa.
+K1 e K2 em revisão na PR 12. Conferir HEAD, CI e árvore de integração após os ajustes V2.13.2 em useruah-c1. Aguardar autorização expressa D1. Sem D4 operacional ou pedidos. Compra suspensa.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
-- Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) §§ 60.3–60.5. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes. O identificador de continuidade preserva o roteamento. Exceção C1 encerrada. C2 restrita ao § 64.
+- Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) §§ 60.3–60.5. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes. O identificador de continuidade preserva o roteamento. Exceção C1 encerrada. C2 aceita conforme § 64.2. Exceção de carrinho limitada ao § 65.
 - Compras públicas bloqueadas. D3 comprovada no [ambiente isolado](LOCAL_DOCKER_DATABASE_RUNBOOK.md), conforme Plano Mestre § 62. C2 compartilha a instância C1 com base, usuário e controle próprios conforme § 64. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
 - Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
 

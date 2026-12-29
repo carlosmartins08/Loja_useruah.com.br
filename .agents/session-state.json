@@ -1,9 +1,9 @@
 {
   "reviewedAt": "2026-12-29",
-  "branch": "feat/c2-experimental-storefront",
+  "branch": "feat/k1-k2-experimental-cart",
   "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
-  "objective": "Missão I encerrada. D3 e C1 aceitas. PR 10 integrada em 87cd4b1 com CI 52523476077 aprovada. C2 implementada e validada localmente em useruah-c1, em revisão. V2.12.1 autoriza publicação da branch e uma PR com CI. Sem integração ou aceite.",
+  "objective": "Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. PR 11 integrada em c34fa75 com CI 52533813678 aprovada. V2.13 autoriza K1 e K2 somente em desenvolvimento isolado.",
   "activeFront": "FRONT_MISSION_I_CONTINUITY",
   "resumeTrigger": {
     "entrypoint": "docs/NEXT_SESSION_TRIGGER.md",
@@ -68,7 +68,7 @@
     "2026-10-30: Loja — filtro de segmento preserva categoria e Footer usa Linha autoral/segment=Customizada; Acessorios foi validado por codepoints como correto. npm run check PASS, git diff --check PASS; sem testes ou runtime.",
     "Trinta recortes nao financeiros estao em cadeia local limpa audit/nonfinancial-registration-export-scope ate 383d3bf. O commit 404aa2f sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium e fallback storage; 383d3bf remove limite 40 indevido do CSV de cadastros e explicita que criticos/contagens da tela sao da pagina carregada. Teste de handler 8/8, check, UTF-8, diff, Chromium com API simulada e revisoes independentes passaram. Main continua misto com 319 caminhos pendentes alem desta documentacao; nao stagear em massa. Nenhum push, PR, CI remoto ou staging; cookie e store reais nao foram provados. Termos versionados aprovados ainda nao existem. Proximo passo: revisar a cadeia limpa para integracao/PR e buscar somente lacunas nao financeiras novas com evidencia. Filtro critico global/exportacao integral, corrida de PATCH de papel com cookie de logout, janela civil de campanha, reabertura de ticket, banco e pagamentos ficam na fase final."
   ],
-  "lastStep": "V2.12.1 · C2 em revisão, test:c2 obrigatório. Conferir EXECUTION_TRACKING e evidências da PR.",
+  "lastStep": "V2.13 · 03A aceita e 03B em revisão local. Consultar EXECUTION_TRACKING e Plano Mestre § 65.",
   "blocked": false,
   "blockers": [],
   "externalDependencies": [
@@ -138,7 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "Conferir a PR de feat/c2-experimental-storefront, HEAD, CI e árvore candidata no GitHub. Aguardar autorização administrativa D1. Sem K1, K2 ou D4 operacional. Compra suspensa."
+    "K1 e K2 em revisão na PR 12. Conferir HEAD, CI e árvore de integração após os ajustes V2.13.2 em useruah-c1. Aguardar autorização expressa D1. Sem D4 operacional ou pedidos. Compra suspensa."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",

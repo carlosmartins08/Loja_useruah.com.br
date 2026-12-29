@@ -37,6 +37,7 @@ export interface CartItem {
 }
 
 interface CartContextType {
+  experimental?: import('./KProvider').ExperimentalCart;
   cart: CartItem[];
   addToCart: (item: Omit<CartItem, 'lineId'> & { lineId?: string }) => void;
   removeFromCart: (lineId: string) => void;
@@ -56,7 +57,7 @@ interface CartContextType {
   setGifting: (gifting: { isGift: boolean; message: string; premiumPackage: boolean }) => void;
 }
 
-const CartContext = createContext<CartContextType | undefined>(undefined);
+export const CartContext = createContext<CartContextType | undefined>(undefined);
 
 function round2(value: number) {
   return Math.round(value * 100) / 100;

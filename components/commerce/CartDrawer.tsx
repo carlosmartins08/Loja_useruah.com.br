@@ -3,6 +3,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, ShoppingBag, Trash2, Plus, Minus, ArrowRight, Truck } from 'lucide-react';
+import { KCart } from '@/components/commerce/KCart';
 import { useCart } from '@/context/CartContext';
 import { AppImage } from '@/components/shared/AppImage';
 import Link from 'next/link';
@@ -10,7 +11,7 @@ import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export function CartDrawer() {
-  const { isCartOpen, setIsCartOpen, cart, removeFromCart, updateQuantity, total, subtotal, discount } = useCart();
+  const { experimental, isCartOpen, setIsCartOpen, cart, removeFromCart, updateQuantity, total, subtotal, discount } = useCart();
   const itemCount = cart.reduce((count, item) => count + (Number.isFinite(item.quantity) ? Math.max(0, item.quantity) : 0), 0);
   const drawerRef = React.useRef<HTMLDivElement>(null);
   useFocusTrap({
@@ -18,6 +19,33 @@ export function CartDrawer() {
     containerRef: drawerRef,
     onEscape: () => setIsCartOpen(false),
   });
+
+  if (experimental) {
+    const close = () => setIsCartOpen(false);
+    return isCartOpen ? (
+      <>
+        <div className="fixed inset-0 z-overlay bg-ruah-950/40 backdrop-blur-sm" onClick={close} />
+        <div ref={drawerRef} role="dialog" aria-modal="true" aria-label="Carrinho experimental" tabIndex={-1}
+          className="fixed inset-y-0 right-0 z-drawer w-full max-w-md overflow-y-auto overscroll-contain bg-ruah-50 px-4 pb-5 text-ruah-950 shadow-2xl sm:px-6">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-ruah-50 py-3">
+            <h2 className="font-serif text-2xl italic">Carrinho experimental</h2>
+            <button type="button" aria-label="Fechar carrinho" onClick={close}
+              className="grid size-12 shrink-0 place-items-center rounded-full hover:bg-white">
+              <X size={20} />
+            </button>
+          </div>
+          <KCart cart={experimental} />
+          <Link href="/cart" prefetch={false} onClick={close}
+            className="mt-5 block rounded-2xl bg-ruah-950 py-4 text-center text-sm font-semibold text-white">
+            Ver carrinho
+          </Link>
+          <button type="button" onClick={close} className="mt-2 w-full py-3 text-sm underline underline-offset-4">
+            Continuar navegando
+          </button>
+        </div>
+      </>
+    ) : null;
+  }
 
   return (
     <AnimatePresence>

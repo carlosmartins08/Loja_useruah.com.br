@@ -8,7 +8,15 @@ A [fixture C1](../../tests/fixtures/catalog-c1.mjs) mantém vendedor, fabricante
 
 A [preparação local](../../scripts/qa/c2-draft.mjs) copia a grade em outro banco. Apenas os dois SVGs próprios têm autorização experimental de exibição. Impressão continua negada. A API de revisão, preparação e publicação preserva as permissões. A [projeção](../../lib/c2-catalog.ts) confere identidade, preço, direitos, capacidade e oferta antes de expor apenas os campos de vitrine. S1 resolve a seleção. O relógio real invalida preço e disponibilidade no vencimento.
 
-Duas cores e dois tamanhos correspondem a quatro SKUs do mesmo produto. Areia G permanece inspecionável e esgotada. [Prova em navegador](../../scripts/qa/qa-c2.mjs). Uma futura K1 deve distinguir cada linha pela identidade resolvida e K2 deve revalidar por S2 no servidor, incluindo capacidade compartilhada, preço, validade e frete único. A vitrine não constitui autorização de pedido. Preservar H1, vínculo entre contas isolado e G = 0.
+Duas cores e dois tamanhos correspondem a quatro SKUs do mesmo produto. Areia G permanece inspecionável e esgotada. [Prova em navegador](../../scripts/qa/qa-c2.mjs). A vitrine permanece sem autorização de pedido.
+
+## 03B · Carrinho experimental
+
+O [KProvider](../../context/KProvider.tsx) mantém a seleção aceita separada da proposta em memória. Na retomada, só reapresenta a proposta da mesma sessão e revisão, após nova consulta e sem aceite automático. Se a sessão ficar incerta, oculta os dados. A recarga integral recupera a composição salva. A proposta transitória pode precisar ser refeita. O tempo restante vem do servidor, descontado desde o envio. Ao vencer, retirar preço, totais, frete, prazo e disponibilidade, preservando quantidade e identificação de catálogo verificável. Uma consulta lenta pode antecipar o bloqueio por segurança.
+
+O [adaptador do contexto](../../context/KProvider.tsx) substitui o escritor comum apenas no perfil local. Cada intenção guarda variante, SKU e quantidade do único produto autorizado. A [cotação](../../lib/k-quote.ts) recompõe oferta, configuração e participantes no servidor, soma quantidades iguais e aplica S2 com capacidade compartilhada e um frete. O comprovante assinado permite detectar mudança de condições e vincula a confirmação à composição apresentada. Revalidar novamente antes de qualquer pedido futuro. G = 0, sem campanha, reserva ou impressão.
+
+O [armazenamento](../../lib/k-storage.ts) usa chaves exclusivas desta origem, revisão esperada e Web Locks. Antes do login, o servidor confere o destino do código e a aplicação separa a revisão visitante. A fila por destinatário preserva revisões posteriores sem consumir as anteriores. Somente o resgate seguido de consulta da sessão correspondente permite recuperar a fila. A validade é conferida dentro da trava antes da escrita. A gravação conjunta dos itens e do recibo precede a limpeza. Se interrompida, uma nova entrada na mesma conta recupera a reserva. Uma gravação incerta exige releitura. Sem Web Locks, apenas consulta do carrinho. Carrinhos antigos ficam isolados. Esta separação funcional entre contas fictícias não protege contra inspeção direta do navegador nem sincroniza dispositivos.
 
 ## Produto publicado → variante → carrinho → pedido
 
@@ -49,7 +57,9 @@ Após confrontar cada linha com a escolha apresentada, a grade e a oferta atual,
 
 Cada SKU ocupa uma linha mesmo quando há ofertas diferentes. Várias unidades usam a quantidade da linha. Não confundir a duplicidade da escolha com `duplicate_sku` na grade de S1. O fabricante difere do vendedor. Fornecedor e fabricante são vínculos independentes. A configuração comum identifica arte, impressão e embalagem.
 
-Somente para este piloto, 03A deverá fornecer esses vínculos, 03B deverá preservar variantes distintas e representar unidades pela quantidade, e 04A deverá revalidar o conjunto no servidor. São dependências futuras, sem autorização para implementação ou restrição permanente às expansões.
+No piloto, 03A fornece esses vínculos e 03B preserva variantes distintas e quantidades no perfil isolado. 04A deverá revalidar o conjunto no servidor e continua sem autorização de execução.
+
+Para V2.14, distinguir bruto dos itens (R$ 20,00) de total com frete (R$ 21,00). Preservar a oferta aceita e registrar de forma imutável as condições e os SKUs verdadeiros. Exigir autorização operacional D4, termo experimental versionado, permissões mínimas de persistência e sessão experimental restrita ao escopo autorizado. A tentativa precisa ser idempotente por consumidor. Conservar o carrinho até confirmação inequívoca do pedido. O ensaio não poderá gerar pagamentos.
 
 ### Recuperação local
 
@@ -61,7 +71,7 @@ Se a gravação falha, a edição fica em memória apenas na sessão atual. Se a
 
 Quando a revisão visitante sem confirmação já foi consumida, a primeira operação sob a trava pode descobrir o consumo antes do evento entre abas. Nos dois caminhos, descartar remoção, mudança de quantidade e limpeza da revisão antiga. Preservar somente as adições já enfileiradas pelo mesmo visitante, mesmo quando uma edição obsoleta chegou primeiro. A troca de sessão invalida a fila anterior.
 
-O isolamento vale para clientes cooperantes na mesma origem. Não protege contra leitura direta do armazenamento, limpeza pelo navegador ou escrita de abas antigas. Para 03B, repetir as duas ordens de edição e adição com notificações imediatas e atrasadas, usando as [regressões da fila](../../tests/cart-provider-recovery.test.mjs) e o [ensaio entre abas](../../tests/cart-provider-browser.mjs).
+O isolamento vale para clientes cooperantes na mesma origem. Não protege contra leitura direta do armazenamento, limpeza pelo navegador ou escrita de abas antigas. Em 03B, as [regressões do KProvider](../../tests/k-provider.test.mjs) exercitam concorrência e notificações com base nas garantias de H1. Para comparar, consultar as [regressões da fila](../../tests/cart-provider-recovery.test.mjs) e o [ensaio entre abas](../../tests/cart-provider-browser.mjs).
 
 ### Como interpretar uma recusa
 
