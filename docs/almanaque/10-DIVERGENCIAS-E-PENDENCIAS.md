@@ -4,6 +4,7 @@ Use este capítulo para encaminhar o achado ao lugar certo. As pendências da au
 
 | Sinal encontrado | Próxima verificação | Onde resolver |
 |---|---|---|
+| C1 local funciona, mas a API de cadastro rejeita campos da grade | Antes de C2, reconciliar o contrato administrativo, arte, licenças por uso e curadoria. Não publicar o rascunho sintético. | [Jornadas](08-JORNADAS-E-CONTRATOS.md) |
 | Um prompt antigo manda abrir outra frente | Confrontar data, autorização e escopo do pedido vigente | [Frente ativa](../ACTIVE_FRONT.md) e [retomada](../NEXT_SESSION_TRIGGER.md) |
 | Revisão visitante não incorporada | Verificar procedência, Web Locks, reserva e recibo da própria conta. Preservar dados de origem incerta | [Regressões do provider](../../tests/cart-provider-recovery.test.mjs) e [evidências](../EXECUTION_TRACKING.md) |
 | 03B · Sem Web Locks, controles de edição podem parecer ativos sem salvar | Sinalizar o modo de leitura, desabilitar ações indisponíveis e testar a mensagem acessível. Preservar a consulta e o isolamento | [Recuperação local](08-JORNADAS-E-CONTRATOS.md#recuperação-local) e [ensaio em navegador](../../tests/cart-provider-browser.mjs) |

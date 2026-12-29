@@ -6,7 +6,17 @@ Plano Mestre § 62. Somente desenvolvimento técnico local autorizado. Nenhum pr
 
 ### Limite para C1
 
-D3 exige catálogo vazio e conta de aplicação somente para leitura. C1 depende de autorização específica para gravar dados sintéticos de catálogo e adaptar a validação de vazio nesse novo escopo. Preserve a prova original de D3. A autorização de catálogo não se estende a pedidos, pagamentos, fabricação, idempotência ou eventos financeiros.
+D3 exige catálogo vazio e conta de aplicação somente para leitura. A exceção do Plano Mestre § 63 autoriza somente o ambiente independente descrito abaixo. Preserve a prova original de D3. A autorização de catálogo não se estende a pedidos, pagamentos, fabricação, idempotência ou eventos financeiros.
+
+### C1 · Catálogo sintético isolado
+
+Na worktree temporária `useruah-c1`, branch `feat/c1-isolated-synthetic-catalog`, usar Node 24, dependências próprias do lockfile e Docker Desktop local. Não copiar .env ou .d3. O [controlador](../scripts/db/c1.mjs) exige a imagem D3 já disponível pelo mesmo digest. MySQL 8.4.9 em 127.0.0.1:33317, banco useruah_c1_disposable, contêiner useruah_c1_mysql, volume useruah_c1_mysql_data e rede exclusiva 10.211.17.0/29. Recusar colisão, sem limpar redes ou volumes existentes.
+
+- Para retomar, `npm run c1:status` verifica identidade, grants, esquema, cinco tabelas vazias e zero ou um rascunho. `npm run c1:verify` exige o rascunho e verifica a leitura real com S1/S2 e ocultação pública. Não inicia Next.
+- Somente em preparação autorizada, `npm run c1:up` reserva recursos próprios, aplica 001–004 pelo migrador e separa leitor e carregador. Preservar .c1 privada e o volume juntos. Se o Compose falhar antes de criar o contêiner, corrigir a causa antes de retomar a reserva identificada. Parar em caso de divergência.
+- `npm run c1:seed` insere uma vez ou confirma equivalência. `npm run c1:stress` testa concorrência e, se vazio, rollback inicial. O carregador só lê e insere em catalog_items. Colisão divergente interrompe a carga. Commit ambíguo exige reconciliação por outra conexão. Nunca repetir escrita às cegas.
+- `npm run c1:restart` reinicia só o MySQL C1. Comparar a assinatura de `c1:verify` antes e depois. Sem fallback local. A aplicação D3 continua separada e o bootstrap genérico recusa o destino C1.
+- Não usar referências fictícias para publicação ou produção. Preservar os volumes históricos `loja_useruahcombr_mysql_data` e `useruah_db2_history_20261222`. Não usar comandos de remoção ou limpeza global.
 
 ### Preparação e uso no Windows
 

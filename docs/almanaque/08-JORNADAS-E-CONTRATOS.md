@@ -1,5 +1,9 @@
 # 08 · Jornadas e contratos
 
+## C1 · Rascunho experimental
+
+A [fixture C1](../../tests/fixtures/catalog-c1.mjs) mantém vendedor, fabricante e fornecedor separados no piloto D2. O modelo D do Comercial 01 § 32 admite configurações futuras sujeitas a comprovação por função. A leitura do rascunho alimenta S1 e S2 com relógio de ensaio, três variantes disponíveis e areia G esgotada. Os direitos de exibir e imprimir permanecem negados. O fluxo administrativo exige validação editorial própria antes de qualquer publicação.
+
 ## Produto publicado → variante → carrinho → pedido
 
 **Pergunta de retomada** — um produto aparece no detalhe. Qual evidência ainda falta para permitir a compra?

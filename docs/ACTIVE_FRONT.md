@@ -1,21 +1,21 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.10.4 · Integração de D3
-Branch: `docs/d3-closure-0e34327`
+Revisão de 29/12/2026 · V2.11.1 · 03A C1 em revisão local
+Branch: `feat/c1-isolated-synthetic-catalog`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 aceita localmente e integrada à main 0e34327 pela PR nº 9. Infraestrutura MySQL encerrada. Compra suspensa e Missão II sem autorização.
+Missão I encerrada e D3 integrada na main 0e34327. Exceção V2.11.1 restrita a C1. Rascunho sintético validado localmente, em revisão e sem aceite definitivo.
 
 ## Proximo passo exato
-Aguardar autorização específica para C1, catálogo sintético isolado. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1, C2 ou D4.
+Aguardar autorização para push normal, PR e CI de C1. Integração separada sob D1. G1 e GATE-10 pendentes, GATE-11 aberto. Compra suspensa. Não iniciar C2 ou D4.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, sem ligação com a loja. O MySQL descartável da CI não autoriza persistência local.
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
-- Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) §§ 60.3–60.5. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes. A frente ativa mantém apenas a continuidade.
-- Compras públicas bloqueadas. D3 comprovada no [ambiente isolado](LOCAL_DOCKER_DATABASE_RUNBOOK.md), conforme Plano Mestre § 62. O aceite local não libera C1. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
+- Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) §§ 60.3–60.5. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes. O identificador de continuidade preserva o roteamento. Somente C1 recebeu exceção no § 63.
+- Compras públicas bloqueadas. D3 comprovada no [ambiente isolado](LOCAL_DOCKER_DATABASE_RUNBOOK.md), conforme Plano Mestre § 62. C1 usa MySQL independente conforme § 63. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
 - Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
 
 ## Histórico até novembro de 2026

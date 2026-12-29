@@ -2,6 +2,7 @@
 
 | Pergunta | Evidência útil | Limite |
 |---|---|---|
+| Como conferir C1? | [Runbook C1](../LOCAL_DOCKER_DATABASE_RUNBOOK.md#c1--catálogo-sintético-isolado) | Destino próprio na porta 33317. D3 permanece vazio. |
 | Quais serviços o projeto espera? | [Compose](../../docker-compose.yml) e [runbook local](../LOCAL_DOCKER_DATABASE_RUNBOOK.md) | Declarações não atestam serviços ativos |
 | O que o projeto sabe executar? | [Scripts do pacote](../../package.json) | Verificar dependências e efeitos antes de executar |
 | O que o CI verificou? | [Workflow da versão local](../../.github/workflows/quality-and-smoke.yml) e resultado do job no SHA examinado | Uma execução aprovada pode conter etapas ignoradas |

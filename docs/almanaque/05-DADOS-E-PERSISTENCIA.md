@@ -4,6 +4,7 @@ Para descobrir onde uma informação deveria estar, identifique o produtor, o le
 
 | Informação | Produtor ou leitor | Ponto de atenção |
 |---|---|---|
+| C1 · rascunho | [Store MySQL](../../lib/catalog-item-store.ts) e [prova](../../scripts/qa/qa-c1.mjs) | Grade e contexto experimental d2 versão 1 em variants_json. Unicidade na grade. Leitura estrita preserva JSON como texto até decodificar uma vez. Sem migração nova ou atualização de item existente. |
 | Item publicado | [Catálogo](../../lib/catalog-item-store.ts) | Conferir `publication_status` e a projeção usada na loja |
 | Participação em campanha | [Vínculos](../../lib/campaign-product-store.ts) e [campanha](../../lib/campaign-store.ts) | Um vínculo sozinho não prova que a campanha esteja disponível |
 | Carrinho | [Contexto](../../context/CartContext.tsx) e [chaves locais](../../lib/cart-storage.ts) | Separar convidado, conta e carrinho legado do navegador |
