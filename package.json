@@ -19,12 +19,17 @@
     }
   },
   "scripts": {
+    "c2:provision": "node scripts/db/c2.mjs provision",
+    "c2:status": "node scripts/db/c2.mjs status",
+    "c2:app": "node scripts/db/c2.mjs app",
+    "c2:qa": "node scripts/db/c2.mjs qa",
     "c1:up": "node scripts/db/c1.mjs up",
     "c1:status": "node scripts/db/c1.mjs status",
     "c1:seed": "node scripts/db/c1.mjs seed",
     "c1:verify": "node scripts/db/c1.mjs verify",
     "c1:stress": "node scripts/db/c1.mjs stress",
     "c1:restart": "node scripts/db/c1.mjs restart",
+    "test:c2": "node --test tests/c2-boundary.test.mjs tests/catalog-c2.test.mjs tests/c2-schema.test.mjs tests/c2-storefront-ui.test.mjs",
     "test:c1": "node --test tests/catalog-c1.test.mjs tests/c1-isolation.test.mjs",
     "d3:up": "node scripts/db/d3.mjs up",
     "d3:status": "node scripts/db/d3.mjs status",
