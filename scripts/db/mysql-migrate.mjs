@@ -70,8 +70,25 @@ async function run() {
     return;
   }
 
-  const connection = await mysql.createConnection(parseMysqlUrl(envValue('DATABASE_URL')));
+  const d3 = process.env.USERUAH_D3 === '1';
+  const config = parseMysqlUrl(d3 ? process.env.DATABASE_URL : envValue('DATABASE_URL'));
+  if (d3) {
+    if (config.host !== '127.0.0.1' || config.port !== 33316 || config.database !== 'useruah_d3_disposable' ||
+        config.user !== 'useruah_d3_migrator' || !process.env.USERUAH_D3_UUID ||
+        process.env.PAYMENT_PERSISTENCE !== 'mysql') throw new Error('d3_invalid_destination');
+  } else if (config.database === 'useruah_d3_disposable' || config.user === 'useruah_d3_migrator') {
+    throw new Error('d3_launcher_required');
+  }
+  const connection = await mysql.createConnection(config);
   try {
+    if (d3) {
+      const [[row]] = await connection.query('SELECT DATABASE() db, CURRENT_USER() usr, @@server_uuid uuid, VERSION() v');
+      if (row.db !== config.database || row.usr !== config.user + '@%' || row.v !== '8.4.9' ||
+          row.uuid !== process.env.USERUAH_D3_UUID) throw new Error('d3_server_mismatch');
+      // Connection-scoped lock released by end(), including on DDL failure.
+      const [[lock]] = await connection.query("SELECT GET_LOCK('useruah_d3_migrations', 0) acquired");
+      if (lock.acquired !== 1) throw new Error('d3_migration_busy');
+    }
     await connection.execute(
       `CREATE TABLE IF NOT EXISTS schema_migrations (
         version VARCHAR(32) PRIMARY KEY,
@@ -106,6 +123,6 @@ async function run() {
 }
 
 run().catch((error) => {
-  console.error(JSON.stringify({ status: 'FAIL', database: 'mysql', error: String(error) }, null, 2));
+  console.error(JSON.stringify({ status: 'FAIL', database: 'mysql', error: process.env.USERUAH_D3 === '1' ? 'd3_migration_failed' : String(error) }, null, 2));
   process.exit(1);
 });

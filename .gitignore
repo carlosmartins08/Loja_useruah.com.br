@@ -9,3 +9,6 @@ artifacts/
 tsconfig.tsbuildinfo
 .env*
 !.env.example
+
+/.d3/
+/.d3-control.lock

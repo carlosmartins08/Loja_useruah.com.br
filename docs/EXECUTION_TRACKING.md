@@ -86,6 +86,26 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 - Antes da correção, 91/97 casos da oferta passaram. Falharam cinco recusas e o caso de conflitos simultâneos. Em `84b133d`, 97/97 passaram. As linhas são válidas isoladamente e a recusa conjunta é estável nas duas ordens. Incluídas as provas P3 de preços compensatórios e de medida adulterada igual à atual. Permanece P3 sobre tamanhos cadastrados na apresentação.
 - Validação local de catálogo 11/11, proteção e resolução 124/124, carrinho 40/40. A [PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/8) concentra a prova remota por HEAD. Este registro não concede aceite integrado, autorização de compra nem fechamento de GATE-11.
 
+### 28/12/2026 · V2.9.3 · Encerramento técnico da Missão I
+
+- D1 · Revisão independente de agentes sem bloqueio. [CI da PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52409615109) aprovada. Integração administrativa autorizada em [ed46f5c](https://github.com/carlosmartins08/Loja_useruah.com.br/commit/ed46f5cabcad2d288e27b833fec66d70a14f3a49), pais `52512b5` e `7f03e76`, árvore `78bf7c1955aa848c0c115f70efa474dbd9a140d8` idêntica à da PR. Regras 30169264 e 30286240 ativas.
+- [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52411928532/job/162125836866) aprovada. Prontidão 124/124, incluindo 97 casos de oferta, as seis regressões do P2 corrigido em `84b133d` e recusas 401/403/409 antes de acesso aos dados. P3 residual de apresentação conforme V2.9.2.
+- Cronograma, Entregas K6:K13 · A1–A3, B1–B2, H1, S1 e S2 aceitas. Preservação e ensaio conforme `integrity.json`, `restoration.json` e `worktrees-after.json`. No acervo privado UseRuah-DB1-20261222, DB1 documentada em `manifest.json`, DB2 em `restore-check.json` (520 entradas), DB3 em `db4.tsv` (173 relações sem órfãos detectados). DB4 estática conforme B2 acima. Nenhuma dessas provas habilita D3.
+- Plano Mestre § 60.5 · Fim da exceção do § 60.2. Regras dos §§ 60.1, 60.3 e 60.4 preservadas. Sem aprovação conceitual ou comercial. Aguardar a direção conforme [frente ativa](ACTIVE_FRONT.md). O registro de encerramento fica na branch documental local.
+
+### 29/12/2026 · V2.10.2 · D3 aceita tecnicamente em ambiente local
+
+- Plano Mestre § 62. Base ed46f5c e continuidade 113dfcc preservadas. Infraestrutura 3dd8268 e recuperação 2d8cc2b na worktree useruah-d3. Sem publicação. A exceção termina com este aceite. D1 exige revisão do HEAD e autorização própria. G1, GATE-10 e GATE-11 abertos. D4, C1 e Missão II não autorizadas. Compra pública suspensa.
+- A falta de serviço no destino anterior explicava a indisponibilidade observada. A exceção original histórica não foi recuperada. Em D3 reproduzimos ECONNREFUSED. O antigo bloqueio permanente e a publicação prematura do pool foram substituídos por inicialização compartilhada, falhas sanitizadas, espera limitada e descarte do pool. Fora de D3 uma falha ambígua durante DDL exige revisão antes de reiniciar.
+- [Operação](LOCAL_DOCKER_DATABASE_RUNBOOK.md) em MySQL 8.4.9. Quatro SQLs da cópia conferidos byte a byte com a main. 001–004 aplicadas e segunda passagem sem nova versão. Prontidão, dez índices, coluna provider, idempotência e outbox verificadas. Seis tabelas monitoradas vazias. Usuário da aplicação com SELECT e sem DDL.
+- Edge em 127.0.0.1:3310, PID 7516 constante nas quatro fases. GET / e /shop mostraram indisponibilidade nas quedas e catálogo vazio nas voltas. Prova inicial inconclusiva na loja repetida em ciclo completo sem edição simultânea. A proteção de 30 s pode manter a falha visível após o banco retornar. Checkout bloqueado com carrinho efêmero de visitante, sem tentativa de operação comercial. Provas locais JSON e PNG em %LOCALAPPDATA%\UseRuah-D3\evidence. Testes de runtime e regressões 31/31, ESLint e TypeScript aprovados. Revisão independente favorável após mover a trava, limitar a verificação de porta e provar a suspensão no checkout.
+
+### 29/12/2026 · V2.10.3 · Cobertura de D3 e continuidade
+
+A direção aceitou a prova local da V2.10.2 e autorizou uma única PR. O job obrigatório quality-and-smoke inclui `npm run test:mysql-runtime` antes da pré-integração. Os 16 testes usam driver simulado. Em f135fcc, os quatro casos novos reproduziram o fechamento do pool durante outra transação. A correção distingue espera local de falha da conexão. Uma aquisição tardia só é liberada. Em falha transitória durante a operação, o runtime descarta a conexão afetada e só fecha o pool retirado após a última liberação, sem repetir a escrita. A regressão local passou com commit e rollback. Para o resultado remoto, consultar a execução do HEAD da PR. A prova local de recuperação permanece distinta do MySQL descartável da CI.
+
+C1 aguarda autorização específica conforme o [limite de persistência](LOCAL_DOCKER_DATABASE_RUNBOOK.md#limite-para-c1). Preservar P3 da V2.9.2 sobre a apresentação dos tamanhos cadastrados. Integração sujeita a D1.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

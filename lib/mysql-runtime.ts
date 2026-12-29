@@ -3,27 +3,10 @@ import { existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { readdirSync } from 'fs';
 import { createHash } from 'crypto';
-import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { isProductionLikeEnvironment } from '@/lib/runtime-environment';
 
 export { isProductionLikeEnvironment } from '@/lib/runtime-environment';
-
-type MysqlModule = {
-  createPool: (config: {
-    host: string;
-    port: number;
-    user: string;
-    password: string;
-    database: string;
-    waitForConnections: boolean;
-    connectionLimit: number;
-    queueLimit: number;
-  }) => Pool;
-};
-
-let mysqlPool: Pool | null = null;
-let mysqlAvailable = true;
-let mysqlInitialized = false;
 
 const OFFICIAL_SCHEMA_PATH = join(process.cwd(), 'infra', 'mysql', 'init', '001_payments.sql');
 const MIGRATIONS_DIR = join(process.cwd(), 'infra', 'mysql', 'migrations');
@@ -56,9 +39,9 @@ function readOfficialSchemaStatements() {
     .map((s) => `${s};`);
 }
 
-async function applyOfficialSchema(pool: Pool) {
+async function applyOfficialSchema(pool: Pick<Pool, 'execute'>) {
   if (!existsSync(OFFICIAL_SCHEMA_PATH)) {
-    throw new Error(`official_schema_not_found:${OFFICIAL_SCHEMA_PATH}`);
+    throw new MysqlRuntimeError('OFFICIAL_SCHEMA_NOT_FOUND');
   }
 
   const statements = readOfficialSchemaStatements();
@@ -91,7 +74,7 @@ function readMigrationFiles() {
     });
 }
 
-async function applyVersionedMigrations(pool: Pool) {
+async function applyVersionedMigrations(pool: Pick<Pool, 'execute'>) {
   await pool.execute(
     `CREATE TABLE IF NOT EXISTS schema_migrations (
       version VARCHAR(32) PRIMARY KEY,
@@ -108,7 +91,7 @@ async function applyVersionedMigrations(pool: Pool) {
     const previousChecksum = applied.get(migration.version);
     if (previousChecksum) {
       if (previousChecksum !== migration.checksum) {
-        throw new Error(`schema_migration_checksum_mismatch:${migration.name}`);
+        throw new MysqlRuntimeError('SCHEMA_MIGRATION_CHECKSUM_MISMATCH');
       }
       continue;
     }
@@ -135,7 +118,7 @@ async function applyVersionedMigrations(pool: Pool) {
   }
 }
 
-async function validateMinimumSchema(pool: Pool) {
+async function validateMinimumSchema(pool: Pick<Pool, 'execute'>) {
   const [rows] = await pool.execute<RowDataPacket[]>(
     `SELECT COUNT(*) AS count
      FROM information_schema.tables
@@ -144,7 +127,7 @@ async function validateMinimumSchema(pool: Pool) {
   );
   const count = Number(rows[0]?.count ?? 0);
   if (count < 14) {
-    throw new Error('schema_validation_failed:missing_required_tables');
+    throw new MysqlRuntimeError('MISSING_REQUIRED_TABLES');
   }
 }
 
@@ -176,47 +159,267 @@ function assertProductionPersistenceConfiguration() {
   }
 }
 
+const transientCodes = new Set([
+  'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH',
+  'PROTOCOL_CONNECTION_LOST', 'PROTOCOL_SEQUENCE_TIMEOUT', 'ER_CON_COUNT_ERROR', 'ER_SERVER_SHUTDOWN',
+]);
+const knownCodes = new Set([
+  ...transientCodes, 'ER_ACCESS_DENIED_ERROR', 'ER_DBACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR',
+  'ER_NO_SUCH_TABLE', 'ER_BAD_FIELD_ERROR', 'ER_DUP_ENTRY', 'ER_DUP_KEYNAME', 'ER_DUP_FIELDNAME',
+  'ER_PARSE_ERROR', 'ER_TABLEACCESS_DENIED_ERROR', 'ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT',
+  'ENOTFOUND', 'ENOENT', 'EACCES',
+]);
+
+// Do not retain driver errors: message, sql and cause can all contain private data.
+class MysqlRuntimeError extends Error {
+  constructor(readonly code: string) {
+    super('mysql_runtime_error:' + code);
+  }
+}
+
+function sanitize(error: unknown) {
+  if (error instanceof MysqlRuntimeError) return error;
+  const code = (error as { code?: unknown } | null)?.code;
+  return new MysqlRuntimeError(typeof code === 'string' && knownCodes.has(code) ? code : 'UNKNOWN');
+}
+
+function d3Identity() {
+  const url = process.env.DATABASE_URL ?? '';
+  if (process.env.USERUAH_D3 !== '1') {
+    const config = parseDatabaseUrl();
+    if ((config?.host === '127.0.0.1' && config.port === 33316) || config?.database === 'useruah_d3_disposable' || config?.user === 'useruah_d3_app') {
+      throw new MysqlRuntimeError('D3_FLAG_REQUIRED');
+    }
+    return null;
+  }
+  const uuid = process.env.USERUAH_D3_UUID ?? '';
+  if (process.env.PAYMENT_PERSISTENCE !== 'mysql' ||
+      !/^mysql:\/\/useruah_d3_app:[a-fA-F0-9]{64}@127\.0\.0\.1:33316\/useruah_d3_disposable$/.test(url) ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(uuid)) {
+    throw new MysqlRuntimeError('D3_CONFIGURATION_INVALID');
+  }
+  return uuid;
+}
+
 export function shouldUseMysql() {
+  d3Identity();
   assertProductionPersistenceConfiguration();
   const mode = process.env.PAYMENT_PERSISTENCE?.toLowerCase() ?? 'sqlite';
   return mode === 'mysql';
 }
 
-export async function getMysqlPool() {
-  if (!shouldUseMysql()) return null;
-  if (!mysqlAvailable) {
-    throw new Error('mysql_runtime_unavailable');
+async function validateD3Migrations(connection: PoolConnection) {
+  const expected = [
+    { version: '001', name: '001_payments.sql', checksum: createHash('sha256').update(readFileSync(OFFICIAL_SCHEMA_PATH)).digest('hex') },
+    ...readMigrationFiles(),
+  ];
+  const [rows] = await connection.execute<RowDataPacket[]>('SELECT version, migration_name, checksum FROM schema_migrations ORDER BY version');
+  if (expected.map(({ version }) => version).join(',') !== '001,002,003,004' ||
+      rows.length !== expected.length ||
+      expected.some(({ version, name, checksum }, i) =>
+        version !== rows[i].version || name !== rows[i].migration_name || checksum !== rows[i].checksum)) {
+    throw new MysqlRuntimeError('D3_MIGRATIONS_INVALID');
   }
-  if (mysqlPool) return mysqlPool;
+}
 
-  const config = parseDatabaseUrl();
-  if (!config) {
-    mysqlAvailable = false;
-    throw new Error('mysql_database_url_invalid');
-  }
-
-  ensureTmpDirForDrivers();
-
+async function bounded<T>(promise: Promise<T>, ms: number, expire?: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const mysql = (await import('mysql2/promise')) as MysqlModule;
-    mysqlPool = mysql.createPool({
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new MysqlRuntimeError('ETIMEDOUT'));
+          expire?.();
+        }, ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+type RuntimePool = Pick<Pool, 'execute' | 'query' | 'getConnection'>;
+let ready: RuntimePool | null = null;
+let pending: Promise<RuntimePool> | null = null;
+let blocked: { until: number; error: MysqlRuntimeError } | null = null;
+let target: string | undefined;
+let legacySchemaPrepared = false;
+
+async function closePool(pool: Pool) {
+  try {
+    await bounded(pool.end(), 1000);
+  } catch (error) {
+    console.error('mysql_pool_close_failed', sanitize(error).code);
+  }
+}
+
+function guardPool(pool: Pool, uuid: string | null): RuntimePool {
+  const ms = uuid ? 5000 : 30000;
+
+  let retired = false;
+  let leases = 0;
+
+  function retire(error: MysqlRuntimeError) {
+    if (!transientCodes.has(error.code) && error.code !== 'D3_IDENTITY_INVALID') return;
+    // Initialization owns cleanup until the validated pool is published.
+    if (ready !== runtime) return;
+    retired = true;
+    ready = null;
+  }
+
+  async function getConnection() {
+    if (retired) throw new MysqlRuntimeError('PROTOCOL_CONNECTION_LOST');
+    // Count pending acquisitions too. Only the final owner may close a retired pool.
+    leases++;
+    let expired = false;
+    let connection: PoolConnection | undefined;
+    let finished = false;
+    let failure: MysqlRuntimeError | undefined;
+
+    function finish(discard: boolean) {
+      if (finished) return;
+      finished = true;
+      try {
+        if (discard) connection?.destroy();
+        else connection?.release();
+      } finally {
+        leases--;
+        if (retired && leases === 0) void closePool(pool);
+      }
+    }
+
+    function fail(error: unknown): never {
+      const safe = sanitize(error);
+      if (!finished) {
+        failure = safe;
+        // Local queue expiry says nothing about the health of the shared pool.
+        if (!expired) retire(safe);
+        finish(true);
+      }
+      throw safe;
+    }
+
+    try {
+      connection = await bounded<PoolConnection>(pool.getConnection().then((acquired) => {
+        if (expired) acquired.release();
+        return acquired;
+      }), ms, () => { expired = true; });
+      if (retired) throw new MysqlRuntimeError('PROTOCOL_CONNECTION_LOST');
+      const guarded = new Proxy(connection, {
+        get(raw, key) {
+          if (key === 'release' || key === 'destroy') return () => finish(key === 'destroy');
+          const method = Reflect.get(raw, key);
+          if (!['query', 'execute', 'beginTransaction', 'commit', 'rollback'].includes(String(key))) return method;
+          return async (...args: unknown[]) => {
+            if (finished) throw failure ?? new MysqlRuntimeError('PROTOCOL_CONNECTION_LOST');
+            try {
+              return await bounded(Reflect.apply(method, raw, args) as Promise<unknown>, ms);
+            } catch (error) {
+              const safe = sanitize(error);
+              if (key === 'rollback' || transientCodes.has(safe.code) ||
+                  (error as { fatal?: boolean } | null)?.fatal) fail(safe);
+              throw safe;
+            }
+          };
+        },
+      });
+      if (uuid) {
+        const [rows] = await guarded.execute<RowDataPacket[]>(
+          "SELECT @@server_uuid AS uuid, DATABASE() AS db, CURRENT_USER() AS dbUser, VERSION() AS serverVersion"
+        );
+        const row = rows[0];
+        if (row?.uuid !== uuid || row.db !== 'useruah_d3_disposable' ||
+            row.dbUser !== 'useruah_d3_app@%' || row.serverVersion !== '8.4.9') {
+          throw new MysqlRuntimeError('D3_IDENTITY_INVALID');
+        }
+      }
+      return guarded;
+    } catch (error) {
+      return fail(error);
+    }
+  }
+
+  function statement(key: 'execute' | 'query') {
+    return async (...args: unknown[]) => {
+      const connection = await getConnection();
+      try {
+        return await Reflect.apply(connection[key], connection, args);
+      } finally {
+        connection.release();
+      }
+    };
+  }
+
+  const runtime: RuntimePool = {
+    getConnection,
+    execute: statement('execute') as Pool['execute'],
+    query: statement('query') as Pool['query'],
+  };
+  return runtime;
+}
+
+async function initialize(config: NonNullable<ReturnType<typeof parseDatabaseUrl>>, uuid: string | null) {
+  const mysql = await import('mysql2/promise');
+  if (!uuid) ensureTmpDirForDrivers();
+  for (const delay of [0, 1000, 2000]) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    const pool = mysql.createPool({
       ...config,
       waitForConnections: true,
       connectionLimit: 10,
-      queueLimit: 0,
+      queueLimit: 100,
+      connectTimeout: uuid ? 3000 : 10000,
     });
-
-    if (!mysqlInitialized) {
-      await applyOfficialSchema(mysqlPool);
-      await applyVersionedMigrations(mysqlPool);
-      await validateMinimumSchema(mysqlPool);
-      mysqlInitialized = true;
+    let readOnly = true;
+    try {
+      const runtime = guardPool(pool, uuid);
+      const connection = await runtime.getConnection();
+      try {
+        if (uuid) {
+          await validateD3Migrations(connection);
+        } else if (!legacySchemaPrepared) {
+          // Preserve legacy bootstrap. Never replay an ambiguous DDL or migration write.
+          readOnly = false;
+          await applyOfficialSchema(connection);
+          await applyVersionedMigrations(connection);
+          legacySchemaPrepared = true;
+          readOnly = true;
+        }
+        await validateMinimumSchema(connection);
+      } finally {
+        connection.release();
+      }
+      return runtime;
+    } catch (error) {
+      await closePool(pool);
+      const safe = sanitize(error);
+      if (!readOnly || !transientCodes.has(safe.code) || delay === 2000) {
+        blocked = { error: safe, until: readOnly && transientCodes.has(safe.code) ? Date.now() + 30000 : Infinity };
+        throw safe;
+      }
     }
-    return mysqlPool;
-  } catch {
-    mysqlAvailable = false;
-    throw new Error('mysql_runtime_initialization_failed');
   }
+  throw new MysqlRuntimeError('UNKNOWN');
+}
+
+export async function getMysqlPool() {
+  if (!shouldUseMysql()) return null;
+  const config = parseDatabaseUrl();
+  if (!config) throw new Error('mysql_database_url_invalid');
+  const uuid = d3Identity();
+  const fingerprint = createHash('sha256').update(JSON.stringify([config, uuid])).digest('hex');
+  if (target && target !== fingerprint) throw new MysqlRuntimeError('TARGET_CHANGED');
+  target = fingerprint;
+  if (ready) return ready;
+  if (blocked && Date.now() < blocked.until) throw blocked.error;
+  if (!pending) {
+    pending = initialize(config, uuid)
+      .then((runtime) => (ready = runtime))
+      .catch((error) => { throw sanitize(error); })
+      .finally(() => { pending = null; });
+  }
+  return pending;
 }
 
 export type MysqlRow = RowDataPacket;

@@ -19,6 +19,14 @@
     }
   },
   "scripts": {
+    "d3:up": "node scripts/db/d3.mjs up",
+    "d3:status": "node scripts/db/d3.mjs status",
+    "d3:app": "node scripts/db/d3.mjs app",
+    "d3:restart": "node scripts/db/d3.mjs restart",
+    "d3:stop": "node scripts/db/d3.mjs stop",
+    "d3:db-stop": "node scripts/db/d3.mjs db-stop",
+    "d3:db-start": "node scripts/db/d3.mjs db-start",
+    "d3:app-stop": "node scripts/db/d3.mjs app-stop",
     "dev": "next dev",
     "build": "node --trace-uncaught scripts/build.mjs",
     "start": "next start",
@@ -51,6 +59,7 @@
     "test:campaign-product-readiness": "node tests/campaign-product-readiness.test.mjs",
     "test:campaign-reject-handler": "node tests/campaign-reject-handler.test.mjs",
     "test:product-purchase-readiness": "node --test tests/product-purchase-readiness.test.mjs tests/sku-purchase-suspension-ui.test.mjs tests/order-purchase-guard.test.mjs tests/product-variant-resolution.test.mjs tests/product-offer-validation.test.mjs",
+    "test:mysql-runtime": "node --test tests/mysql-runtime.test.mjs",
     "test:cart-storage": "node --test tests/cart-storage.test.mjs tests/cart-provider-recovery.test.mjs",
     "test:seo-metadata": "node tests/seo-metadata.test.mjs",
     "test:registration-draft-progress": "node tests/registration-draft-progress.test.mjs",
