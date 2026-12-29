@@ -127,3 +127,7 @@ Plano Mestre § 63. Partida em afed99f sobre 0e34327. Contrato 5a7d1d2, store f9
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.
 - Historico narrativo completo foi arquivado em `docs/archive/EXECUTION_TRACKING_HISTORY_2026-06-17.md`.
 - Mencoes historicas a `/admin/support`, `/admin/production`, `/admin/finance/payouts` e `/finance/dashboard` sao apenas contexto e nao autorizam patch nem definem superficie viva.
+
+### 29/12/2026 · V2.11.3 · Aceite de C1
+
+[PR 10](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/10) integrada sob D1 em 87cd4b1, pais 0e34327 e 45706c5. Seis commits preservados e árvore 04eae41 idêntica. CI da PR 52519483679 e [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52523476077) aprovadas, inclusive contrato sintético e gravação, releitura e rollback MySQL. Revisão independente pós-integração sem bloqueantes. Assinatura local inalterada, cinco contagens comerciais zeradas e D3 vazio. Encerra-se a exceção do § 63. O § 64 mantém a compra suspensa e delimita a próxima exceção a C2 local.
