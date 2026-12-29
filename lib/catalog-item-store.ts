@@ -1,4 +1,5 @@
 ﻿import { randomUUID } from 'crypto';
+import type { Pool } from 'mysql2/promise';
 import { readStoreFile, writeStoreFile } from '@/lib/dev-store';
 import { getMysqlPool, shouldUseMysql, type MysqlResult, type MysqlRow } from '@/lib/mysql-runtime';
 import { normalizeEditorialCatalogAssetPath } from '@/lib/product-artwork';
@@ -123,8 +124,8 @@ function parseMysqlJson<T>(value: unknown, fallback: T): T {
   return fallback;
 }
 
-function rowToCatalogItem(row: MysqlRow): CatalogItemRecord {
-  return normalizeCatalogItemRecord({
+function decodeCatalogItem(row: MysqlRow): CatalogItemRecord {
+  return {
     catalogItemId: String(row.catalog_item_id),
     artworkId: String(row.artwork_id),
     productBaseId: String(row.product_base_id),
@@ -150,7 +151,119 @@ function rowToCatalogItem(row: MysqlRow): CatalogItemRecord {
     publishedAt: mysqlDatetimeToIso(row.published_at),
     unpublishedAt: mysqlDatetimeToIso(row.unpublished_at),
     publicationReason: row.publication_reason ? String(row.publication_reason) : undefined,
-  });
+  };
+}
+
+function rowToCatalogItem(row: MysqlRow): CatalogItemRecord {
+  return normalizeCatalogItemRecord(decodeCatalogItem(row));
+}
+
+type CatalogMysqlExecutor = Pick<Pool, 'execute'>;
+
+async function selectCatalogItemRow(mysql: CatalogMysqlExecutor, catalogItemId: string) {
+  const [rows] = await mysql.execute<MysqlRow[]>(`SELECT * FROM catalog_items WHERE catalog_item_id = ?`, [catalogItemId]);
+  return rows[0];
+}
+
+// Require dateStrings on the verification connection. Validate before the
+// compatibility mapper can replace an invalid value with a plausible default.
+function assertCatalogRowEncoding(row: MysqlRow) {
+  for (const key of ['created_at', 'updated_at', 'published_at', 'unpublished_at']) {
+    const value = row[key];
+    if (value === null && (key === 'published_at' || key === 'unpublished_at')) continue;
+    const iso = mysqlDatetimeToIso(value);
+    // mysql2's binary protocol omits the fractional part when it is zero.
+    const canonical = iso?.replace(/(T\d{2}:\d{2}:\d{2})Z$/, '$1.000Z');
+    if (
+      !canonical ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(canonical) ||
+      !Number.isFinite(Date.parse(canonical)) ||
+      new Date(canonical).toISOString() !== canonical
+    ) {
+      throw new Error(`invalid_catalog_mysql_${key}`);
+    }
+  }
+
+  for (const key of ['color_images_json', 'detail_images_json', 'model_mockups_json', 'variants_json', 'tags_json', 'pricing_policy_json']) {
+    if (row[key] === null && (key === 'tags_json' || key === 'pricing_policy_json')) continue;
+    const value = parseMysqlJson<unknown>(row[key], null);
+    const expectsArray = key !== 'color_images_json' && key !== 'pricing_policy_json';
+    if (!value || typeof value !== 'object' || Array.isArray(value) !== expectsArray) {
+      throw new Error(`invalid_catalog_mysql_${key}`);
+    }
+  }
+}
+
+export async function readCatalogItemMysqlStrict(mysql: CatalogMysqlExecutor, catalogItemId: string) {
+  const row = await selectCatalogItemRow(mysql, catalogItemId);
+  if (!row) return null;
+  assertCatalogRowEncoding(row);
+  const raw = decodeCatalogItem(row);
+  // Preserve empty strings that the compatibility mapper treats as absent.
+  raw.category = row.category ?? undefined;
+  raw.segment = row.segment ?? undefined;
+  raw.publicationReason = row.publication_reason ?? undefined;
+  return { raw, item: rowToCatalogItem(row) };
+}
+
+export async function insertCatalogItemMysql(mysql: CatalogMysqlExecutor, input: CatalogItemRecord) {
+  const [result] = await mysql.execute<MysqlResult>(
+    `INSERT INTO catalog_items (
+      catalog_item_id, artwork_id, product_base_id, name, price, image, color_images_json, fit,
+      fabric, print_type_description, wash_guide, installment_count, detail_images_json, model_mockups_json,
+      variants_json, category, segment, tags_json, publication_status, created_at, updated_at,
+      pricing_policy_json, published_at, unpublished_at, publication_reason
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      input.catalogItemId,
+      input.artworkId,
+      input.productBaseId,
+      input.name,
+      input.price,
+      input.image,
+      JSON.stringify(input.colorImages),
+      input.fit,
+      input.fabric,
+      input.printTypeDescription,
+      input.washGuide,
+      input.installmentCount,
+      JSON.stringify(input.detailImages),
+      JSON.stringify(input.modelMockups),
+      JSON.stringify(input.variants),
+      input.category ?? null,
+      input.segment ?? null,
+      input.tags ? JSON.stringify(input.tags) : null,
+      input.publicationStatus,
+      toMysqlDatetime(input.createdAt),
+      toMysqlDatetime(input.updatedAt),
+      input.pricingPolicy ? JSON.stringify(input.pricingPolicy) : null,
+      input.publishedAt ? toMysqlDatetime(input.publishedAt) : null,
+      input.unpublishedAt ? toMysqlDatetime(input.unpublishedAt) : null,
+      input.publicationReason ?? null,
+    ]
+  );
+  return result;
+}
+
+export async function listCatalogItemsMysql(
+  mysql: CatalogMysqlExecutor,
+  filters?: { publicationStatus?: CatalogItemStatus; artworkId?: string }
+) {
+  const conditions: string[] = [];
+  const params: string[] = [];
+  if (filters?.publicationStatus) {
+    conditions.push('publication_status = ?');
+    params.push(filters.publicationStatus);
+  }
+
+  if (filters?.artworkId) {
+    conditions.push('artwork_id = ?');
+    params.push(filters.artworkId);
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const [rows] = await mysql.execute<MysqlRow[]>(`SELECT * FROM catalog_items ${whereClause} ORDER BY created_at DESC`, params);
+  return rows.map(rowToCatalogItem);
 }
 
 function listCatalogItemsFromStore(filters?: { publicationStatus?: CatalogItemStatus; artworkId?: string }) {
@@ -267,44 +380,19 @@ export async function createCatalogItem(
       return { item: existing, created: false as const };
     }
 
-    await mysql.execute<MysqlResult>(
-      `INSERT INTO catalog_items (
-        catalog_item_id, artwork_id, product_base_id, name, price, image, color_images_json, fit,
-        fabric, print_type_description, wash_guide, installment_count, detail_images_json, model_mockups_json,
-        variants_json, category, segment, tags_json, publication_status, created_at, updated_at,
-        pricing_policy_json, published_at, unpublished_at, publication_reason
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        catalogItemId,
-        input.artworkId,
-        input.productBaseId,
-        input.name,
-        input.price,
-        input.image,
-        JSON.stringify(input.colorImages),
-        input.fit,
-        input.fabric,
-        input.printTypeDescription,
-        input.washGuide,
-        input.installmentCount,
-        JSON.stringify(input.detailImages),
-        JSON.stringify(input.modelMockups),
-        JSON.stringify(input.variants),
-        input.category ?? null,
-        input.segment ?? null,
-        input.tags ? JSON.stringify(input.tags) : null,
-        initialStatus,
-        toMysqlDatetime(now),
-        toMysqlDatetime(now),
-        input.pricingPolicy ? JSON.stringify(input.pricingPolicy) : null,
-        null,
-        null,
-        null,
-      ]
-    );
+    await insertCatalogItemMysql(mysql, {
+      ...input,
+      catalogItemId,
+      publicationStatus: initialStatus,
+      createdAt: now,
+      updatedAt: now,
+      publishedAt: undefined,
+      unpublishedAt: undefined,
+      publicationReason: undefined,
+    });
 
-    const [rows] = await mysql.execute<MysqlRow[]>(`SELECT * FROM catalog_items WHERE catalog_item_id = ?`, [catalogItemId]);
-    return { item: rowToCatalogItem(rows[0]), created: true as const };
+    const row = await selectCatalogItemRow(mysql, catalogItemId);
+    return { item: rowToCatalogItem(row), created: true as const };
   }
 
   const state = readCatalog();
@@ -352,21 +440,7 @@ export async function createCatalogItem(
 export async function listCatalogItems(filters?: { publicationStatus?: CatalogItemStatus; artworkId?: string }) {
   const mysql = await getMysqlPool();
   if (mysql && shouldUseMysql()) {
-    const conditions: string[] = [];
-    const params: string[] = [];
-    if (filters?.publicationStatus) {
-      conditions.push('publication_status = ?');
-      params.push(filters.publicationStatus);
-    }
-
-    if (filters?.artworkId) {
-      conditions.push('artwork_id = ?');
-      params.push(filters.artworkId);
-    }
-
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-    const [rows] = await mysql.execute<MysqlRow[]>(`SELECT * FROM catalog_items ${whereClause} ORDER BY created_at DESC`, params);
-    return rows.map(rowToCatalogItem);
+    return listCatalogItemsMysql(mysql, filters);
   }
 
   return listCatalogItemsFromStore(filters);
@@ -375,8 +449,8 @@ export async function listCatalogItems(filters?: { publicationStatus?: CatalogIt
 export async function getCatalogItem(catalogItemId: string) {
   const mysql = await getMysqlPool();
   if (mysql && shouldUseMysql()) {
-    const [rows] = await mysql.execute<MysqlRow[]>(`SELECT * FROM catalog_items WHERE catalog_item_id = ?`, [catalogItemId]);
-    return rows[0] ? rowToCatalogItem(rows[0]) : null;
+    const row = await selectCatalogItemRow(mysql, catalogItemId);
+    return row ? rowToCatalogItem(row) : null;
   }
 
   const state = readCatalog();
