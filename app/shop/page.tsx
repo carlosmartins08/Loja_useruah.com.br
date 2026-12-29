@@ -22,6 +22,7 @@ export default async function ShopPage(props: {
 
   return (
     <ShopPageView
+      experimental={process.env.USERUAH_C2 === '1'}
       products={products}
       campaignContext={campaignContext}
       campaignSummary={campaignSummary}

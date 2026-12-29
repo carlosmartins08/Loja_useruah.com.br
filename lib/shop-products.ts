@@ -1,4 +1,6 @@
 ﻿import 'server-only';
+import { isC2Runtime } from './c2-runtime';
+import { displayGrid } from './c2-display';
 
 import { listCampaignCatalogItemIds } from '@/lib/campaign-product-store';
 import { getCampaign, type CampaignRecord } from '@/lib/campaign-store';
@@ -156,6 +158,13 @@ export async function getPublishedShopProducts(input?: {
   requestedCampaignId?: string;
 }> {
   const items = await listCatalogItems({ publicationStatus: 'published' });
+  if (isC2Runtime()) {
+    const products = items.flatMap(item => {
+      const experimentalGrid = displayGrid(item);
+      return experimentalGrid ? [{ ...mapCatalogItemToShopProduct(item), experimentalGrid }] : [];
+    });
+    return { products, ...await resolveShopCampaign() };
+  }
   const resolution = await resolveShopCampaign(input);
 
   if (resolution.storefrontState === 'default') {

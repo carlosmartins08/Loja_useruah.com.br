@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { composeCampaignPrice } from '@/lib/campaign-pricing';
+import { offerPrice, useOfferClock } from '@/lib/use-offer-clock';
+import type { ExperimentalGrid } from '@/lib/storefront-view-models';
 import type { ShopCampaignContext } from '@/lib/shop-products';
 
 interface ProductCardProps {
@@ -25,6 +27,7 @@ interface ProductCardProps {
   variantId?: string;
   variantLabel?: string;
   purchaseEnabled: boolean;
+  experimentalGrid?: ExperimentalGrid;
   pricingPolicyMinPrice?: number;
   campaignContext?: ShopCampaignContext | null;
 }
@@ -41,11 +44,16 @@ export function ProductCard({
   badge,
   variantId,
   variantLabel,
-  purchaseEnabled,
+  purchaseEnabled: enabled,
+  experimentalGrid,
   pricingPolicyMinPrice,
   campaignContext,
 }: ProductCardProps) {
   const { addToCart } = useCart();
+  const purchaseEnabled = enabled && !experimentalGrid;
+  const now = useOfferClock(experimentalGrid);
+  const current = experimentalGrid?.variants.filter(row => now < row.expiresAtMs);
+  const available = current?.find(row => row.inStock);
   const [isAdded, setIsAdded] = React.useState(false);
   const [imageFailed, setImageFailed] = React.useState(false);
   const stage = getProductStageTone(image);
@@ -102,6 +110,7 @@ export function ProductCard({
     >
       <Link
         href={detailHref}
+        aria-label={`Ver detalhes de ${name}`}
         className={`block relative aspect-[3/4] rounded-[2.5rem] overflow-hidden mb-6 border shadow-subtle group-hover:shadow-xl transition-all duration-700 ${stage.frameClassName}`}
         style={{ position: 'relative' }}
       >
@@ -151,6 +160,15 @@ export function ProductCard({
             </h3>
           </Link>
         </div>
+        {experimentalGrid ? (
+          <div className="flex flex-col gap-2 text-sm text-ruah-950">
+            <p>{[...new Set(experimentalGrid.variants.map(row => row.color))].join(' · ')}</p>
+            <p role="status" className="font-semibold">
+              {available ? offerPrice(available.unitPriceCents) : current?.length ? 'Esgotado' : 'Oferta expirada'}
+            </p>
+            <p>Compra pausada</p>
+          </div>
+        ) : (
         <div className="flex items-center justify-between gap-4">
            <div className="flex items-center gap-4">
              <span className="font-mono text-sm font-bold text-accent-gold">R$ {linePrice.effectiveUnitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
@@ -202,6 +220,7 @@ export function ProductCard({
              </AnimatePresence>
            </motion.button>
         </div>
+        )}
       </div>
     </motion.div>
   );

@@ -1,4 +1,6 @@
 import 'server-only';
+import { isC2Runtime } from './c2-runtime';
+import { displayGrid } from './c2-display';
 
 import { cookies } from 'next/headers';
 import { appendAuditLog } from '@/lib/audit-log-store';
@@ -28,6 +30,12 @@ export type ProductPageQueryResult =
 export async function getPublishedProductPageData(id: string): Promise<PublishedProductPageData | null> {
   const item = await getCatalogItem(id);
   if (!item || item.publicationStatus !== 'published') return null;
+  if (isC2Runtime()) {
+    const experimentalGrid = displayGrid(item);
+    if (!experimentalGrid) return null;
+    return { product: { ...mapCatalogItemToProductPageModel(item), experimentalGrid,
+      sizeOptions: [...new Set(experimentalGrid.variants.map(v => v.size))] } };
+  }
   return { product: mapCatalogItemToProductPageModel(item) };
 }
 
@@ -65,6 +73,9 @@ export async function getProductPageQuery(id: string, rawCampaignId?: string): P
   if (!current) return { kind: 'not_found' };
 
   const { product } = current;
+  if (product.experimentalGrid) {
+    return { kind: 'ready', product, jsonLd: [], recommendations: [], campaignContext: null };
+  }
   const { campaignContext, redirectTo } = await resolveProductCampaignContext(id, rawCampaignId);
   if (redirectTo) return { kind: 'campaign_redirect', location: redirectTo };
 
