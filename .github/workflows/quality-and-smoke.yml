@@ -208,6 +208,9 @@ jobs:
       - name: C2 Storefront Contract Tests
         run: npm run test:c2
 
+      - name: Experimental cart K1
+        run: npm run test:k1
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge

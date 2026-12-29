@@ -45,7 +45,7 @@ const COLOR_SWATCHES: Record<string, string> = {
   Preta: 'bg-[#222326]',
 };
 
-// Inspection only. This selector has no cart, shipping or checkout actions.
+// C2 remains read-only unless the isolated experimental cart is present.
 export function ExperimentalSelector({ id, grid, colors, color, onColorChange }: {
   id: string;
   grid: ExperimentalGrid;
@@ -53,6 +53,7 @@ export function ExperimentalSelector({ id, grid, colors, color, onColorChange }:
   color: string;
   onColorChange: (value: string) => void;
 }) {
+  const { experimental, isCartOpen } = useCart();
   const now = useOfferClock(grid);
   const [sizeId, setSizeId] = React.useState<string | null>(null);
   const rows = grid.variants.filter(row => row.color === color);
@@ -107,9 +108,27 @@ export function ExperimentalSelector({ id, grid, colors, color, onColorChange }:
           )}
         </div>
       ) : <p role="status">Seleção indisponível</p>}
-      <button type="button" disabled className="w-full rounded-2xl bg-ruah-100 py-4 text-sm font-semibold text-ruah-700">
-        Compra pausada
-      </button>
+      {experimental ? (
+        <div className="grid gap-2 text-sm">
+          <button type="button" aria-haspopup="dialog"
+            disabled={experimental.readOnly || selection?.status !== 'available' || now >= row.expiresAtMs}
+            aria-disabled={experimental.busy || undefined}
+            onClick={() => {
+              if (!experimental.readOnly && !experimental.busy && selection?.status === 'available' && now < row.expiresAtMs) {
+                experimental.add(selection.variantId, selection.sku);
+              }
+            }}
+            className="rounded-2xl bg-ruah-950 px-3 py-4 font-semibold text-white disabled:bg-ruah-100 disabled:text-ruah-700 aria-disabled:cursor-wait focus-visible:outline-offset-4">
+            Adicionar ao carrinho
+          </button>
+          <Link href="/cart" prefetch={false} className="py-3 text-center underline underline-offset-4">Ver carrinho</Link>
+          <p role="status">{!isCartOpen && (experimental.busy ? 'Atualizando carrinho…' : experimental.message)}</p>
+        </div>
+      ) : (
+        <button type="button" disabled className="w-full rounded-2xl bg-ruah-100 py-4 text-sm font-semibold text-ruah-700">
+          Compra pausada
+        </button>
+      )}
     </div>
   );
 }

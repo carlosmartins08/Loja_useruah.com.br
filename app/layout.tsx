@@ -52,6 +52,8 @@ export const metadata: Metadata = {
 };
 
 import { Suspense } from 'react';
+import { KProvider } from '@/context/KProvider';
+import { isKRuntime } from '@/lib/k-runtime';
 import { CartProvider } from '@/context/CartContext';
 import { UserProvider } from '@/context/UserContext';
 import { CartDrawer } from '@/components/commerce/CartDrawer';
@@ -69,6 +71,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const cart = isKRuntime();
+  const Provider = cart ? KProvider : CartProvider;
   const experimental = process.env.USERUAH_C2 === '1';
   return (
     <html lang="pt-BR">
@@ -78,7 +82,7 @@ export default function RootLayout({
             {!experimental && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ''} />}
           </Suspense>
           <UserProvider>
-            <CartProvider>
+            <Provider>
               <StyleGuideProvider>
                 <PageTransition>
                   <div className="mobile-app-shell">
@@ -89,18 +93,19 @@ export default function RootLayout({
                             <Image src="/brand/SVG/logo-wordmark-dark.svg" width={96} height={40} alt="UseRuah" />
                           </Link>
                           <span className="text-sm text-ruah-700">Ambiente de testes</span>
+                          {cart && <Link className="p-2 underline" href="/cart">Carrinho</Link>}
                         </div>
                       </header>
                     )}
                     {children}
                   </div>
                 </PageTransition>
-                {!experimental && <CartDrawer />}
+                {(!experimental || cart) && <CartDrawer />}
                 {!experimental && <BottomNav />}
                 {!experimental && <WhatsAppSticky />}
                 {!experimental && <ExitIntent />}
               </StyleGuideProvider>
-            </CartProvider>
+            </Provider>
           </UserProvider>
         </MotionPreferenceProvider>
       </body>
