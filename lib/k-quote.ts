@@ -8,7 +8,7 @@ import { matchesC2Draft, type makeC2Draft } from './c2-catalog';
 import { validateProductOfferSelection } from './product-offer-validation';
 
 type Intention = { variantId: string; sku: string; quantity: number };
-type RequestData = { intentions: Intention[]; previous?: string; accept?: boolean };
+type RequestData = { intentions: Intention[]; previous?: string; accept?: boolean; review?: boolean };
 type QuoteLine = Intention & {
   color: string; size: string; image: string; unitCents: number; totalCents: number;
 };
@@ -22,7 +22,7 @@ export type KQuote = {
 type Revision = { index: number; scenario: string; issuedAtMs: number; expiresAtMs: number };
 
 export function currentKRevision(now = Date.now()): Revision | null {
-  const dir = join(process.cwd(), '.c1', 'k-offers');
+  const dir = join(process.cwd(), '.c2-store', 'k-offers');
   if (!existsSync(dir)) return null;
   const index = readdirSync(dir).length;
   if (!index) return null;
@@ -52,9 +52,10 @@ export function overlayKGrid(grid: ExperimentalGrid): ExperimentalGrid {
 
 export function validKRequest(value: unknown): value is RequestData {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      Object.keys(value).some(k => !['intentions', 'previous', 'accept'].includes(k))) return false;
-  const { intentions, previous, accept } = value as RequestData;
-  return (previous === undefined || (typeof previous === 'string' && previous.length > 0 && previous.length <= 256)) &&
+      Object.keys(value).some(k => !['intentions', 'previous', 'accept', 'review'].includes(k))) return false;
+  const { intentions, previous, accept, review } = value as RequestData;
+  return (review === undefined || typeof review === 'boolean') &&
+    (previous === undefined || (typeof previous === 'string' && previous.length > 0 && previous.length <= 256)) &&
     (accept === undefined || typeof accept === 'boolean') && (!accept || !!previous) &&
     Array.isArray(intentions) && intentions.length > 0 && intentions.length <= 16 &&
     intentions.every(row => row && typeof row === 'object' && Object.keys(row).length === 3 &&
@@ -119,7 +120,7 @@ export function quoteKCart(item: CatalogItemRecord | null, input: RequestData, r
 
   const terms = digest([revision, offers, grid, capacity, freightCents, deliveryDays]);
   const composition = digest(selection);
-  let changed = !!revision;
+  let changed = !!revision || !!input.review;
   if (input.previous) {
     const [prior, basket, state, mac, extra] = input.previous.split('.');
     const expected = sign([prior, basket, state].join('.'), secret);

@@ -6,7 +6,7 @@ const [scenario, ...extra] = process.argv.slice(2);
 if (extra.length || !['base', 'price', 'shipping', 'days', 'expired', 'capacity', 'unavailable'].includes(scenario)) {
   throw new Error('Usage: node scripts/db/k-offer.mjs base|price|shipping|days|expired|capacity|unavailable');
 }
-const root = new URL('../../.c1/k-offers/', import.meta.url);
+const root = new URL('../../.c2-store/k-offers/', import.meta.url);
 mkdirSync(root, { recursive: true, mode: 0o700 });
 const index = readdirSync(root).length + 1;
 const issuedAtMs = Date.now();
