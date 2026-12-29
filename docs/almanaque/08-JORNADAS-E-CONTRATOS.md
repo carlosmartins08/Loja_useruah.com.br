@@ -24,6 +24,15 @@ O [termo](../../lib/p04-terms.ts) é exclusivo da simulação. O [servidor](../.
 
 A [tentativa](../../lib/p04-attempt.ts) é salva antes do envio. Uma resposta incerta exige consulta pela mesma chave. Só oferecer reenvio idêntico após ausência confirmada. Conferir também o pedido por ID antes de descontar as quantidades. O carrinho grava o recibo junto da baixa, preserva acréscimos e mantém itens de origem incerta. Limites de armazenamento e recuperação na [operação](../LOCAL_DOCKER_DATABASE_RUNBOOK.md).
 
+## 04B · Condições de entrada
+
+A [prova de 04A](../EXECUTION_TRACKING.md) encerrou P1 e P2. F1 tem dependência satisfeita. F1–F3 exigem decisão sobre recuperação, isolamento e autorização operacional específica.
+
+- F1. Reutilizar ShopPageView e ProductCard na vitrine, ProductPageView e ExperimentalSelector na escolha, KProvider e CartDrawer até o carrinho. KIdentity identifica, KCart apresenta a cotação e Simulation coleta o aceite e confirma. Facilitar a volta ao carrinho pela vitrine. Rever variantes, medidas, prazo e total antes da confirmação. O frete entra uma vez. A tela atual confirma o resultado sem apresentar o recibo histórico completo.
+- F2. Perder a resposta pode deixar um pedido confirmado. Rollback comprovado desfaz as duas escritas. Um commit incerto exige consulta pela chave e pelo titular antes de qualquer repetição. Repetir a tentativa confirmada recupera o registro imutável mesmo com oferta vencida. Uma tentativa nova exige oferta vigente. Sem a chave local, ver [limite da API](../API_CONTRACTS.md#04a--sessão-experimental-local).
+  - Ensaios de F2. Em [ambiente independente](../LOCAL_DOCKER_DATABASE_RUNBOOK.md#04a--janela-encerrada), provar duplo clique e dois envios HTTP simultâneos separadamente. Sincronizar a saída das requisições, observar respostas e contagens por outra conexão. As travas de sessão e oferta podem serializar o servidor. A corrida SQL já comprovada não demonstra concorrência HTTP. Interromper a resposta após persistência, reiniciar a aplicação preservando estado e segredos do ensaio, reautenticar e conferir o mesmo recibo. Verificar uma baixa, adições posteriores intactas e nenhuma saída comercial.
+- F3. Demonstrar o percurso de F1 e a recuperação de F2 com recibo consultável, contagens antes e depois e evidência de isolamento. A composição e o identificador fixos restringem a prova a um pedido por esquema.
+
 ## Produto publicado → variante → carrinho → pedido
 
 **Pergunta de retomada** — um produto aparece no detalhe. Qual evidência ainda falta para permitir a compra?
