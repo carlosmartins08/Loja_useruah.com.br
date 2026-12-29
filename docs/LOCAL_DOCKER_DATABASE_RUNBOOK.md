@@ -4,6 +4,10 @@
 
 Plano Mestre § 62. Somente desenvolvimento técnico local autorizado. Nenhum produto cadastrado, pedido, pagamento, migração histórica ou liberação pública. O ambiente normal desta prova é um catálogo vazio. As instruções anteriores de Compose na porta 3306 não são um caminho de recuperação para D3.
 
+### Limite para C1
+
+D3 exige catálogo vazio e conta de aplicação somente para leitura. C1 depende de autorização específica para gravar dados sintéticos de catálogo e adaptar a validação de vazio nesse novo escopo. Preserve a prova original de D3. A autorização de catálogo não se estende a pedidos, pagamentos, fabricação, idempotência ou eventos financeiros.
+
 ### Preparação e uso no Windows
 
 Use a worktree isolada `useruah-d3` na branch `fix/d3-mysql-runtime-recovery` ou na base técnica `infra/d3-isolated-mysql` para a preparação do banco. O runtime corrigido está na branch de recuperação. Exija Node 24, dependências do lockfile, Docker Desktop com contêineres Linux, Compose e imagem local MySQL 8.4.9 pelo digest de `docker-compose.dev.yml`. Não copie .env, .tmp-store, node_modules ou caches da outra aplicação. Em cópia nova instale com `npm ci --ignore-scripts --no-audit --no-fund`. Mantenha LF e o BOM original dos SQLs. Se a verificação de bytes falhar, compare com os blobs oficiais antes de corrigir apenas a cópia descartável. Não substitua checksums já aplicados.

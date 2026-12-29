@@ -7,7 +7,7 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-D3 aceita tecnicamente em ambiente local. Exceção encerrada. Missão I encerrada, compra suspensa e Missão II sem autorização. Conferir [prova V2.10.2](EXECUTION_TRACKING.md), Plano Mestre § 62 e Decisões D3. Preservar 113dfcc por ancestralidade local. Aguardar autorização de publicação conforme D1. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1 ou D4.
+D3 aceita tecnicamente em ambiente local. Exceção encerrada. Missão I encerrada, compra suspensa e Missão II sem autorização. Conferir [prova V2.10.2](EXECUTION_TRACKING.md), Plano Mestre § 62 e Decisões D3. Preservar 113dfcc por ancestralidade local. Conferir PR única de D3, HEAD e CI antes de solicitar integração sob D1. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1 ou D4.
 
 ## Histórico até novembro de 2026
 

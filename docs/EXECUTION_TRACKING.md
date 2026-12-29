@@ -100,6 +100,12 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 - [Operação](LOCAL_DOCKER_DATABASE_RUNBOOK.md) em MySQL 8.4.9. Quatro SQLs da cópia conferidos byte a byte com a main. 001–004 aplicadas e segunda passagem sem nova versão. Prontidão, dez índices, coluna provider, idempotência e outbox verificadas. Seis tabelas monitoradas vazias. Usuário da aplicação com SELECT e sem DDL.
 - Edge em 127.0.0.1:3310, PID 7516 constante nas quatro fases. GET / e /shop mostraram indisponibilidade nas quedas e catálogo vazio nas voltas. Prova inicial inconclusiva na loja repetida em ciclo completo sem edição simultânea. A proteção de 30 s pode manter a falha visível após o banco retornar. Checkout bloqueado com carrinho efêmero de visitante, sem tentativa de operação comercial. Provas locais JSON e PNG em %LOCALAPPDATA%\UseRuah-D3\evidence. Testes de runtime e regressões 31/31, ESLint e TypeScript aprovados. Revisão independente favorável após mover a trava, limitar a verificação de porta e provar a suspensão no checkout.
 
+### 29/12/2026 · V2.10.3 · Cobertura de D3 e continuidade
+
+A direção aceitou a prova local da V2.10.2 e autorizou uma única PR. O job obrigatório quality-and-smoke inclui `npm run test:mysql-runtime` antes da pré-integração. Os 12 testes usam driver simulado. Para o resultado remoto, consultar a execução do HEAD da PR. A prova local de recuperação permanece distinta do MySQL descartável da CI.
+
+C1 aguarda autorização específica conforme o [limite de persistência](LOCAL_DOCKER_DATABASE_RUNBOOK.md#limite-para-c1). Preservar P3 da V2.9.2 sobre a apresentação dos tamanhos cadastrados. Integração sujeita a D1.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.
