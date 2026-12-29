@@ -4,6 +4,12 @@
 
 A [fixture C1](../../tests/fixtures/catalog-c1.mjs) mantém vendedor, fabricante e fornecedor separados no piloto D2. O modelo D do Comercial 01 § 32 admite configurações futuras sujeitas a comprovação por função. A leitura do rascunho alimenta S1 e S2 com relógio de ensaio, três variantes disponíveis e areia G esgotada. Os direitos de exibir e imprimir permanecem negados. O fluxo administrativo exige validação editorial própria antes de qualquer publicação.
 
+## C2 · Curadoria e exibição
+
+A [preparação local](../../scripts/qa/c2-draft.mjs) copia a grade em outro banco. Apenas os dois SVGs próprios têm autorização experimental de exibição. Impressão continua negada. A API de revisão, preparação e publicação preserva as permissões. A [projeção](../../lib/c2-catalog.ts) confere identidade, preço, direitos, capacidade e oferta antes de expor apenas os campos de vitrine. S1 resolve a seleção. O relógio real invalida preço e disponibilidade no vencimento.
+
+Duas cores e dois tamanhos correspondem a quatro SKUs do mesmo produto. Areia G permanece inspecionável e esgotada. [Prova em navegador](../../scripts/qa/qa-c2.mjs). Uma futura K1 deve distinguir cada linha pela identidade resolvida e K2 deve revalidar por S2 no servidor, incluindo capacidade compartilhada, preço, validade e frete único. A vitrine não constitui autorização de pedido. Preservar H1, vínculo entre contas isolado e G = 0.
+
 ## Produto publicado → variante → carrinho → pedido
 
 **Pergunta de retomada** — um produto aparece no detalhe. Qual evidência ainda falta para permitir a compra?

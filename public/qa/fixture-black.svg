@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <title>Camiseta preta com desenho de sol e ondas</title>
+  <defs>
+    <linearGradient id="cotton">
+      <stop stop-color="#101115"/><stop offset=".16" stop-color="#414247"/>
+      <stop offset=".23" stop-color="#222326"/><stop offset=".31" stop-color="#414247"/>
+      <stop offset=".58" stop-color="#222326"/><stop offset=".72" stop-color="#414247"/>
+      <stop offset=".79" stop-color="#101115"/><stop offset=".86" stop-color="#222326"/>
+      <stop offset="1" stop-color="#414247"/>
+    </linearGradient>
+    <linearGradient id="fold" x2="0" y2="1">
+      <stop stop-color="#101115" stop-opacity=".65"/><stop offset="1" stop-color="#101115" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="#101115" d="M230 69q70 14 140 0v78H230Z"/>
+  <path fill="url(#cotton)" stroke="#101115" stroke-width="2" d="M230 69c13 67 127 67 140 0l101 35q16 5 25 23l68 118-95 49-28-53q-3 148 5 285-146 17-292 0 8-137 5-285l-28 53-95-49 68-118q9-18 25-23Z"/>
+  <path fill="url(#fold)" d="M122 109q56 33 71 320l-34-189q1-96-37-131m356 0q-56 33-71 320l34-189q-1-96 37-131M224 74q76 122 152 0l-32 105H256Z"/>
+  <path fill="none" stroke="#101115" stroke-width="12" d="M225 72c12 78 138 78 150 0"/>
+  <path fill="none" stroke="#101115" stroke-width="2" opacity=".65" d="M45 231l94 48m322 0 94-48M155 508q145 17 290 0M115 111q36 23 43 130m327-130q-36 23-43 130"/>
+  <g stroke="#e5c490" fill="none" stroke-width="4" stroke-linecap="round">
+    <path d="M265 259a35 35 0 1 1 70 0m-93 0q29-18 58 0t58 0m-116 15q29-18 58 0t58 0m-103 10q17-5 45 5t45 5M300 198v12m-32-4 7 11m50 0 7-11m-85 22 10 6m86 0 10-6"/>
+  </g>
+</svg>

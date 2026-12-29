@@ -1,6 +1,17 @@
 import type { CatalogCategory, CatalogSegment } from '@/lib/catalog-taxonomy';
 
+import type { VariantDefinition } from './product-variant-resolution';
+
+export interface ExperimentalGrid {
+  catalogItemId: string;
+  nowMs: number;
+  variants: readonly (VariantDefinition & {
+    color: string; size: string; image: string; expiresAtMs: number; unitPriceCents: number;
+  })[];
+}
+
 export interface ShopProduct {
+  experimentalGrid?: ExperimentalGrid;
   id: string;
   name: string;
   productionDays?: number;

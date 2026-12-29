@@ -7,6 +7,7 @@ import { selectCatalogDisplayVariant } from '@/lib/catalog-presentation';
 import { PRODUCT_PURCHASE_READINESS } from '@/lib/product-purchase-readiness';
 
 export interface ProductPageModel {
+  experimentalGrid?: import('./storefront-view-models').ExperimentalGrid;
   id: string;
   name: string;
   price: number;

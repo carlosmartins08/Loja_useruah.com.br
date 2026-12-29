@@ -464,6 +464,13 @@ export async function publishCatalogItem(input: { catalogItemId: string; reason?
     const current = rows[0];
     if (!current) return { kind: 'not_found' as const };
     const currentItem = rowToCatalogItem(current);
+    if (process.env.USERUAH_C2 === '1') {
+      const { isC2Runtime } = await import('./c2-runtime');
+      const { matchesC2Draft } = await import('./c2-catalog');
+      if (!isC2Runtime() || !matchesC2Draft(currentItem) || currentItem.variants[0].d2.offer.expiresAtMs <= Date.now()) {
+        return { kind: 'invalid_transition' as const, item: currentItem };
+      }
+    }
     if (currentItem.publicationStatus === 'published') return { kind: 'already_published' as const, item: currentItem };
     if (currentItem.publicationStatus !== 'ready') return { kind: 'invalid_transition' as const, item: currentItem };
 

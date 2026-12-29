@@ -7,9 +7,9 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-Missão I encerrada e D3 integrada na main 0e34327. Exceção V2.11.1 restrita a C1. Rascunho sintético validado localmente, em revisão e sem aceite definitivo. Conferir [prova V2.11.1](EXECUTION_TRACKING.md), Plano Mestre § 63 e Entregas C1. 113dfcc já integra a main. Aguardar autorização para push normal, PR e CI de C1. Integração separada sob D1. G1 e GATE-10 pendentes, GATE-11 aberto. Compra suspensa. Não iniciar C2 ou D4.
+Missão I encerrada. D3 e C1 aceitas. PR 10 integrada em 87cd4b1 com CI 52523476077 aprovada. C2 implementada e validada localmente em useruah-c1, em revisão. V2.12.1 autoriza publicação da branch e uma PR com CI. Sem integração ou aceite. Conferir [provas V2.12 e V2.12.1](EXECUTION_TRACKING.md), Plano Mestre § 64 e Entregas C2. Usar npm run c2:status antes de retomar. Não reprovisionar. G1 e GATE-10 pendentes, GATE-11 obrigatório e aberto. 113dfcc já integra a main. Conferir a PR de feat/c2-experimental-storefront, HEAD, CI e árvore candidata no GitHub. Aguardar autorização administrativa D1. Sem K1, K2 ou D4 operacional. Compra suspensa.
 
-A branch local `feat/c1-isolated-synthetic-catalog` inclui afed99f por ancestralidade. Em `useruah-c1`, usar `npm run c1:verify` para conferência autorizada, sem repetir a carga. Para D3, manter a worktree `useruah-d3` em `fix/d3-mysql-runtime-recovery`. Consultar o [runbook](LOCAL_DOCKER_DATABASE_RUNBOOK.md) e começar por `npm run d3:status`. Não repetir provisionamento ou provas já aceitas. Aplicar a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em cada missão e delegação.
+A branch local `feat/c2-experimental-storefront` inclui afed99f por ancestralidade. Preservar o rascunho C1 e o controle de origem do launcher. Para D3, manter a worktree `useruah-d3` em `fix/d3-mysql-runtime-recovery`. Consultar o [runbook](LOCAL_DOCKER_DATABASE_RUNBOOK.md) e começar por `npm run d3:status`. Não repetir provisionamento ou provas já aceitas. Aplicar a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em cada missão e delegação.
 
 ## Histórico até novembro de 2026
 

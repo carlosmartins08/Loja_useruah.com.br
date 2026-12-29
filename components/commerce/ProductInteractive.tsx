@@ -11,6 +11,9 @@ import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { composeCampaignPrice } from '@/lib/campaign-pricing';
 import type { ShopCampaignContext } from '@/lib/shop-products';
 import Link from 'next/link';
+import { resolveProductVariant } from '@/lib/product-variant-resolution';
+import type { ExperimentalGrid } from '@/lib/storefront-view-models';
+import { offerPrice, useOfferClock } from '@/lib/use-offer-clock';
 
 interface ProductInteractiveProps {
   id: string;
@@ -39,7 +42,77 @@ const COLOR_SWATCHES: Record<string, string> = {
   Areia: 'bg-[#D8C2A8]',
   Branco: 'bg-[#FAFAFA]',
   Preto: 'bg-[#1A1A1A]',
+  Preta: 'bg-[#222326]',
 };
+
+// Inspection only. This selector has no cart, shipping or checkout actions.
+export function ExperimentalSelector({ id, grid, colors, color, onColorChange }: {
+  id: string;
+  grid: ExperimentalGrid;
+  colors: string[];
+  color: string;
+  onColorChange: (value: string) => void;
+}) {
+  const now = useOfferClock(grid);
+  const [sizeId, setSizeId] = React.useState<string | null>(null);
+  const rows = grid.variants.filter(row => row.color === color);
+  const row = rows.find(option => option.sizeId === sizeId) ?? rows[0];
+  const selection = row && resolveProductVariant(grid, {
+    catalogItemId: id, colorId: row.colorId, sizeId: row.sizeId,
+  });
+  const soldOut = rows.filter(option => !option.inStock && now < option.expiresAtMs).map(option => option.size);
+  const buttonClass = (pressed: boolean) =>
+    'min-w-12 min-h-12 flex items-center justify-center gap-2 px-3 rounded-xl border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 ' +
+    (pressed ? 'bg-ruah-950 text-white border-ruah-950 shadow-lg' : 'bg-white text-ruah-950 border-ruah-100 hover:border-accent-gold');
+
+  return (
+    <div className="lg:col-span-3 min-w-0 flex flex-col gap-4 lg:gap-6 text-ruah-950">
+      <fieldset>
+        <legend className="mb-3 text-xs font-semibold uppercase tracking-[0.12em]">Cor</legend>
+        <div className="flex flex-wrap gap-3">
+          {colors.map(option => (
+            <button key={option} type="button" aria-pressed={color === option} onClick={() => onColorChange(option)}
+              className={buttonClass(color === option)}>
+              <span className={`w-3 h-3 rounded-full border border-current ${COLOR_SWATCHES[option]}`} />
+              {option}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-3 text-xs font-semibold uppercase tracking-[0.12em]">Tamanho</legend>
+        <div className="flex flex-wrap gap-3">
+          {rows.map(option => (
+            <button key={option.sizeId} type="button" aria-pressed={row.sizeId === option.sizeId}
+              aria-describedby={option.inStock || now >= option.expiresAtMs ? undefined : 'sold-out-size'}
+              className={buttonClass(row.sizeId === option.sizeId)} onClick={() => setSizeId(option.sizeId)}>
+              {option.size}
+            </button>
+          ))}
+        </div>
+        {soldOut.length > 0 && (
+          <p id="sold-out-size" className="mt-2 text-sm text-ruah-700">Sem estoque em {color} · {soldOut.join(', ')}</p>
+        )}
+      </fieldset>
+      {selection && selection.status !== 'rejected' ? (
+        <div role="status" aria-atomic="true" data-variant-id={selection.variantId} data-sku={selection.sku}
+          className="rounded-3xl border border-ruah-100 bg-white p-5">
+          <p className="text-sm font-semibold">{color} · {row.size}</p>
+          <p className="mt-1 font-mono text-xs break-all">SKU {selection.sku}</p>
+          <p className="mt-4 text-lg font-semibold">
+            {now >= row.expiresAtMs ? 'Oferta expirada' : selection.status === 'sold_out' ? 'Esgotado' : 'Disponível'}
+          </p>
+          {now < row.expiresAtMs && selection.status === 'available' && (
+            <p className="font-serif text-3xl">{offerPrice(row.unitPriceCents)}</p>
+          )}
+        </div>
+      ) : <p role="status">Seleção indisponível</p>}
+      <button type="button" disabled className="w-full rounded-2xl bg-ruah-100 py-4 text-sm font-semibold text-ruah-700">
+        Compra pausada
+      </button>
+    </div>
+  );
+}
 
 export function ProductInteractive({
   id,

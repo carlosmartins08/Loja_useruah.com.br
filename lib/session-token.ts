@@ -62,6 +62,9 @@ function decodeCandidates(token: string) {
 
 function getSecret() {
   const configured = process.env.AUTH_SESSION_SECRET?.trim();
+  if (process.env.USERUAH_C2 === '1' && (!configured || configured.length < 32)) {
+    throw new Error('c2_session_secret_required');
+  }
   if (configured) return configured;
   if (isProductionLikeSessionEnvironment()) {
     throw new Error('AUTH_SESSION_SECRET is required in production-like environments');

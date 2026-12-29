@@ -36,6 +36,41 @@ export function verifyC1Schema(connection) {
   return verifyProfile(connection, 'useruah_c1_disposable');
 }
 
+export function verifyC2Schema(connection) {
+  return verifyProfile(connection, 'useruah_journey_disposable');
+}
+
+export async function verifyC2Fixture(connection) {
+  // The draft transaction inserts all three rows together. Bound reads even for a contaminated schema.
+  const [items] = await connection.execute(
+    'SELECT catalog_item_id, artwork_id, publication_status, published_at, unpublished_at FROM catalog_items LIMIT 2'
+  );
+  const [artworks] = await connection.execute('SELECT artwork_id, author_id, status FROM artworks LIMIT 2');
+  const [reviews] = await connection.execute(
+    'SELECT review_id, domain, entity_type, entity_id, requested_by, status, approved_by, rejected_by FROM impact_reviews LIMIT 2'
+  );
+  const counts = { catalog_items: items.length, artworks: artworks.length, impact_reviews: reviews.length };
+  if (Object.values(counts).every(count => count === 0)) return counts;
+  if (!Object.values(counts).every(count => count === 1)) throw Error('c2_fixture_cardinality');
+
+  const [item] = items, [art] = artworks, [review] = reviews;
+  if (item.catalog_item_id !== 'fixture-shirt' || item.artwork_id !== 'art1' ||
+      !['draft', 'ready', 'published'].includes(item.publication_status) ||
+      (item.publication_status === 'published') !== (item.published_at !== null) || item.unpublished_at !== null ||
+      art.artwork_id !== item.artwork_id || art.author_id !== 'fixture-author' || art.status !== 'approved') {
+    throw Error('c2_unexpected_catalog');
+  }
+  const pending = review.status === 'pending_review' && review.approved_by === null && item.publication_status === 'draft';
+  const approved = review.status === 'approved' && review.approved_by === 'c2-platform_admin';
+  if (!/^IMPACT-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(review.review_id) ||
+      review.domain !== 'supplier_catalog' || review.entity_type !== 'CatalogItem' ||
+      review.entity_id !== item.catalog_item_id || review.requested_by !== 'c2-fixture' ||
+      review.rejected_by !== null || !(pending || approved)) {
+    throw Error('c2_unexpected_review');
+  }
+  return counts;
+}
+
 async function verifyProfile(connection, database) {
   const [target] = await connection.execute('SELECT DATABASE() AS db');
   if (target[0]?.db !== database) throw new Error('d3_database_mismatch');
@@ -86,6 +121,10 @@ async function verifyProfile(connection, database) {
 
   const counts = {};
   for (const table of emptyTables) {
+    if (database === 'useruah_journey_disposable' && table === 'catalog_items') {
+      Object.assign(counts, await verifyC2Fixture(connection));
+      continue;
+    }
     const [rows] = await connection.execute(`SELECT COUNT(*) AS total FROM ${table}`);
     counts[table] = Number(rows[0].total);
     if (database === 'useruah_c1_disposable' && table === 'catalog_items' && counts[table] === 1) {

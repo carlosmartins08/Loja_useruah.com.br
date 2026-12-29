@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,8 +73,18 @@ async function run() {
 
   const d3 = process.env.USERUAH_D3 === '1';
   const c1 = process.env.USERUAH_C1 === '1';
-  const config = parseMysqlUrl(d3 || c1 ? process.env.DATABASE_URL : envValue('DATABASE_URL'));
-  if (c1) {
+  const c2 = process.env.USERUAH_C2 === '1';
+  const config = parseMysqlUrl(d3 || c1 || c2 ? process.env.DATABASE_URL : envValue('DATABASE_URL'));
+  if (c2) {
+    if (execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8', windowsHide: true }).trim() !== 'feat/c2-experimental-storefront' ||
+        process.env.USERUAH_D3 || process.env.USERUAH_C1 || process.env.PAYMENT_PERSISTENCE !== 'mysql' ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(process.env.USERUAH_C2_UUID ?? '') || !/^mysql:\/\/useruah_c2_migrator:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL)) {
+      throw new Error('c2_invalid_destination');
+    }
+  } else if (process.env.USERUAH_C2 || config.database.toLowerCase() === 'useruah_journey_disposable' ||
+      config.user.toLowerCase().startsWith('useruah_c2_')) {
+    throw new Error('c2_launcher_required');
+  } else if (c1) {
     if (d3 || !/^mysql:\/\/useruah_c1_migrator:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_c1_disposable$/.test(process.env.DATABASE_URL) ||
         !process.env.USERUAH_C1_UUID || process.env.PAYMENT_PERSISTENCE !== 'mysql') throw new Error('c1_invalid_destination');
   } else if (process.env.USERUAH_C1 || config.database.toLowerCase() === 'useruah_c1_disposable' ||
@@ -89,11 +100,11 @@ async function run() {
   }
   const connection = await mysql.createConnection(config);
   try {
-    if (d3 || c1) {
-      const profile = c1 ? 'c1' : 'd3';
+    if (d3 || c1 || c2) {
+      const profile = c2 ? 'c2' : c1 ? 'c1' : 'd3';
       const [[row]] = await connection.query('SELECT DATABASE() db, CURRENT_USER() usr, @@server_uuid uuid, VERSION() v');
       if (row.db !== config.database || row.usr !== config.user + '@%' || row.v !== '8.4.9' ||
-          row.uuid !== (c1 ? process.env.USERUAH_C1_UUID : process.env.USERUAH_D3_UUID)) throw new Error(profile + '_server_mismatch');
+          row.uuid !== (c2 ? process.env.USERUAH_C2_UUID : c1 ? process.env.USERUAH_C1_UUID : process.env.USERUAH_D3_UUID)) throw new Error(profile + '_server_mismatch');
       // Connection-scoped lock released by end(), including on DDL failure.
       const [[lock]] = await connection.query('SELECT GET_LOCK(?, 0) acquired', ['useruah_' + profile + '_migrations']);
       if (lock.acquired !== 1) throw new Error(profile + '_migration_busy');
@@ -132,6 +143,6 @@ async function run() {
 }
 
 run().catch((error) => {
-  console.error(JSON.stringify({ status: 'FAIL', database: 'mysql', error: process.env.USERUAH_C1 ? 'c1_migration_failed' : process.env.USERUAH_D3 === '1' ? 'd3_migration_failed' : String(error) }, null, 2));
+  console.error(JSON.stringify({ status: 'FAIL', database: 'mysql', error: process.env.USERUAH_C2 ? 'c2_migration_failed' : process.env.USERUAH_C1 ? 'c1_migration_failed' : process.env.USERUAH_D3 === '1' ? 'd3_migration_failed' : String(error) }, null, 2));
   process.exit(1);
 });

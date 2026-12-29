@@ -12,6 +12,7 @@ import type { ShopProduct } from '@/lib/storefront-view-models';
 import type { ShopCampaignContext, ShopCampaignSummary, ShopStorefrontState } from '@/lib/shop-products';
 
 interface ShopPageViewProps {
+  experimental?: boolean;
   products: ShopProduct[];
   campaignContext?: ShopCampaignContext | null;
   campaignSummary?: ShopCampaignSummary | null;
@@ -21,6 +22,7 @@ interface ShopPageViewProps {
 }
 
 export function ShopPageView({
+  experimental = false,
   products,
   campaignContext,
   campaignSummary,
@@ -42,7 +44,7 @@ export function ShopPageView({
   const campaignDisplay = campaignSummary ?? (campaignContext ? { ...campaignContext, isActive: true } : null);
   const hasExplicitCampaignIssue = storefrontState === 'inactive' || storefrontState === 'not_found';
   const hasCampaignEmptyState = storefrontState === 'empty';
-  const showCatalogControls = storefrontState === 'default' || storefrontState === 'active' || storefrontState === 'empty';
+  const showCatalogControls = !experimental && (storefrontState === 'default' || storefrontState === 'active' || storefrontState === 'empty');
   const heroEyebrow =
     storefrontState === 'inactive'
       ? 'Vitrine indisponível'
@@ -122,9 +124,17 @@ export function ShopPageView({
 
   return (
     <>
-      <Header />
-      <main className="bg-white min-h-screen page-header-offset">
+      {!experimental && <Header />}
+      <main className={experimental ? "bg-white" : "bg-white min-h-screen page-header-offset"}>
 
+      {experimental ? (
+        <section className="bg-ruah-50 py-8 border-b border-ruah-100">
+          <div className="section-container text-ruah-950">
+            <h1 className="font-serif text-4xl italic">Vitrine experimental</h1>
+            <p className="mt-3 text-sm">Abra a peça para consultar cores e tamanhos. Preços e estoque simulados, sem venda.</p>
+          </div>
+        </section>
+      ) : (
       <section className="pt-12 pb-20 bg-white relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_18%,rgba(197,160,89,0.12),transparent_32%),radial-gradient(circle_at_82%_12%,rgba(23,44,54,0.08),transparent_28%)]" />
         <div className="section-container relative z-10">
@@ -213,6 +223,7 @@ export function ShopPageView({
           <span className="text-[18vw] font-serif uppercase whitespace-nowrap text-ruah-950">Coleção</span>
         </div>
       </section>
+      )}
 
       {showCatalogControls ? (
         <div className="bg-ruah-50/50 border-y border-ruah-100 py-6">
@@ -291,7 +302,7 @@ export function ShopPageView({
         </div>
       ) : null}
 
-      <section className="py-20">
+      <section className={experimental ? 'py-8' : 'py-20'}>
         <div className="section-container">
           {hasExplicitCampaignIssue ? (
             <div className="rounded-[2rem] border border-ruah-100 bg-ruah-50/60 p-10 text-center flex flex-col items-center gap-5">
@@ -308,6 +319,8 @@ export function ShopPageView({
                 </a>
               </div>
             </div>
+          ) : experimental && products.length === 0 ? (
+            <p className="text-center">Nenhuma peça publicada nesta vitrine.</p>
           ) : filteredProducts.length === 0 ? (
             <div className="rounded-[2rem] border border-ruah-100 bg-ruah-50/60 p-10 text-center flex flex-col items-center gap-5">
               <h2 className="text-2xl font-serif italic uppercase text-ruah-950">Nenhum produto encontrado.</h2>
@@ -329,7 +342,7 @@ export function ShopPageView({
               </div>
             </div>
           ) : (
-            <div className={viewMode === 'grid' ? 'layout-grid-catalog gap-y-16' : 'grid grid-cols-1 gap-y-16'}>
+            <div className={experimental ? 'grid gap-8 max-w-sm mx-auto' : viewMode === 'grid' ? 'layout-grid-catalog gap-y-16' : 'grid grid-cols-1 gap-y-16'}>
               <AnimatePresence mode="popLayout">
                 {filteredProducts.map((product) => (
                   <motion.div key={product.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.4 }}>

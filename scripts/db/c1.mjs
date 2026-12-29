@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, realpathSync, lstatSync, unlinkSync, openSync, closeSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import mysql from 'mysql2/promise';
@@ -34,10 +35,10 @@ const expected = [
 ];
 const names = ['init/001_payments.sql','migrations/002_distribution_authority.sql',
   'migrations/003_order_creation_idempotency.sql','migrations/004_payment_approved_outbox.sql'];
-function preflight() {
-  check(lstatSync('.git').isFile() && exec('git',['branch','--show-current']) === 'feat/c1-isolated-synthetic-catalog', 'use a worktree C1');
+function preflight(branch = 'feat/c1-isolated-synthetic-catalog') {
+  check(lstatSync('.git').isFile() && exec('git',['branch','--show-current']) === branch, 'use a worktree C1');
   check(!readdirSync('.').some(n => /^\.env($|\.)/i.test(n) && n !== '.env.example'), 'arquivo de ambiente indevido');
-  check(!['USERUAH_D3','USERUAH_D3_UUID','USERUAH_C1','USERUAH_C1_UUID','C1_READER_URL','C1_WRITER_URL'].some(k => process.env[k]) &&
+  check(!['USERUAH_C2','USERUAH_C2_UUID','USERUAH_D3','USERUAH_D3_UUID','USERUAH_C1','USERUAH_C1_UUID','C1_READER_URL','C1_WRITER_URL'].some(k => process.env[k]) &&
     !process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT && !process.env.DATABASE_URL &&
     !process.env.PAYMENT_PERSISTENCE && !['APP_ENV','NODE_ENV','APP_ENVIRONMENT','DEPLOY_ENV','VERCEL_ENV'].some(k=>
       /^(prod|production|hml|homolog|homologacao|staging|stage|preview)$/i.test(process.env[k]?.trim()??'')), 'remova configurações herdadas');
@@ -246,7 +247,20 @@ async function run() {
   try {await control();}
   finally {closeSync(lock);unlinkSync(name);}
 }
-run().catch(e=>{
+
+// Reuse the attested local instance without allowing C1 lifecycle or seed actions on C2.
+export async function verifiedC2Host() {
+  preflight('feat/c2-experimental-storefront');
+  const state = loadState();
+  const c = identify(state);
+  check(c.State.Running && c.State.Health?.Status === 'healthy', 'MySQL C1 indisponivel');
+  identity(c.Id, false);
+  const proof = await verify(state);
+  return { host, port, uuid: proof.uuid, c1Counts: proof.counts, privateEnv, expected, names,
+    admin: sql => admin(c.Id, sql), exec, random, save };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(e=>{
   if (/^c1_check_failed [A-Z_0-9a-z]+ qa-c1.mjs:\d+$/.test(e.stderr?.trim())) console.error(e.stderr.trim());
   if (e.stderr && e.message.startsWith('Command failed: docker compose ')) {
     console.error(String(e.stderr).replace(/[a-f0-9]{32,}/gi,'[redacted]').slice(-450));

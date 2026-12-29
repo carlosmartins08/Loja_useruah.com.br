@@ -1,5 +1,7 @@
 ﻿import type { Metadata, Viewport } from 'next';
 import { DEFAULT_OPEN_GRAPH_IMAGE } from '@/lib/seo/metadata';
+import Link from 'next/link';
+import Image from 'next/image';
 import './globals.css';
 
 export const viewport: Viewport = {
@@ -67,25 +69,36 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const experimental = process.env.USERUAH_C2 === '1';
   return (
     <html lang="pt-BR">
        <body className="font-sans antialiased bg-white text-gray-900 overflow-x-hidden">
         <MotionPreferenceProvider>
           <Suspense fallback={null}>
-            <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ''} />
+            {!experimental && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ''} />}
           </Suspense>
           <UserProvider>
             <CartProvider>
               <StyleGuideProvider>
                 <PageTransition>
                   <div className="mobile-app-shell">
+                    {experimental && (
+                      <header className="border-b border-ruah-100 bg-white">
+                        <div className="section-container flex items-center justify-between py-4">
+                          <Link href="/shop" aria-label="UseRuah · Voltar à vitrine">
+                            <Image src="/brand/SVG/logo-wordmark-dark.svg" width={96} height={40} alt="UseRuah" />
+                          </Link>
+                          <span className="text-sm text-ruah-700">Ambiente de testes</span>
+                        </div>
+                      </header>
+                    )}
                     {children}
                   </div>
                 </PageTransition>
-                <CartDrawer />
-                <BottomNav />
-                <WhatsAppSticky />
-                <ExitIntent />
+                {!experimental && <CartDrawer />}
+                {!experimental && <BottomNav />}
+                {!experimental && <WhatsAppSticky />}
+                {!experimental && <ExitIntent />}
               </StyleGuideProvider>
             </CartProvider>
           </UserProvider>

@@ -183,7 +183,26 @@ function sanitize(error: unknown) {
   return new MysqlRuntimeError(typeof code === 'string' && knownCodes.has(code) ? code : 'UNKNOWN');
 }
 
-function d3Identity() {
+const c2Database = 'useruah_journey_disposable';
+
+export function isC2Database() {
+  const candidate = parseDatabaseUrl();
+  if (!process.env.USERUAH_C2 && !process.env.USERUAH_C2_UUID &&
+      candidate?.database.toLowerCase() !== c2Database && !candidate?.user.toLowerCase().startsWith('useruah_c2_')) return false;
+  if (process.env.USERUAH_C2 !== '1' || process.env.USERUAH_C1 || process.env.USERUAH_D3 ||
+      process.env.USERUAH_C1_UUID || process.env.USERUAH_D3_UUID || isProductionLikeEnvironment() ||
+      process.env.NODE_ENV !== 'development' || process.env.QA_NEXT_DIST_DIR !== '.next-c2' ||
+      process.env.PAYMENT_PERSISTENCE !== 'mysql' ||
+      !/^[a-f0-9]{64}$/.test(process.env.AUTH_SESSION_SECRET ?? '') ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(process.env.USERUAH_C2_UUID ?? '') ||
+      !/^mysql:\/\/useruah_c2_app:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
+    throw new MysqlRuntimeError('C2_CONFIGURATION_INVALID');
+  }
+  return true;
+}
+
+function isolatedIdentity() {
+  if (isC2Database()) return process.env.USERUAH_C2_UUID!;
   const url = process.env.DATABASE_URL ?? '';
   // C1 is CLI-only. Never let its credentials or endpoint reach the legacy bootstrap.
   const candidate = parseDatabaseUrl();
@@ -208,13 +227,13 @@ function d3Identity() {
 }
 
 export function shouldUseMysql() {
-  d3Identity();
+  isolatedIdentity();
   assertProductionPersistenceConfiguration();
   const mode = process.env.PAYMENT_PERSISTENCE?.toLowerCase() ?? 'sqlite';
   return mode === 'mysql';
 }
 
-async function validateD3Migrations(connection: PoolConnection) {
+async function validateIsolatedMigrations(connection: PoolConnection, c2: boolean) {
   const expected = [
     { version: '001', name: '001_payments.sql', checksum: createHash('sha256').update(readFileSync(OFFICIAL_SCHEMA_PATH)).digest('hex') },
     ...readMigrationFiles(),
@@ -224,7 +243,7 @@ async function validateD3Migrations(connection: PoolConnection) {
       rows.length !== expected.length ||
       expected.some(({ version, name, checksum }, i) =>
         version !== rows[i].version || name !== rows[i].migration_name || checksum !== rows[i].checksum)) {
-    throw new MysqlRuntimeError('D3_MIGRATIONS_INVALID');
+    throw new MysqlRuntimeError(c2 ? 'C2_MIGRATIONS_INVALID' : 'D3_MIGRATIONS_INVALID');
   }
 }
 
@@ -260,14 +279,14 @@ async function closePool(pool: Pool) {
   }
 }
 
-function guardPool(pool: Pool, uuid: string | null): RuntimePool {
+function guardPool(pool: Pool, uuid: string | null, c2: boolean): RuntimePool {
   const ms = uuid ? 5000 : 30000;
 
   let retired = false;
   let leases = 0;
 
   function retire(error: MysqlRuntimeError) {
-    if (!transientCodes.has(error.code) && error.code !== 'D3_IDENTITY_INVALID') return;
+    if (!transientCodes.has(error.code) && error.code !== 'D3_IDENTITY_INVALID' && error.code !== 'C2_IDENTITY_INVALID') return;
     // Initialization owns cleanup until the validated pool is published.
     if (ready !== runtime) return;
     retired = true;
@@ -335,9 +354,9 @@ function guardPool(pool: Pool, uuid: string | null): RuntimePool {
           "SELECT @@server_uuid AS uuid, DATABASE() AS db, CURRENT_USER() AS dbUser, VERSION() AS serverVersion"
         );
         const row = rows[0];
-        if (row?.uuid !== uuid || row.db !== 'useruah_d3_disposable' ||
-            row.dbUser !== 'useruah_d3_app@%' || row.serverVersion !== '8.4.9') {
-          throw new MysqlRuntimeError('D3_IDENTITY_INVALID');
+        if (row?.uuid !== uuid || row.db !== (c2 ? c2Database : 'useruah_d3_disposable') ||
+            row.dbUser !== (c2 ? 'useruah_c2_app@%' : 'useruah_d3_app@%') || row.serverVersion !== '8.4.9') {
+          throw new MysqlRuntimeError(c2 ? 'C2_IDENTITY_INVALID' : 'D3_IDENTITY_INVALID');
         }
       }
       return guarded;
@@ -367,11 +386,13 @@ function guardPool(pool: Pool, uuid: string | null): RuntimePool {
 
 async function initialize(config: NonNullable<ReturnType<typeof parseDatabaseUrl>>, uuid: string | null) {
   const mysql = await import('mysql2/promise');
+  const c2 = config.database === c2Database;
   if (!uuid) ensureTmpDirForDrivers();
   for (const delay of [0, 1000, 2000]) {
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     const pool = mysql.createPool({
       ...config,
+      ...(c2 ? { dateStrings: true, jsonStrings: true, timezone: 'Z' } : {}),
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 100,
@@ -379,11 +400,11 @@ async function initialize(config: NonNullable<ReturnType<typeof parseDatabaseUrl
     });
     let readOnly = true;
     try {
-      const runtime = guardPool(pool, uuid);
+      const runtime = guardPool(pool, uuid, c2);
       const connection = await runtime.getConnection();
       try {
         if (uuid) {
-          await validateD3Migrations(connection);
+          await validateIsolatedMigrations(connection, c2);
         } else if (!legacySchemaPrepared) {
           // Preserve legacy bootstrap. Never replay an ambiguous DDL or migration write.
           readOnly = false;
@@ -392,7 +413,8 @@ async function initialize(config: NonNullable<ReturnType<typeof parseDatabaseUrl
           legacySchemaPrepared = true;
           readOnly = true;
         }
-        await validateMinimumSchema(connection);
+        // The launcher validates the full C2 schema. The app has no access to commercial tables.
+        if (!c2) await validateMinimumSchema(connection);
       } finally {
         connection.release();
       }
@@ -413,7 +435,7 @@ export async function getMysqlPool() {
   if (!shouldUseMysql()) return null;
   const config = parseDatabaseUrl();
   if (!config) throw new Error('mysql_database_url_invalid');
-  const uuid = d3Identity();
+  const uuid = isolatedIdentity();
   const fingerprint = createHash('sha256').update(JSON.stringify([config, uuid])).digest('hex');
   if (target && target !== fingerprint) throw new MysqlRuntimeError('TARGET_CHANGED');
   target = fingerprint;
