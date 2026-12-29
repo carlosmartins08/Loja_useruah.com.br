@@ -205,6 +205,9 @@ jobs:
       - name: Synthetic Catalog Contract Tests
         run: npm run test:c1
 
+      - name: C2 Storefront Contract Tests
+        run: npm run test:c2
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge
