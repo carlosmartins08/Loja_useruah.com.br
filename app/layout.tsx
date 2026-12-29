@@ -82,7 +82,7 @@ export default function RootLayout({
             {!experimental && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ''} />}
           </Suspense>
           <UserProvider>
-            <Provider>
+            <Provider {...(cart && process.env.USERUAH_04A === '1' ? { simulation: true } : {})}>
               <StyleGuideProvider>
                 <PageTransition>
                   <div className="mobile-app-shell">

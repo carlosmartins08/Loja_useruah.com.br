@@ -38,7 +38,7 @@ const names = ['init/001_payments.sql','migrations/002_distribution_authority.sq
 function preflight(branch = 'feat/c1-isolated-synthetic-catalog') {
   check(lstatSync('.git').isFile() && exec('git',['branch','--show-current']) === branch, 'use a worktree C1');
   check(!readdirSync('.').some(n => /^\.env($|\.)/i.test(n) && n !== '.env.example'), 'arquivo de ambiente indevido');
-  check(!['USERUAH_C2','USERUAH_C2_UUID','USERUAH_D3','USERUAH_D3_UUID','USERUAH_C1','USERUAH_C1_UUID','C1_READER_URL','C1_WRITER_URL'].some(k => process.env[k]) &&
+  check(!['USERUAH_04A','USERUAH_C2','USERUAH_C2_UUID','USERUAH_D3','USERUAH_D3_UUID','USERUAH_C1','USERUAH_C1_UUID','C1_READER_URL','C1_WRITER_URL'].some(k => process.env[k]) &&
     !process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT && !process.env.DATABASE_URL &&
     !process.env.PAYMENT_PERSISTENCE && !['APP_ENV','NODE_ENV','APP_ENVIRONMENT','DEPLOY_ENV','VERCEL_ENV'].some(k=>
       /^(prod|production|hml|homolog|homologacao|staging|stage|preview)$/i.test(process.env[k]?.trim()??'')), 'remova configurações herdadas');
@@ -249,8 +249,8 @@ async function run() {
 }
 
 // Reuse the attested local instance without allowing C1 lifecycle or seed actions on C2.
-export async function verifiedC2Host(cart = false) {
-  preflight(cart ? 'feat/k1-k2-experimental-cart' : 'feat/c2-experimental-storefront');
+export async function verifiedC2Host(cart = false, p04 = false) {
+  preflight(p04 ? 'feat/04a-isolated-experimental-order' : cart ? 'feat/k1-k2-experimental-cart' : 'feat/c2-experimental-storefront');
   const state = loadState();
   const c = identify(state);
   check(c.State.Running && c.State.Health?.Status === 'healthy', 'MySQL C1 indisponivel');

@@ -5,6 +5,7 @@ Use este capítulo para encaminhar o achado ao lugar certo. As pendências da au
 | Sinal encontrado | Próxima verificação | Onde resolver |
 |---|---|---|
 | C2 · Oportunidades visuais, sem bloqueio de integração | Usar melhor o espaço da vitrine no computador, dar mais destaque à peça no celular, tornar preço e disponibilidade mais fáceis de comparar e reduzir o destaque de dados técnicos como o SKU. Na futura apresentação comercial, substituir a ilustração experimental por representação fiel com direitos verificados. | [Evidências locais](../EXECUTION_TRACKING.md) |
+| 04A · Aceite pendente | Preservar a demonstração. Conferir a CI MySQL e a revisão da PR antes de D1. Não repetir a criação local. | [Prova local](../EXECUTION_TRACKING.md) |
 | K1 e K2 · Ofertas vencidas | Preparar nova versão sintética somente mediante autorização. Preservar a anterior e rejeitar seu uso após o vencimento. Sem renovação automática ou ajuste do relógio. | [Operação 03B](../LOCAL_DOCKER_DATABASE_RUNBOOK.md#03b--inspeção-local) |
 | A API geral de cadastro não aceita a grade D2 | C2 usa preparação local controlada e publicação pela API existente. A entrada administrativa de grade comercial e a homologação dos direitos permanecem fora da exceção. Preservar o rascunho C1. | [Jornadas](08-JORNADAS-E-CONTRATOS.md) |
 | Um prompt antigo manda abrir outra frente | Confrontar data, autorização e escopo do pedido vigente | [Frente ativa](../ACTIVE_FRONT.md) e [retomada](../NEXT_SESSION_TRIGGER.md) |

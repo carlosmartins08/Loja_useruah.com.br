@@ -29,7 +29,9 @@ Plano Mestre § 64. Na mesma worktree, branch `feat/c2-experimental-storefront`.
 
 ### 03B · Inspeção local
 
-Em `useruah-c1`, branch `feat/k1-k2-experimental-cart`, executar `npm run k:status` antes e depois da prova. Reutilizar a instância 33317 e o serviço 3311. Somente com a porta livre iniciar `npm run k:app`. Abrir `http://127.0.0.1:3311/shop`, selecionar as peças e acessar `/cart`. Gerar um código local com `node scripts/db/k-code.mjs A` ou `node scripts/db/k-code.mjs B`. Inserir no campo Código de acesso. Uso único em cinco minutos, sessão de trinta minutos. Não copiar códigos para registros. Sair antes da troca.
+**Exceção encerrada no aceite de 03B.** Preservar o ambiente e as evidências de `.c2-evidence/k132`. O procedimento abaixo depende de nova autorização.
+
+Em `useruah-c1`, referência `feat/k1-k2-experimental-cart`, executar `npm run k:status` antes e depois da prova. Reutilizar a instância 33317 e o serviço 3311. Somente com a porta livre iniciar `npm run k:app`. Abrir `http://127.0.0.1:3311/shop`, selecionar as peças e acessar `/cart`. Gerar um código local com `node scripts/db/k-code.mjs A` ou `node scripts/db/k-code.mjs B`. Inserir no campo Código de acesso. Uso único em cinco minutos, sessão de trinta minutos. Não copiar códigos para registros. Sair antes da troca.
 
 Para nova oferta, escolher explicitamente `node scripts/db/k-offer.mjs base` ou substituir o cenário por `price`, `shipping`, `days`, `unavailable`, `capacity` ou `expired`. Cada chamada cria uma versão sintética em `.c2-store/k-offers` por 24 horas ou já vencida. A anterior permanece registrada. Recarregar a vitrine e reconfirmar mudanças. Nunca ajustar o relógio. As provas `npm run qa:k1` e `npm run qa:k2` exigem oferta base vigente. K2 inclui K1. Capturas locais em `.c2-evidence/k`. Reverter o perfil antes de usar o launcher original de C2. Sem reprovisionamento.
 
@@ -108,3 +110,9 @@ npm run db:backfill:promotion:preflight -- --manifest=path/to/manifest.json
 - Depois de qualquer backfill, repetir readiness, contagens, restart e os fluxos críticos do domínio.
 - O auditor de backfill é somente leitura e deve passar antes de qualquer aprovação de prefixo.
 - O preflight externo exige snapshot com SHA-256, URL HTTPS externa, escopo sem curingas, backup, rollback e segredo de banco presente; nunca imprime o segredo.
+
+### 04A · Janela encerrada
+
+Perfil K restaurado em 3311. Preservar o MySQL descartável 33317. Para inspeção autorizada, `node scripts/db/p04.mjs status` confere servidor, permissões, estrutura e contadores. O esquema useruah_04a_disposable reutiliza as definições existentes sem migração comercial. Esperados um aceite, um pedido e uma chave. Não reprovisionar nem repetir a demonstração.
+
+Uma nova janela exige autorização. Nunca sobrepor os processos de 3311. Após identificar e encerrar somente o processo exclusivo, o modo `restore` de scripts/db/p04.mjs recupera K. Conferir sessão e bloqueio das rotas 04A. Se houver trava de oferta residual, investigar o titular antes de qualquer intervenção. Preservar a cópia sintética da tentativa em .c1 sob acesso restrito, fora do Git. Sem armazenamento local não há recuperação automática entre dispositivos.

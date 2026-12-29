@@ -10,6 +10,9 @@ type Command = { kind: 'refresh' } | { kind: 'confirm' } |
   { kind: 'edit'; sku: string; quantity: number };
 
 export interface ExperimentalCart {
+  simulation?: boolean;
+  revision?: string;
+  sessionExpiry?: number | null;
   identity: Identity['owner'] | undefined;
   login: (code: string) => void;
   logout: () => void;
@@ -170,7 +173,7 @@ function withoutQuote(view: View, message: string): View {
 }
 
 // The experimental adapter owns the same context. Never mount the ordinary storage writer alongside it.
-export function KProvider({ children }: { children: ReactNode }) {
+export function KProvider({ children, simulation }: { children: ReactNode; simulation?: boolean }) {
   const [view, setView] = useState<View>(empty);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -410,6 +413,7 @@ export function KProvider({ children }: { children: ReactNode }) {
 
   const lines = view.saved?.lines ?? [];
   const experimental: ExperimentalCart = {
+    simulation, revision: view.saved?.revision, sessionExpiry: view.session?.expiresAt,
     identities: view.identities, pending: view.pending,
     identity: view.session?.owner,
     login: code => void execute({kind:'login',code}, view), logout: () => void execute({kind:'logout'}, view),

@@ -2,6 +2,10 @@
 
 Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou governanca documental, evitando perda de contexto e retrabalho.
 
+## 2026-12-29 — V2.14 · Janela exclusiva de 04A
+
+D4 limitada a um pedido sintético. O perfil K não concede escrita de pedidos. A [exceção](LOCAL_DOCKER_DATABASE_RUNBOOK.md) usa identidade MySQL própria e três tabelas isoladas para preservar o catálogo e separar a prova dos fluxos comerciais. Perfil anterior restaurado. [Evidências](EXECUTION_TRACKING.md) em revisão local.
+
 ## 2026-12-29 — V2.13.2 · Reserva, confirmação e vencimento
 
 Reservar não autentica. Preservar as revisões por destino e exigir sessão verificada antes da incorporação. Reconsultar não confirma a proposta. Separar a validade comercial da identificação do produto conforme [contrato 03B](almanaque/08-JORNADAS-E-CONTRATOS.md) e [provas](EXECUTION_TRACKING.md). Manter o retorno ao perfil C2 e os limites da exceção.

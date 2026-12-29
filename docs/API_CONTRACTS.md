@@ -2434,3 +2434,9 @@ Obrigatorio: sim
 
 ### Artist term publication gate (current)
 `artist_base` is suspended until approved, versioned text is available to read. `POST /api/terms/accept` returns `409 term_not_published`; artist artwork submission returns `403 term_not_published`. Legacy acceptance does not satisfy current action eligibility. Signup/profile correction remain available, but the general store-policy checkbox is not an artist-term acceptance.
+
+## 04A · Sessão experimental local
+
+Sob `/api/experimental/session`, apenas no perfil exclusivo, JSON privado sem cache. GET `/terms` consulta o termo e o aceite próprio. POST exige confirmação explícita da versão e conteúdo vigentes. Criação 201 e repetição 200. Somente A escreve. Sessão ausente 401, B sem escrita 403.
+
+POST `/orders` exige Idempotency-Key UUID e o [contrato](../lib/p04-contract.ts) de revisão, intenções, prova, condições, aceite e confirmação. Criação 201, repetição idêntica 200 e divergência 409. Estrutura inválida 400, seleção incompatível 422. GET `/orders/attempts/[key]` e `/orders/[orderId]` devolvem comprovante do titular ou 404. Em erro de dependência ou resposta incerta, preservar a tentativa e consultar antes de reenviar. Ver [jornada](almanaque/08-JORNADAS-E-CONTRATOS.md).
