@@ -101,8 +101,8 @@ test('K1 fails closed without a lock or trusted read', async () => {
 
 test('K1 protects malformed snapshots and rejects duplicate identities or client pricing', async () => {
   const b = browser();
-  await assert.rejects(b.readKCart('A'), /K_OWNER_INVALID/);
-  await assert.rejects(b.saveKCart('A', 'empty', 'a', [], null), /K_OWNER_INVALID/);
+  await assert.rejects(b.readKCart('C'), /K_OWNER_INVALID/);
+  await assert.rejects(b.saveKCart('C', 'empty', 'a', [], null), /K_OWNER_INVALID/);
   for (const lines of [[line, line], [line, { ...other, sku: line.sku }], [{ ...line, price: 1 }],
     [{ ...line, quantity: 1.5 }], [{ ...line, quantity: 0 }], [null]]) {
     await assert.rejects(b.saveKCart(null, 'empty', 'a', lines, null), /K_INPUT_INVALID/);

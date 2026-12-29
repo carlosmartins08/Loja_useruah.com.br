@@ -32,6 +32,8 @@
     "k:status": "node scripts/db/c2.mjs k-status",
     "k:app": "node scripts/db/c2.mjs k-app",
     "qa:k1": "node scripts/qa/qa-k1.mjs",
+    "test:k2": "node --test tests/k-recovery.test.mjs tests/k-session.test.mjs",
+    "qa:k2": "node scripts/qa/qa-k1.mjs --identity",
     "test:k1": "node --test tests/k-storage.test.mjs tests/k-quote*.test.mjs tests/k-boundary.test.mjs",
     "test:c2": "node --test tests/c2-boundary.test.mjs tests/catalog-c2.test.mjs tests/c2-schema.test.mjs tests/c2-storefront-ui.test.mjs",
     "test:c1": "node --test tests/catalog-c1.test.mjs tests/c1-isolation.test.mjs",

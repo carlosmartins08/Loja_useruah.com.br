@@ -36,3 +36,15 @@ test('K1 restricts the cart to its process and drops all inherited cookies', () 
   }
   assert.equal(invoke('/checkout','GET',{},cart).status,403);
 });
+
+test('K2 forwards only the test session to the identity route', () => {
+  const endpoint = '/api/experimental/session';
+  const cookie = 'ruah_session=normal; ruah_k_session=experimental; ruah_c2_session=c2';
+  for (const method of ['POST','DELETE','GET']) {
+    const response = invoke(endpoint,method,{cookie},cart);
+    assert.equal(response.headers.get('x-middleware-request-cookie'),'ruah_k_session=experimental');
+    assert.equal(invoke(endpoint,method,{cookie}).status,403);
+    if (method !== 'GET') assert.equal(invoke(endpoint,method,{origin:'null'},cart).status,403);
+  }
+  assert.equal(invoke(quote,'POST',{cookie},cart).headers.get('x-middleware-request-cookie'),null);
+});

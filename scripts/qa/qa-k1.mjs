@@ -98,6 +98,10 @@ async function journey(width, height) {
   await check();
   await page.screenshot({path:folder+'/k1-'+width+'.png',fullPage:true});
   console.log('K1 PASS',width,black,sand,2100);
+  if (process.argv[2] === '--identity') {
+    const { identity } = await import('./qa-k2.mjs');
+    await identity({ context, page, width, check, folder, base });
+  }
   await context.close();
 }
 

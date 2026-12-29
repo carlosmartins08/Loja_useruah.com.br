@@ -211,6 +211,9 @@ jobs:
       - name: Experimental cart K1
         run: npm run test:k1
 
+      - name: Experimental cart K2
+        run: npm run test:k2
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge
