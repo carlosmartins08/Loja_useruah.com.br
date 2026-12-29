@@ -1,9 +1,9 @@
 {
   "reviewedAt": "2026-12-29",
-  "branch": "feat/k1-k2-experimental-cart",
+  "branch": "docs/close-03b-61dd8d5",
   "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
-  "objective": "Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. PR 11 integrada em c34fa75 com CI 52533813678 aprovada. V2.13 autoriza K1 e K2 somente em desenvolvimento isolado.",
+  "objective": "Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. Base oficial 61dd8d5, CI 52587677736 aprovada.",
   "activeFront": "FRONT_MISSION_I_CONTINUITY",
   "resumeTrigger": {
     "entrypoint": "docs/NEXT_SESSION_TRIGGER.md",
@@ -68,7 +68,7 @@
     "2026-10-30: Loja — filtro de segmento preserva categoria e Footer usa Linha autoral/segment=Customizada; Acessorios foi validado por codepoints como correto. npm run check PASS, git diff --check PASS; sem testes ou runtime.",
     "Trinta recortes nao financeiros estao em cadeia local limpa audit/nonfinancial-registration-export-scope ate 383d3bf. O commit 404aa2f sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium e fallback storage; 383d3bf remove limite 40 indevido do CSV de cadastros e explicita que criticos/contagens da tela sao da pagina carregada. Teste de handler 8/8, check, UTF-8, diff, Chromium com API simulada e revisoes independentes passaram. Main continua misto com 319 caminhos pendentes alem desta documentacao; nao stagear em massa. Nenhum push, PR, CI remoto ou staging; cookie e store reais nao foram provados. Termos versionados aprovados ainda nao existem. Proximo passo: revisar a cadeia limpa para integracao/PR e buscar somente lacunas nao financeiras novas com evidencia. Filtro critico global/exportacao integral, corrida de PATCH de papel com cookie de logout, janela civil de campanha, reabertura de ticket, banco e pagamentos ficam na fase final."
   ],
-  "lastStep": "V2.13 · 03A aceita e 03B em revisão local. Consultar EXECUTION_TRACKING e Plano Mestre § 65.",
+  "lastStep": "V2.13.3 · 03B aceita. Consultar EXECUTION_TRACKING e Plano Mestre § 65.1. Aguardar decisão para 04A.",
   "blocked": false,
   "blockers": [],
   "externalDependencies": [
@@ -138,7 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "K1 e K2 em revisão na PR 12. Conferir HEAD, CI e árvore de integração após os ajustes V2.13.2 em useruah-c1. Aguardar autorização expressa D1. Sem D4 operacional ou pedidos. Compra suspensa."
+    "Próxima etapa 04A. Aguardar a direção definir o termo e a regra de aceite e autorizar D4 operacional e o escopo de P1. Sem P1, P2 ou pedidos. Compra pública suspensa."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",

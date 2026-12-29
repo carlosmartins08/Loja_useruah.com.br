@@ -12,7 +12,7 @@ Duas cores e dois tamanhos correspondem a quatro SKUs do mesmo produto. Areia G 
 
 ## 03B · Carrinho experimental
 
-O [KProvider](../../context/KProvider.tsx) mantém a seleção aceita separada da proposta em memória. Na retomada, só reapresenta a proposta da mesma sessão e revisão, após nova consulta e sem aceite automático. Se a sessão ficar incerta, oculta os dados. A recarga integral recupera a composição salva. A proposta transitória pode precisar ser refeita. O tempo restante vem do servidor, descontado desde o envio. Ao vencer, retirar preço, totais, frete, prazo e disponibilidade, preservando quantidade e identificação de catálogo verificável. Uma consulta lenta pode antecipar o bloqueio por segurança.
+Na 03B aceita, edições obsoletas não podem apagar adições legítimas. Revalidar a sessão na operação e testar falhas combinadas, inclusive entre gravação e confirmação. O [KProvider](../../context/KProvider.tsx) mantém a seleção aceita separada da proposta em memória. Na retomada, só reapresenta a proposta da mesma sessão e revisão, após nova consulta e sem aceite automático. Se a sessão ficar incerta, oculta os dados. A recarga integral recupera a composição salva. A proposta transitória pode precisar ser refeita. O tempo restante vem do servidor, descontado desde o envio. Ao vencer, retirar preço, totais, frete, prazo e disponibilidade, preservando quantidade e identificação de catálogo verificável. Uma consulta lenta pode antecipar o bloqueio por segurança.
 
 O [adaptador do contexto](../../context/KProvider.tsx) substitui o escritor comum apenas no perfil local. Cada intenção guarda variante, SKU e quantidade do único produto autorizado. A [cotação](../../lib/k-quote.ts) recompõe oferta, configuração e participantes no servidor, soma quantidades iguais e aplica S2 com capacidade compartilhada e um frete. O comprovante assinado permite detectar mudança de condições e vincula a confirmação à composição apresentada. Revalidar novamente antes de qualquer pedido futuro. G = 0, sem campanha, reserva ou impressão.
 
@@ -34,13 +34,13 @@ O [armazenamento](../../lib/k-storage.ts) usa chaves exclusivas desta origem, re
 
 ### Limites da resolução experimental
 
-A projeção da vitrine depende da ordem da lista. As cores vêm das imagens e os tamanhos do merchandising. Por isso, inferir um SKU pelo rótulo, pela posição ou pelo `variantId` legado perderia a relação com a escolha. O ensaio usa uma função pura e dados sintéticos apenas nos testes, sem alterar o cadastro persistente.
+A projeção da vitrine depende da ordem da lista. As cores vêm das imagens e os tamanhos do merchandising. Por isso, inferir um SKU pelo rótulo, pela posição ou pelo `variantId` legado perderia a relação com a escolha. O resolvedor puro de S1 também atende ao [catálogo experimental](../../lib/c2-catalog.ts) com a grade sintética.
 
 A seleção exige IDs exatos, sem espaços externos. A grade inteira precisa ter linhas válidas e estoque booleano. Duplicidades de ID de variante, SKU ou par de dimensões invalidam a grade, nessa prioridade. Uma grade pode ter lacunas. Um par ausente resulta em `rejected` com `combination_not_found`, sem substituição. A unicidade vale dentro do produto. A relação com códigos externos e a validação da oferta exigem provas próprias. A loja e a API continuam sob a guarda de compra.
 
 ### S2 · Validação da oferta em memória
 
-O [validador](../../lib/product-offer-validation.ts) recebe a escolha alegada, uma cópia confiável das condições apresentadas, a oferta atual e um instante em milissegundos. As duas referências são independentes do cliente. A [suíte](../../tests/product-offer-validation.test.mjs) fornece dados fictícios de D2, sem campanha. Somente os testes usam esse contrato. A rota pública continua bloqueada antes de ler o pedido.
+O [validador](../../lib/product-offer-validation.ts) recebe a escolha alegada, uma cópia confiável das condições apresentadas, a oferta atual e um instante em milissegundos. As duas referências são independentes do cliente. A [suíte](../../tests/product-offer-validation.test.mjs) fornece dados fictícios de D2, sem campanha. A [cotação experimental](../../lib/k-quote.ts) também aplica esse contrato. A rota pública continua bloqueada antes de ler o pedido.
 
 | Transição de GATE-11 | Autoridade e prova | Decisão e tratamento |
 |---|---|---|
@@ -59,7 +59,7 @@ Cada SKU ocupa uma linha mesmo quando há ofertas diferentes. Várias unidades u
 
 No piloto, 03A fornece esses vínculos e 03B preserva variantes distintas e quantidades no perfil isolado. 04A deverá revalidar o conjunto no servidor e continua sem autorização de execução.
 
-Para V2.14, distinguir bruto dos itens (R$ 20,00) de total com frete (R$ 21,00). Preservar a oferta aceita e registrar de forma imutável as condições e os SKUs verdadeiros. Exigir autorização operacional D4, termo experimental versionado, permissões mínimas de persistência e sessão experimental restrita ao escopo autorizado. A tentativa precisa ser idempotente por consumidor. Conservar o carrinho até confirmação inequívoca do pedido. O ensaio não poderá gerar pagamentos.
+Para V2.14, distinguir bruto dos itens (R$ 20,00) de total com frete (R$ 21,00). Preservar a oferta aceita e registrar de forma imutável as condições e os SKUs verdadeiros. Exigir autorização operacional D4 e vincular o aceite do termo experimental versionado ao consumidor autenticado. A gravação deve ser transacional, com permissões mínimas e sessão experimental restrita ao escopo autorizado. A consulta deve ser exclusiva do proprietário do pedido. A tentativa precisa ser idempotente por consumidor. Conservar o carrinho até confirmação inequívoca do pedido. Isolar finanças e produção. Proibir pagamentos, fabricação e comunicações externas.
 
 ### Recuperação local
 
