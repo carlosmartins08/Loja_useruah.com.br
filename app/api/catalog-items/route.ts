@@ -128,7 +128,17 @@ function buildPricingPolicy(payload: CreateCatalogItemPayload) {
 export const GET = createCatalogItemsGetHandler({
   getActor: getActorFromRequest,
   canManageCatalog,
-  listCatalogItems,
+  async listCatalogItems(filters) {
+    if (process.env.USERUAH_C2 !== '1') return listCatalogItems(filters);
+    const { isC2Runtime } = await import('@/lib/c2-runtime');
+    const { projectC2Product } = await import('@/lib/c2-catalog');
+    if (!isC2Runtime()) return [];
+    const items = await listCatalogItems({ publicationStatus: 'published' });
+    return items.flatMap(item => {
+      const view = projectC2Product(item);
+      return view ? [{ ...item, variants: view.variants }] : [];
+    });
+  },
   json: (body, init) => NextResponse.json(body, init),
   publicNoStoreHeaders: NO_STORE_HEADERS,
   privateNoStoreHeaders: PRIVATE_NO_STORE_HEADERS,

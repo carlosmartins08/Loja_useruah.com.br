@@ -201,6 +201,14 @@ export async function handleAdminImpactReviewApprovePost(request: Request, conte
   const { id } = await context.params;
   let result;
   try {
+    if (process.env.USERUAH_C2 === '1') {
+      const { isC2Runtime } = await import('@/lib/c2-runtime');
+      const review = isC2Runtime() && await getImpactReview(id);
+      if (!review || review.entityType !== 'CatalogItem' || review.entityId !== 'fixture-shirt' ||
+          review.domain !== 'supplier_catalog' || review.requestedBy !== 'c2-fixture') {
+        return NextResponse.json({ error: 'not_found' }, { status: 404 });
+      }
+    }
     result = await approveImpactReview({
       reviewId: id,
       approvedBy: actor?.actorId ?? 'unknown',
