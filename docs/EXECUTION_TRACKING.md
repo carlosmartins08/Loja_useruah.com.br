@@ -106,6 +106,13 @@ A direção aceitou a prova local da V2.10.2 e autorizou uma única PR. O job ob
 
 C1 aguarda autorização específica conforme o [limite de persistência](LOCAL_DOCKER_DATABASE_RUNBOOK.md#limite-para-c1). Preservar P3 da V2.9.2 sobre a apresentação dos tamanhos cadastrados. Integração sujeita a D1.
 
+### 29/12/2026 · V2.10.4 · Infraestrutura D3 encerrada
+
+- [PR nº 9](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/9) integrada sob D1. Main `0e34327fc083bb1654e824c407492d07096876e4`, pais ed46f5c e 56dca59, árvore `085230f167720d90300e41df1a0f3aaa8fc22b83`. Sete commits preservados, incluindo o encerramento da Missão I. Revisão técnica independente favorável.
+- [CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52511895144) e [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52513085969) aprovadas. Nos dois jobs, 16/16 testes de runtime simulados. O MySQL do runner é independente da prova local de recuperação da V2.10.2. A direção informou reprodução própria dos 16 casos nas duas versões, 12 aprovados e 4 falhas antes da correção, 16 aprovados sem falhas depois.
+- Mantido o aceite local do § 62, catálogo vazio na prova e aplicação D3 somente leitura. C1 requer autorização específica. Sem liberação comercial. Registro posterior ao merge mantido localmente.
+- Manutenção futura poderá avaliar caches, exportações e worktrees encerradas após verificar exclusividade e recuperação. Preservar provas locais, backups, volumes históricos e D3 operacional. Nenhuma exclusão nesta missão.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

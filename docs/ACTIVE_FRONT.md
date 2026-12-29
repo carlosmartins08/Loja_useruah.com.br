@@ -1,14 +1,14 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.10.3 · Publicação de D3
-Branch: `fix/d3-mysql-runtime-recovery`
+Revisão de 29/12/2026 · V2.10.4 · Integração de D3
+Branch: `docs/d3-closure-0e34327`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-D3 aceita tecnicamente em ambiente local. Exceção encerrada. Missão I encerrada, compra suspensa e Missão II sem autorização.
+Missão I encerrada. D3 aceita localmente e integrada à main 0e34327 pela PR nº 9. Infraestrutura MySQL encerrada. Compra suspensa e Missão II sem autorização.
 
 ## Proximo passo exato
-Conferir PR única de D3, HEAD e CI antes de solicitar integração sob D1. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1 ou D4.
+Aguardar autorização específica para C1, catálogo sintético isolado. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1, C2 ou D4.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, sem ligação com a loja. O MySQL descartável da CI não autoriza persistência local.

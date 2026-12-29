@@ -7,7 +7,9 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-D3 aceita tecnicamente em ambiente local. Exceção encerrada. Missão I encerrada, compra suspensa e Missão II sem autorização. Conferir [prova V2.10.2](EXECUTION_TRACKING.md), Plano Mestre § 62 e Decisões D3. Preservar 113dfcc por ancestralidade local. Conferir PR única de D3, HEAD e CI antes de solicitar integração sob D1. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1 ou D4.
+Missão I encerrada. D3 aceita localmente e integrada à main 0e34327 pela PR nº 9. Infraestrutura MySQL encerrada. Compra suspensa e Missão II sem autorização. Conferir [prova V2.10.2](EXECUTION_TRACKING.md), Plano Mestre § 62 e Decisões D3. 113dfcc já integra a main. Aguardar autorização específica para C1, catálogo sintético isolado. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1, C2 ou D4.
+
+A continuidade pós-integração está apenas na branch local `docs/d3-closure-0e34327`. Para D3, manter a worktree `useruah-d3` em `fix/d3-mysql-runtime-recovery`. Consultar o [runbook](LOCAL_DOCKER_DATABASE_RUNBOOK.md) e começar por `npm run d3:status`. Não repetir provisionamento ou provas já aceitas. Aplicar a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em cada missão e delegação.
 
 ## Histórico até novembro de 2026
 
