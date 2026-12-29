@@ -1,0 +1,35 @@
+name: useruah_d3
+services:
+  mysql:
+    image: mysql:8.4.9@sha256:c36050afdca850f23cef85703f84c7531a5ae155a11b5ee1c60acb09937c4084
+    pull_policy: never
+    container_name: useruah_d3_mysql
+    restart: "no"
+    labels:
+      useruah.d3: "${D3_OWNER:?Use npm run d3:up}"
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/d3_root
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: useruah_d3_disposable
+    secrets:
+      - d3_root
+    ports:
+      - "127.0.0.1:33316:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 35
+    networks: [isolated]
+secrets:
+  d3_root:
+    file: ./.d3/root
+volumes:
+  mysql_data:
+    external: true
+    name: useruah_d3_mysql_data
+networks:
+  isolated:
+    driver: bridge
