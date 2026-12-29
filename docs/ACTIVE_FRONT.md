@@ -1,14 +1,14 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.12 · 03A C2 em revisão local
+Revisão de 29/12/2026 · V2.12.1 · 03A C2 em revisão
 Branch: `feat/c2-experimental-storefront`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 e C1 aceitas. PR 10 integrada em 87cd4b1 com CI 52523476077 aprovada. C2 implementada e validada localmente em useruah-c1, em revisão sem publicação ou aceite.
+Missão I encerrada. D3 e C1 aceitas. PR 10 integrada em 87cd4b1 com CI 52523476077 aprovada. C2 implementada e validada localmente em useruah-c1, em revisão. V2.12.1 autoriza publicação da branch e uma PR com CI. Sem integração ou aceite.
 
 ## Proximo passo exato
-Inspecionar C2 e decidir autorização de push, PR e CI para o HEAD revisado conforme D1. Sem K1, K2 ou D4 operacional. Compra suspensa.
+Conferir a PR de feat/c2-experimental-storefront, HEAD, CI e árvore candidata no GitHub. Aguardar autorização administrativa D1. Sem K1, K2 ou D4 operacional. Compra suspensa.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.
