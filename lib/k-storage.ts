@@ -16,7 +16,7 @@ type Stored = {
   revision: string;
   previousRevision: string;
   operations: string[];
-  reserved?: Partial<Record<Owner, Claim>>;
+  reserved?: Partial<Record<Owner, Claim | Claim[]>>;
   mergedGuestRevision?: string;
 };
 
@@ -44,6 +44,10 @@ function validClaim(value: unknown): value is Claim {
     (row.quote === null || identifier(row.quote)) && validLines(row.items);
 }
 
+function claims(value?: Claim | Claim[]): Claim[] {
+  return Array.isArray(value) ? value : value === undefined ? [] : [value];
+}
+
 function validSnapshot(value: unknown, guest: boolean): value is Stored {
   const snapshot = parseCartStorageSnapshot<KLine>(value);
   if (!snapshot || !validClaim(value)) return false;
@@ -51,10 +55,14 @@ function validSnapshot(value: unknown, guest: boolean): value is Stored {
   if (row.reserved !== undefined) {
     if (!guest || !row.reserved || typeof row.reserved !== 'object' || Array.isArray(row.reserved)) return false;
     const seen = new Set([snapshot.revision]);
-    for (const [owner, claim] of Object.entries(row.reserved)) {
-      if ((owner !== 'A' && owner !== 'B') || !validClaim(claim) || !claim.items.length ||
-          Object.keys(claim).length !== 3 || seen.has(claim.revision)) return false;
-      seen.add(claim.revision);
+    for (const [owner, value] of Object.entries(row.reserved)) {
+      const pending = claims(value);
+      if ((owner !== 'A' && owner !== 'B') || !pending.length) return false;
+      for (const claim of pending) {
+        if (!validClaim(claim) || !claim.items.length ||
+            Object.keys(claim).length !== 3 || seen.has(claim.revision)) return false;
+        seen.add(claim.revision);
+      }
     }
   }
   if (row.mergedGuestRevision !== undefined && (guest || !identifier(row.mergedGuestRevision))) return false;
@@ -83,8 +91,9 @@ function load(key: string): Stored | null {
   return value;
 }
 
-function persist(key: string, next: Stored) {
+function persist(key: string, next: Stored, check: () => void) {
   const raw = JSON.stringify(next);
+  check();
   try {
     window.localStorage.setItem(key, raw);
   } catch {
@@ -128,6 +137,7 @@ export async function readKCart(owner: string | null): Promise<KCart> {
 
 export async function saveKCart(
   owner: string | null, expectedRevision: string, operationId: string, lines: KLine[], quote: unknown, expiresAt?: number | null,
+  isCurrent?: () => boolean,
 ): Promise<KCart> {
   const key = keyFor(owner);
   if (!identifier(expectedRevision) || !identifier(operationId) || !validLines(lines) ||
@@ -135,8 +145,10 @@ export async function saveKCart(
   // Capture only purchase intent before waiting for other tabs.
   const items = lines.map(({ variantId, sku, quantity }) => ({ variantId, sku, quantity }));
   return exclusive(() => {
-    assertLive(expiresAt);
+    const check = () => assertLive(owner, expiresAt, isCurrent);
+    check();
     const current = load(key);
+    check();
     if (current?.operations.includes(operationId)) {
       const last = current.operations.at(-1) === operationId;
       if (last && current.previousRevision === expectedRevision && current.quote === quote &&
@@ -145,7 +157,8 @@ export async function saveKCart(
     }
     if ((current?.revision ?? emptyRevision) !== expectedRevision) throw new Error('K_REVISION_CONFLICT');
     const next = advance(current, items, quote, operationId);
-    persist(key, next);
+    persist(key, next, check);
+    check();
     return cart(next);
   });
 }
@@ -172,63 +185,71 @@ function merge(account: Stored | null, claim: Claim): Stored {
   return { ...advance(account, items, quote), mergedGuestRevision: claim.revision };
 }
 
-function assertLive(expiresAt?: number | null) {
-  if (expiresAt != null && Date.now() >= expiresAt) throw Error('K_SESSION');
+function assertLive(owner: string | null, expiresAt?: number | null, isCurrent?: () => boolean) {
+  if (isCurrent && !isCurrent()) throw Error('K_SESSION');
+  if (owner === null && expiresAt == null) return;
+  if (expiresAt == null || !Number.isFinite(expiresAt) || Date.now() >= expiresAt) throw Error('K_SESSION');
 }
 
-function reserve(active: Stored, owner: Owner) {
+function reserve(active: Stored, owner: Owner, check: () => void) {
   const { items, revision, quote } = active;
-  const next = { ...advance(active, [], null), reserved: { ...active.reserved, [owner]: { items, revision, quote } } };
-  persist(K_GUEST_KEY, next);
+  const pending = [...claims(active.reserved?.[owner]), { items, revision, quote }];
+  // Preserve the v1 single-claim representation whenever possible.
+  const reserved = { ...active.reserved, [owner]: pending.length === 1 ? pending[0] : pending };
+  const next = { ...advance(active, [], null), reserved };
+  persist(K_GUEST_KEY, next, check);
   return next;
 }
 
-// Verify the destination code first. Never establish a session over an unclaimed guest cart.
-export async function reserveGuest(owner: Owner, expiresAt: number) {
+// A verified code only permits detaching visitor items. Never access account storage here.
+export async function reserveGuest(owner: Owner, expiresAt: number, isCurrent?: () => boolean) {
   if (owner !== 'A' && owner !== 'B') throw Error('K_OWNER_INVALID');
+  const check = () => assertLive(owner, expiresAt, isCurrent);
   return exclusive(() => {
-    assertLive(expiresAt);
+    check();
     const active = load(K_GUEST_KEY);
-    if (!active?.items.length) return;
-    if (active.reserved?.[owner]) {
-      // Finish an interrupted transfer before detaching a newer guest revision.
-      recover(owner, keyFor(owner));
-    } else reserve(active, owner);
+    if (active?.items.length) reserve(active, owner, check);
+    check();
   });
 }
 
-function recover(owner: Owner, key: string): KCart {
-  const guest = load(K_GUEST_KEY);
-  if (!guest) return cart(load(key));
-  let active = guest;
-  // At most one interrupted claim for this owner, then one newer active revision.
-  while (active.reserved?.[owner] || active.items.length) {
-    let claim = active.reserved?.[owner];
-    if (!claim) {
-      const { items, revision, quote } = active;
-      claim = { items, revision, quote };
-      // One verified write detaches the visitor before any account can import it.
-      active = reserve(active, owner);
+// Only after session confirmation. Drain in order so the single durable receipt
+// always covers the head until its removal has itself been verified.
+function recover(owner: Owner, key: string, check: () => void): KCart {
+  let guest = load(K_GUEST_KEY);
+  if (guest?.items.length) guest = reserve(guest, owner, check);
+  check();
+  let account = load(key);
+  const pending = claims(guest?.reserved?.[owner]);
+  while (guest?.reserved && pending.length) {
+    const claim = pending[0];
+    if (account?.mergedGuestRevision !== claim.revision) {
+      account = merge(account, claim);
+      persist(key, account, check);
     }
-    const account = load(key);
-    if (account?.mergedGuestRevision !== claim.revision) persist(key, merge(account, claim));
-    // A cleanup failure leaves both the claim and its receipt available on reload.
-    delete active.reserved?.[owner];
-    persist(K_GUEST_KEY, active);
+    pending.shift();
+    if (pending.length) guest.reserved[owner] = pending.length === 1 ? pending[0] : pending;
+    else delete guest.reserved[owner];
+    persist(K_GUEST_KEY, guest, check);
   }
-  return cart(load(key));
+  check();
+  return cart(account);
 }
 
-export async function recoverKCart(owner: Owner, expiresAt?: number | null): Promise<KCart> {
+export async function recoverKCart(owner: Owner, expiresAt: number | null, isCurrent?: () => boolean): Promise<KCart> {
   if (owner !== 'A' && owner !== 'B') throw new Error('K_OWNER_INVALID');
   const key = keyFor(owner);
+  const check = () => assertLive(owner, expiresAt, isCurrent);
   try {
     return await exclusive(() => {
-      assertLive(expiresAt);
-      return recover(owner, key);
+      check();
+      return recover(owner, key, check);
     });
   } catch (error) {
-    if (error instanceof Error && error.message === 'K_LOCK_UNAVAILABLE') return readKCart(owner);
-    throw error;
+    if (!(error instanceof Error && error.message === 'K_LOCK_UNAVAILABLE')) throw error;
+    check();
+    const saved = await readKCart(owner);
+    check();
+    return saved;
   }
 }

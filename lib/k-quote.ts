@@ -9,14 +9,16 @@ import { validateProductOfferSelection } from './product-offer-validation';
 
 type Intention = { variantId: string; sku: string; quantity: number };
 type RequestData = { intentions: Intention[]; previous?: string; accept?: boolean; review?: boolean };
-type QuoteLine = Intention & {
-  color: string; size: string; image: string; unitCents: number; totalCents: number;
+export type KProductIdentity = {
+  variantId: string; sku: string; name: string; image: string; color: string; size: string;
 };
+type QuoteLine = Intention & KProductIdentity & { unitCents: number; totalCents: number };
 export type KQuote = {
+  serverNowMs: number; identities: KProductIdentity[];
   lines: QuoteLine[]; version: string; proof: string; expiresAt: string; reason?: string;
 } & (
-  | { status: 'ready' | 'changed'; subtotalCents: number; shippingCents: number; totalCents: number; days: number }
-  | { status: 'refused'; subtotalCents: null; shippingCents: null; totalCents: null; days: null }
+  | { status: 'ready' | 'changed'; capacity: number; subtotalCents: number; shippingCents: number; totalCents: number; days: number }
+  | { status: 'refused'; capacity: null; subtotalCents: null; shippingCents: null; totalCents: null; days: null }
 );
 
 type Revision = { index: number; scenario: string; issuedAtMs: number; expiresAtMs: number };
@@ -63,11 +65,6 @@ export function validKRequest(value: unknown): value is RequestData {
       Number.isSafeInteger(row.quantity) && row.quantity > 0);
 }
 
-function refused(reason: string): KQuote {
-  return { status: 'refused', reason, proof: '', version: '', expiresAt: '', lines: [],
-    subtotalCents: null, shippingCents: null, totalCents: null, days: null };
-}
-
 function digest(value: unknown) {
   return createHash('sha256').update(JSON.stringify(value)).digest('base64url');
 }
@@ -78,10 +75,19 @@ function sign(payload: string, secret: string) {
 
 export function quoteKCart(item: CatalogItemRecord | null, input: RequestData, revision: Revision | null,
   secret: string, now = Date.now()): KQuote {
+  const identities: KProductIdentity[] = [];
+  function refused(reason: string): KQuote {
+    return { status: 'refused', reason, serverNowMs: now, identities, capacity: null,
+      proof: '', version: '', expiresAt: '', lines: [],
+      subtotalCents: null, shippingCents: null, totalCents: null, days: null };
+  }
   if (!item || item.publicationStatus !== 'published' || !matchesC2Draft(item) || secret.trim().length < 32) {
     return refused('unavailable');
   }
   const variants: ReturnType<typeof makeC2Draft>['variants'] = item.variants;
+  for (const { variantId, sku, colorId, sizeId, image } of variants) {
+    identities.push({ variantId, sku, name: item.name, image, color: colorId === 'black' ? 'Preta' : 'Areia', size: sizeId });
+  }
   const source = variants[0].d2;
   const scenario = revision?.scenario;
   const version = revision ? 'k' + revision.index : source.offer.version;
@@ -132,10 +138,11 @@ export function quoteKCart(item: CatalogItemRecord | null, input: RequestData, r
   }
   const status = changed ? 'changed' : 'ready';
   const payload = [terms, composition, status].join('.');
-  return { status, version, proof: payload + '.' + sign(payload, secret), expiresAt: new Date(expiresAtMs).toISOString(),
+  return { status, version, serverNowMs: now, identities, capacity: capacity.units,
+    proof: payload + '.' + sign(payload, secret), expiresAt: new Date(expiresAtMs).toISOString(),
     subtotalCents, shippingCents: freightCents, days: deliveryDays, totalCents: selection.totalCents,
-    lines: lines.map(({ variantId, sku, quantity, colorId, sizeId, image, unitPriceCents }) => ({
-      variantId, sku, quantity, color: colorId === 'black' ? 'Preta' : 'Areia', size: sizeId, image,
+    lines: lines.map(({ variantId, quantity, unitPriceCents }) => ({
+      ...identities.find(row => row.variantId === variantId)!, quantity,
       unitCents: unitPriceCents, totalCents: unitPriceCents * quantity,
     })) };
 }

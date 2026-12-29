@@ -8,9 +8,10 @@ import * as fixture from '../lib/c2-catalog-fixture.mjs';
 import { resolveProductVariant, validateProductOfferSelection } from './fixtures/product-variant-d2.mjs';
 
 const require = createRequire(import.meta.url);
-function load(file, dependencies) {
-  const { outputText } = ts.transpileModule(readFileSync(new URL('../' + file + '.ts', import.meta.url), 'utf8'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+function load(file, dependencies, extension = '.ts') {
+  const { outputText } = ts.transpileModule(readFileSync(new URL('../' + file + extension, import.meta.url), 'utf8'), {
+    fileName: file + extension,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React, esModuleInterop: true },
   });
   const compiled = {};
   compileFunction(outputText, ['exports', 'require'])(compiled, id => {
@@ -44,6 +45,69 @@ test('K1 resolves canonical SKUs, shared freight, duplicate consolidation and ca
   assert.equal(run([black, black, sand]).reason, 'aggregate_capacity_exceeded');
   assert.equal(run([black, sand], rev('capacity')).reason, 'aggregate_capacity_exceeded');
   assert.doesNotMatch(JSON.stringify(result), /sellerId|manufacturerId|supplierId|canPrint|capacityId/);
+});
+
+test('K1 separates trusted SKU identity from terms before, at and after server expiry', () => {
+  const expected = item.variants.map(({ variantId, sku, image, sizeId, colorId }) => ({
+    variantId, sku, image, name: item.name, size: sizeId, color: colorId === 'black' ? 'Preta' : 'Areia',
+  }));
+  const intentions = [black, sand];
+  const before = quote.quoteKCart(item, { intentions }, null, secret, 1999);
+  assert.equal(before.status, 'ready');
+  assert.equal(before.serverNowMs, 1999);
+  assert.equal(before.capacity, 2);
+  assert.deepEqual(before.identities, expected);
+  for (const now of [2000, 2001]) {
+    const expired = quote.quoteKCart(item, { intentions, previous: before.proof }, null, secret, now);
+    assert.equal(expired.reason, 'expired');
+    assert.equal(expired.serverNowMs, now);
+    assert.deepEqual(expired.identities, expected);
+    assert.deepEqual(expired.lines, []);
+    assert.equal(expired.proof, '');
+    for (const key of ['capacity', 'subtotalCents', 'shippingCents', 'days', 'totalCents']) {
+      assert.equal(expired[key], null);
+    }
+  }
+  assert.deepEqual(run([sold]).identities, expected);
+  assert.equal(run([black], rev('capacity')).capacity, 1);
+  for (const invalid of [{ ...item, name: 'Other' }, { ...item, publicationStatus: 'draft' }, null]) {
+    assert.deepEqual(quote.quoteKCart(invalid, { intentions }, null, secret, 1999).identities, []);
+  }
+});
+
+test('K1 renders saved and proposed identities without commercial terms during refresh and refusal', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { KCart } = load('components/commerce/KCart', {
+    react: React, 'lucide-react': require('lucide-react'),
+    '@/components/shared/AppImage': { AppImage: ({ src }) => React.createElement('img', { src, alt: '' }) },
+    '@/lib/use-offer-clock': load('lib/use-offer-clock', { react: React }),
+  }, '.tsx');
+  const pending = [black, sand];
+  const proposal = run(pending, rev('price'));
+  const render = changes => renderToStaticMarkup(React.createElement(KCart, {
+    cart: { lines: [black], pending, identities: proposal.identities, ...changes },
+  }));
+  const active = render({ quote: proposal });
+  assert.match(active, /Capacidade compartilhada/);
+  assert.match(active, /Confirmar novas condições/);
+  assert.match(active, /data-cart-total="2500"/);
+  for (const state of [
+    { busy: true, quote: null },
+    { quote: null, message: 'Atualize a cotação.' },
+    { quote: run(pending, rev('expired')), message: 'Oferta vencida.' },
+  ]) {
+    const html = render(state);
+    assert.match(html, /data-cart-sku="UR-TEST-PT-M"/);
+    assert.match(html, /data-proposed-sku="UR-TEST-AR-M"/);
+    assert.match(html, /Camiseta masculina tradicional/);
+    assert.match(html, /Preta · M/);
+    assert.match(html, /Areia · M/);
+    assert.match(html, /fixture-black.svg/);
+    assert.match(html, /fixture-sand.svg/);
+    assert.match(html, /Quantidade proposta <output>1<\/output>/);
+    assert.doesNotMatch(html, /R\$|Subtotal|Frete|Prazo|Capacidade|data-cart-total|Confirmar novas|carrinho está vazio/);
+  }
 });
 
 test('K1 rejects stale, forged, unavailable and malformed inputs', () => {

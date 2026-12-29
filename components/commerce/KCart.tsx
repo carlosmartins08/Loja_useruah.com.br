@@ -8,15 +8,40 @@ import { offerPrice } from '@/lib/use-offer-clock';
 
 const control = 'inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl font-semibold hover:bg-ruah-100 aria-disabled:text-ruah-500 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 scroll-mt-24';
 
+type Line = ExperimentalCart['lines'][number];
+
+function sameLine(a: Line, b: Line) {
+  return a.sku === b.sku && a.variantId === b.variantId && a.quantity === b.quantity;
+}
+
+function ProductDetails({ identities, line, unitCents }: {
+  identities: ExperimentalCart['identities']; line: Line; unitCents?: number;
+}) {
+  const identity = identities.find(row => row.sku === line.sku && row.variantId === line.variantId);
+  return (
+    <div className="flex items-center gap-3">
+      {identity && (
+        <AppImage context="product-thumb" decorative src={identity.image} width={72} height={72}
+          sizes="72px" className="size-16 shrink-0 rounded-xl bg-ruah-50 object-contain sm:size-18" />
+      )}
+      <div className="min-w-0">
+        {identity && <p className="text-base font-semibold">{identity.name}</p>}
+        {identity && <p>{identity.color} · {identity.size}</p>}
+        <p className="font-mono text-xs text-ruah-700">SKU {line.sku}</p>
+        {unitCents !== undefined && <p className="mt-1">{offerPrice(unitCents)} por peça</p>}
+      </div>
+    </div>
+  );
+}
+
 export function KCart({ cart }: { cart: ExperimentalCart }) {
-  const { lines, quote, busy, message, readOnly } = cart;
+  const { lines, pending, quote, busy, message, readOnly } = cart;
   const status = React.useRef<HTMLDivElement>(null);
   const priced = quote && quote.status !== 'refused' ? quote : null;
   const locked = busy || readOnly;
-  const proposed = priced?.status === 'changed' && (
-    priced.lines.length !== lines.length || priced.lines.some(item => !lines.some(line =>
-      item.sku === line.sku && item.variantId === line.variantId && item.quantity === line.quantity))
-  ) ? priced.lines : null;
+  const proposed = pending && (
+    pending.length !== lines.length || pending.some(item => !lines.some(line => sameLine(item, line)))
+  ) ? pending : null;
 
   return (
     <div data-quote-status={quote?.status ?? 'none'} className="space-y-4 text-sm [overflow-wrap:anywhere]">
@@ -25,30 +50,22 @@ export function KCart({ cart }: { cart: ExperimentalCart }) {
         {busy ? 'Atualizando carrinho…' : (
           <>
             {message && <p className="font-semibold">{message}</p>}
-            {quote?.status === 'refused' && <p>Cotação recusada. Revise os itens ou atualize a cotação.</p>}
+            {quote?.status === 'refused' && !message && <p>Cotação recusada. Revise os itens ou atualize a cotação.</p>}
             {quote?.status === 'changed' && !message && <p>As condições mudaram. Confira os valores e o prazo antes de confirmar.</p>}
-            {!lines.length && !proposed && !readOnly && <p>Seu carrinho está vazio.</p>}
+            {!quote && !message && (lines.length > 0 || proposed) && <p>Atualize a cotação para conferir as condições.</p>}
+            {!lines.length && !proposed && !readOnly && !message && <p>Seu carrinho está vazio.</p>}
           </>
         )}
       </div>
       {proposed && lines.length > 0 && <p className="font-semibold">Itens salvos</p>}
       <ul className="space-y-3">
-        {lines.map(({ sku, variantId, quantity }) => {
-          const item = proposed ? null : priced?.lines.find(row => row.sku === sku && row.variantId === variantId && row.quantity === quantity);
+        {lines.map(line => {
+          const { sku, variantId, quantity } = line;
+          const item = proposed ? null : priced?.lines.find(row => sameLine(row, line));
           return (
             <li key={sku} data-cart-sku={sku} data-variant-id={variantId}
               className="rounded-2xl border border-ruah-100 bg-white p-4">
-              <div className="flex items-center gap-3">
-                {item && (
-                  <AppImage context="product-thumb" decorative src={item.image} width={72} height={72}
-                    sizes="72px" className="size-16 shrink-0 rounded-xl bg-ruah-50 object-contain sm:size-18" />
-                )}
-                <div className="min-w-0">
-                  {item && <p className="text-base font-semibold">{item.color} · {item.size}</p>}
-                  <p className="font-mono text-xs text-ruah-700">SKU {sku}</p>
-                  {item && <p className="mt-1">{offerPrice(item.unitCents)} por peça</p>}
-                </div>
-              </div>
+              <ProductDetails identities={cart.identities} line={line} unitCents={item?.unitCents} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2">
                 <div className="flex items-center rounded-xl bg-ruah-50">
                   <button type="button" className={control} aria-label={`Diminuir quantidade de ${sku}`}
@@ -79,18 +96,23 @@ export function KCart({ cart }: { cart: ExperimentalCart }) {
       </ul>
       {proposed && (
         <div className="rounded-2xl bg-white p-4">
-          <p className="font-semibold">Proposta para confirmação</p>
-          {proposed.map(item => (
-            <div key={item.sku} data-proposed-sku={item.sku} className="mt-3">
-              <AppImage context="product-thumb" decorative src={item.image} width={64} height={64} sizes="64px" className="mb-2 rounded-xl bg-ruah-50" />
-              <p>{item.color} · {item.size} · {item.quantity} × {offerPrice(item.unitCents)} = {offerPrice(item.totalCents)}</p>
-              <p className="font-mono text-xs text-ruah-700">SKU {item.sku}</p>
-            </div>
-          ))}
+          <p className="font-semibold">{priced ? 'Proposta para confirmação' : 'Seleção pendente de atualização'}</p>
+          {proposed.map(line => {
+            const item = priced?.lines.find(row => sameLine(row, line));
+            return (
+              <div key={line.sku} data-proposed-sku={line.sku} className="mt-3">
+                <ProductDetails identities={cart.identities} line={line} unitCents={item?.unitCents} />
+                <p>Quantidade proposta <output>{line.quantity}</output>{item && <> · {offerPrice(item.totalCents)}</>}</p>
+              </div>
+            );
+          })}
         </div>
       )}
       {priced && (
         <dl className="space-y-2 rounded-2xl bg-white p-5">
+          <div className="flex flex-wrap justify-between gap-1">
+            <dt>Capacidade compartilhada</dt><dd>{priced.capacity} {priced.capacity === 1 ? 'peça' : 'peças'}</dd>
+          </div>
           <div className="flex flex-wrap justify-between gap-1"><dt>Subtotal</dt><dd>{offerPrice(priced.subtotalCents)}</dd></div>
           <div className="flex flex-wrap justify-between gap-1"><dt>Frete único</dt><dd>{offerPrice(priced.shippingCents)}</dd></div>
           <div className="flex flex-wrap justify-between gap-1"><dt>Prazo estimado</dt><dd>{priced.days} {priced.days === 1 ? 'dia' : 'dias'}</dd></div>

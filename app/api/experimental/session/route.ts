@@ -8,6 +8,7 @@ const anonymous = { owner: null, expiresAt: null };
 const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' };
 
 async function handle(request: Request) {
+  const timed = () => ({ ...headers, 'x-k-now': String(Date.now()) });
   const fail = (status: number) => Response.json(anonymous, { status, headers });
   try {
     if (!isKRuntime()) return fail(404);
@@ -20,7 +21,7 @@ async function handle(request: Request) {
         (referer !== null && !referer.startsWith(origin + '/'))) return fail(403);
 
     const token = request.headers.get('cookie')?.match(/(?:^|;\s*)ruah_k_session=([^;]+)/)?.[1] ?? '';
-    if (request.method === 'GET') return Response.json(await session(token) ?? anonymous, { headers });
+    if (request.method === 'GET') return Response.json(await session(token) ?? anonymous, { headers: timed() });
     const cookie = (value: string, seconds: number) =>
       `ruah_k_session=${value}; Path=/api/experimental/session; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
     if (request.method === 'DELETE') {
@@ -37,12 +38,12 @@ async function handle(request: Request) {
         !('code' in value) || typeof value.code !== 'string') return fail(400);
     if (request.headers.get('x-k-intent') === 'reserve') {
       const target = await preview(value.code);
-      return target ? Response.json(target, { headers }) : fail(401);
+      return target ? Response.json(target, { headers: timed() }) : fail(401);
     }
     const issued = await redeem(value.code);
     if (!issued) return fail(401);
     await session(token, true);
-    return Response.json(issued.identity, { headers: { ...headers, 'Set-Cookie': cookie(issued.token, lifetimeSeconds) } });
+    return Response.json(issued.identity, { headers: { ...timed(), 'Set-Cookie': cookie(issued.token, lifetimeSeconds) } });
   } catch {
     console.error('k_session_dependency_failure');
     return fail(503);

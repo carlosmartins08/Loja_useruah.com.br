@@ -77,10 +77,15 @@ export async function identity({ context, page, width, check, folder, base }) {
   await logout();
   if (width > 600) {
     // A already has two pieces. A legitimate new guest revision adds two more.
+    const hydrated = page.waitForResponse('**/api/experimental/session');
     await page.goto(base+'/product/fixture-shirt');
+    assert.equal((await hydrated).status(),200);
+    await page.getByText('Atualizando carrinho…').first().waitFor({state:'hidden'});
     const button = name => page.getByRole('button',{name,exact:true});
     await button('Preta').click();
     await button('M').click();
+    await page.locator('[data-sku="UR-TEST-PT-M"]').waitFor();
+    assert.ok(await button('Adicionar ao carrinho').isEnabled(), (await page.locator('main [role=status]').allInnerTexts()).join(' '));
     await button('Adicionar ao carrinho').click();
     await page.getByRole('dialog').waitFor();
     const confirm = button('Confirmar novas condições');
