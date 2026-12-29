@@ -199,6 +199,9 @@ jobs:
       - name: Cart Storage Tests
         run: npm run test:cart-storage
 
+      - name: MySQL Runtime Tests
+        run: npm run test:mysql-runtime
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge
