@@ -93,6 +93,13 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 - Cronograma, Entregas K6:K13 · A1–A3, B1–B2, H1, S1 e S2 aceitas. Preservação e ensaio conforme `integrity.json`, `restoration.json` e `worktrees-after.json`. No acervo privado UseRuah-DB1-20261222, DB1 documentada em `manifest.json`, DB2 em `restore-check.json` (520 entradas), DB3 em `db4.tsv` (173 relações sem órfãos detectados). DB4 estática conforme B2 acima. Nenhuma dessas provas habilita D3.
 - Plano Mestre § 60.5 · Fim da exceção do § 60.2. Regras dos §§ 60.1, 60.3 e 60.4 preservadas. Sem aprovação conceitual ou comercial. Aguardar a direção conforme [frente ativa](ACTIVE_FRONT.md). O registro de encerramento fica na branch documental local.
 
+### 29/12/2026 · V2.10.2 · D3 aceita tecnicamente em ambiente local
+
+- Plano Mestre § 62. Base ed46f5c e continuidade 113dfcc preservadas. Infraestrutura 3dd8268 e recuperação 2d8cc2b na worktree useruah-d3. Sem publicação. A exceção termina com este aceite. D1 exige revisão do HEAD e autorização própria. G1, GATE-10 e GATE-11 abertos. D4, C1 e Missão II não autorizadas. Compra pública suspensa.
+- A falta de serviço no destino anterior explicava a indisponibilidade observada. A exceção original histórica não foi recuperada. Em D3 reproduzimos ECONNREFUSED. O antigo bloqueio permanente e a publicação prematura do pool foram substituídos por inicialização compartilhada, falhas sanitizadas, espera limitada e descarte do pool. Fora de D3 uma falha ambígua durante DDL exige revisão antes de reiniciar.
+- [Operação](LOCAL_DOCKER_DATABASE_RUNBOOK.md) em MySQL 8.4.9. Quatro SQLs da cópia conferidos byte a byte com a main. 001–004 aplicadas e segunda passagem sem nova versão. Prontidão, dez índices, coluna provider, idempotência e outbox verificadas. Seis tabelas monitoradas vazias. Usuário da aplicação com SELECT e sem DDL.
+- Edge em 127.0.0.1:3310, PID 7516 constante nas quatro fases. GET / e /shop mostraram indisponibilidade nas quedas e catálogo vazio nas voltas. Prova inicial inconclusiva na loja repetida em ciclo completo sem edição simultânea. A proteção de 30 s pode manter a falha visível após o banco retornar. Checkout bloqueado com carrinho efêmero de visitante, sem tentativa de operação comercial. Provas locais JSON e PNG em %LOCALAPPDATA%\UseRuah-D3\evidence. Testes de runtime e regressões 31/31, ESLint e TypeScript aprovados. Revisão independente favorável após mover a trava, limitar a verificação de porta e provar a suspensão no checkout.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

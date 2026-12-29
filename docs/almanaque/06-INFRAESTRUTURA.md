@@ -7,7 +7,7 @@
 | O que o CI verificou? | [Workflow da versão local](../../.github/workflows/quality-and-smoke.yml) e resultado do job no SHA examinado | Uma execução aprovada pode conter etapas ignoradas |
 | A entrega está homologada? | [Prova de ponta a ponta](../GO_LIVE_E2E_PROOF_RUNBOOK.md) e ambiente registrado | Build e testes locais têm alcance menor |
 
-O Compose declara MySQL e Adminer. O volume lógico `mysql_data` pode receber prefixos diferentes conforme o projeto. Antes de atribuir um volume à loja, confira o projeto, a montagem e o contêiner associado. Um volume sem vínculo continua potencialmente valioso.
+Use o [Compose D3](../../docker-compose.dev.yml) pelo [runbook](../LOCAL_DOCKER_DATABASE_RUNBOOK.md) em cópia isolada. A porta 3310 é da aplicação D3 e 33316 é do MySQL D3. O Compose histórico declara MySQL e Adminer. O volume lógico `mysql_data` pode receber prefixos diferentes conforme o projeto. Antes de atribuir um volume à loja, confira o projeto, a montagem e o contêiner associado. Um volume sem vínculo continua potencialmente valioso.
 
 Para reproduzir um teste de escrita, confirme primeiro que a missão autoriza a operação e que a base é descartável e isolada. Consulte o [histórico da composição](11-HISTORICO-DE-CONSOLIDACAO.md) para separar as provas existentes nas PRs das presentes na base local.
 

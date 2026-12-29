@@ -1,46 +1,34 @@
-# Local Docker Database Runbook
+# MySQL local descartável D3
 
-Data de revisao: 2026-07-19
+## Operação D3 · 29/12/2026
 
-## Objetivo
-Subir base local consistente no Docker Desktop para homologar arquitetura de banco sem travar a evolucao funcional.
+Plano Mestre § 62. Somente desenvolvimento técnico local autorizado. Nenhum produto cadastrado, pedido, pagamento, migração histórica ou liberação pública. O ambiente normal desta prova é um catálogo vazio. As instruções anteriores de Compose na porta 3306 não são um caminho de recuperação para D3.
 
-## Pre-requisitos
-- Docker Desktop instalado e em execucao.
-- Porta `3306` livre para MySQL.
-- Porta `8080` livre para Adminer.
+### Preparação e uso no Windows
 
-## Subida do ambiente
-```bash
-docker compose up -d mysql adminer
-docker compose ps
-```
+Use a worktree isolada `useruah-d3` na branch `fix/d3-mysql-runtime-recovery` ou na base técnica `infra/d3-isolated-mysql` para a preparação do banco. O runtime corrigido está na branch de recuperação. Exija Node 24, dependências do lockfile, Docker Desktop com contêineres Linux, Compose e imagem local MySQL 8.4.9 pelo digest de `docker-compose.dev.yml`. Não copie .env, .tmp-store, node_modules ou caches da outra aplicação. Em cópia nova instale com `npm ci --ignore-scripts --no-audit --no-fund`. Mantenha LF e o BOM original dos SQLs. Se a verificação de bytes falhar, compare com os blobs oficiais antes de corrigir apenas a cópia descartável. Não substitua checksums já aplicados.
 
-## Acesso
-- MySQL
-  - Host: `localhost`
-  - Porta: `3306`
-  - DB: `useruah`
-  - User: `useruah`
-  - Password: `useruah_local_dev`
-- Adminer: `http://localhost:8080`
+| Comando | Resultado esperado |
+|---|---|
+| `npm run d3:up` | Cria os recursos exclusivos na primeira execução. Aguarda saúde, prepara o esquema com a aplicação parada e confere a prontidão. |
+| `npm run d3:app` | Confere o banco e inicia o Next.js separado em [127.0.0.1:3310](http://127.0.0.1:3310). |
+| `npm run d3:status` | Mostra identidade, versões, estrutura, privilégios, contagens e PID do controlador se ativo. |
+| `npm run d3:restart` | Reinicia somente os dois serviços D3 já preparados e revalida a base. |
+| `npm run d3:stop` | Encerra o Next D3 e para o contêiner sem remover o volume. |
 
-## Estrutura criada automaticamente
-- `infra/mysql/init/001_payments.sql` inicializa:
-  - `orders`
-  - `production_jobs`
-  - `shipments`
-  - `payments`
-  - `payment_idempotency`
-  - `payment_events`
-  - `webhook_events`
-- `infra/mysql/migrations/002_distribution_authority.sql` cria as tabelas relacionais de campanhas, vínculos de produtos e referral.
+A primeira execução reserva `useruah_d3`, contêiner `useruah_d3_mysql`, volume novo `useruah_d3_mysql_data` e banco `useruah_d3_disposable` em 127.0.0.1:33316. O diretório privado .d3 contém segredos aleatórios, UUID e estado da cópia. Nunca o publique, copie para outra instalação ou descarte com o volume ativo. A conta `useruah_d3_migrator` aplica 001–004 pelo migrador oficial sob trava na conexão. A conta `useruah_d3_app` só lê. A inicialização da aplicação não executa DDL em D3. A CI conserva o próprio destino e as próprias permissões.
 
-## Variaveis de ambiente
-Use `.env.example` como base:
-- `DATABASE_URL=mysql://useruah:useruah_local_dev@localhost:3306/useruah`
-- `PAYMENT_PERSISTENCE=mysql` (runtime local canonico)
-- `PAYMENT_PROVIDER=sandbox` para sandbox interno; use `gateway_sandbox` somente para homologar a bridge correspondente.
+### Falha e recuperação
+
+- Docker ausente, porta ocupada, identidade divergente, credencial rejeitada ou migração inválida exigem correção do destino. Interrompa e preserve o estado. Não eleve permissões ou use o Compose histórico. Se restar uma trava local após interrupção, comprove que não há controlador de operação em execução antes de autorizar sua remoção.
+- Para o ensaio restrito, `npm run d3:db-stop` e `npm run d3:db-start` controlam apenas o MySQL. `npm run d3:app-stop` para apenas o Next D3. Após falha transitória, aguarde até 30 s após o último ciclo e recarregue. O processo não repete escritas com desfecho incerto.
+- No PowerShell da worktree, valide o PID e a porta, defina `$env:USERUAH_D3='1'` e use `node scripts/qa/qa-d3-browser.mjs healthy` ou `node scripts/qa/qa-d3-suspension.mjs`. O navegador efêmero bloqueia APIs e saídas comerciais. A prova de recuperação usa `initial-down` antes da primeira consulta, `healthy` após a volta, `down` após interromper durante o uso e `recovered` após a segunda volta, com o mesmo PID. Provas em `%LOCALAPPDATA%\UseRuah-D3\evidence`.
+- Descarte somente com autorização específica, após parar D3, verificar volume, proprietário e UUID. Não usar limpeza global. A porta 3000 e os dois volumes históricos ficam fora desse procedimento.
+
+## Outros ambientes · referência histórica, fora de D3
+
+Os comandos abaixo pertencem a procedimentos separados e não autorizam outros serviços ou verificações financeiras em D3.
+
 
 ## MySQL descartavel no CI de qualidade
 

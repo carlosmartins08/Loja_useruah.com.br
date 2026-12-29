@@ -7,7 +7,7 @@
 4. H1 e 01B encerradas na PR nº 5, main 29d03d8. Ver o aceite em docs/EXECUTION_TRACKING.md e Plano Mestre § 59. Não reabrir sem nova evidência.
 
 ## Prompt curto para retomada
-Missão I encerrada tecnicamente. S1 e S2 aceitas em memória na main ed46f5c. Exceção encerrada. Compra pública suspensa. Confirmar o [registro V2.9.3](EXECUTION_TRACKING.md), Entregas K13 e Plano Mestre § 60.5. A main do merge da [PR nº 8](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/8) contém o marco anterior ao aceite. Não repetir a integração. Aguardar decisão da direção sobre G1 e GATE-10. Não iniciar a Missão II. C1 exige D3 e o pedido isolado exige D4. GATE-11 continua obrigatório em aberto.
+D3 aceita tecnicamente em ambiente local. Exceção encerrada. Missão I encerrada, compra suspensa e Missão II sem autorização. Conferir [prova V2.10.2](EXECUTION_TRACKING.md), Plano Mestre § 62 e Decisões D3. Preservar 113dfcc por ancestralidade local. Aguardar autorização de publicação conforme D1. G1 e GATE-10 pendentes, GATE-11 aberto. Não iniciar C1 ou D4.
 
 ## Histórico até novembro de 2026
 
