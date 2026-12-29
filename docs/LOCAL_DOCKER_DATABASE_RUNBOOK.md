@@ -110,3 +110,9 @@ npm run db:backfill:promotion:preflight -- --manifest=path/to/manifest.json
 - Depois de qualquer backfill, repetir readiness, contagens, restart e os fluxos críticos do domínio.
 - O auditor de backfill é somente leitura e deve passar antes de qualquer aprovação de prefixo.
 - O preflight externo exige snapshot com SHA-256, URL HTTPS externa, escopo sem curingas, backup, rollback e segredo de banco presente; nunca imprime o segredo.
+
+### 04A · Janela encerrada
+
+Perfil K restaurado em 3311. Preservar o MySQL descartável 33317. Para inspeção autorizada, `node scripts/db/p04.mjs status` confere servidor, permissões, estrutura e contadores. O esquema useruah_04a_disposable reutiliza as definições existentes sem migração comercial. Esperados um aceite, um pedido e uma chave. Não reprovisionar nem repetir a demonstração.
+
+Uma nova janela exige autorização. Nunca sobrepor os processos de 3311. Após identificar e encerrar somente o processo exclusivo, o modo `restore` de scripts/db/p04.mjs recupera K. Conferir sessão e bloqueio das rotas 04A. Se houver trava de oferta residual, investigar o titular antes de qualquer intervenção. Preservar a cópia sintética da tentativa em .c1 sob acesso restrito, fora do Git. Sem armazenamento local não há recuperação automática entre dispositivos.

@@ -175,3 +175,10 @@ PR 11 integrada sob D1 em c34fa757e15a6c96c0b105037f757aa3893d9629. Pais 87cd4b1
 - Evidência separada da direção sobre 6cd14af, K1 13/13 e K2 42/42. São os mesmos 55 casos. Revisão independente de Git e qualidade confirmou ancestralidade e suspensão comercial.
 - Aceite no escopo sintético conforme Plano Mestre § 65.1. C2 satisfez a dependência de K1. K1 concluída e aceita, depois K2 concluída e aceita. Cronograma Entregas 16–17, etapa 03B encerrada, 12 de 17 entregas do piloto aceitas. [Condições de 04A](almanaque/08-JORNADAS-E-CONTRATOS.md) preservadas, sem autorização para D4 operacional, P1 ou P2.
 - Retenção local em useruah-c1 para eventual autorização futura. Preservar a instância 33317, estados privados, as quatro ofertas e as provas. Cache .next-c2 e logs de desenvolvimento são candidatos a manutenção posterior. Não reutilizar sessão, credenciais nem permissões de catálogo para pedidos. A exceção experimental terminou.
+
+## 2026-12-29 · V2.14 · 04A em revisão local
+
+- Sobre fea8557, isolamento 4d0b745, D4 1e081c7, P1 7e818d3 e P2 9d84557. Plano Mestre § 66. Primeiro aceite gravado com resposta 200 indevida, corrigida e coberta por teste 201/200. Aceite preservado e relido com 200 no Chromium.
+- MySQL 8.4.9 local. Falha antes do commit reverteu pedido e chave de 1/1 para 0/0. Oito recusas sem gravação. A confirmou UR-TEST-PT-M e UR-TEST-AR-M, uma de cada, k4, 2000 + 100 = 2100 centavos, cinco dias. Conferência independente por junção com o aceite e chave. ID 8aa65fb0-101a-47e6-9fdf-9345e395b089.
+- Chromium recebeu 201 na interceptação e perdeu a resposta na página. Após recarregar, consulta e baixa única. Repetição 200, divergência 409, B 404 e escrita 403, sem sessão 401. Um aceite, um pedido e uma chave. Contagens de C1/C2 preservadas, zero pagamentos e fabricação, sem requisições externas observadas. K restaurado em 3311.
+- 297 testes locais aprovados, ESLint e TypeScript aprovados. Revisão independente motivou trava antecipada do catálogo, preservação do comprovante e tratamento do reenvio. Concorrência MySQL da CI ainda não executada. Aguardar publicação autorizada, CI e D1. Sem aceite formal ou 04B.

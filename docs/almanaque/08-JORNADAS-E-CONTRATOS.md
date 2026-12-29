@@ -18,6 +18,12 @@ O [adaptador do contexto](../../context/KProvider.tsx) substitui o escritor comu
 
 O [armazenamento](../../lib/k-storage.ts) usa chaves exclusivas desta origem, revisão esperada e Web Locks. Antes do login, o servidor confere o destino do código e a aplicação separa a revisão visitante. A fila por destinatário preserva revisões posteriores sem consumir as anteriores. Somente o resgate seguido de consulta da sessão correspondente permite recuperar a fila. A validade é conferida dentro da trava antes da escrita. A gravação conjunta dos itens e do recibo precede a limpeza. Se interrompida, uma nova entrada na mesma conta recupera a reserva. Uma gravação incerta exige releitura. Sem Web Locks, apenas consulta do carrinho. Carrinhos antigos ficam isolados. Esta separação funcional entre contas fictícias não protege contra inspeção direta do navegador nem sincroniza dispositivos.
 
+## 04A · Pedido experimental
+
+O [termo](../../lib/p04-terms.ts) é exclusivo da simulação. O [servidor](../../lib/p04-orders.ts) trava a revisão da oferta e o item publicado, recompõe as condições e confere o aceite de A. O [registro](../../lib/p04-store.ts) conserva a composição original e usa um único identificador reservado no esquema isolado. Pedido e chave são atômicos. Repetições consultam o registro antes de reconstruir a oferta.
+
+A [tentativa](../../lib/p04-attempt.ts) é salva antes do envio. Uma resposta incerta exige consulta pela mesma chave. Só oferecer reenvio idêntico após ausência confirmada. Conferir também o pedido por ID antes de descontar as quantidades. O carrinho grava o recibo junto da baixa, preserva acréscimos e mantém itens de origem incerta. Limites de armazenamento e recuperação na [operação](../LOCAL_DOCKER_DATABASE_RUNBOOK.md).
+
 ## Produto publicado → variante → carrinho → pedido
 
 **Pergunta de retomada** — um produto aparece no detalhe. Qual evidência ainda falta para permitir a compra?
@@ -57,9 +63,9 @@ Após confrontar cada linha com a escolha apresentada, a grade e a oferta atual,
 
 Cada SKU ocupa uma linha mesmo quando há ofertas diferentes. Várias unidades usam a quantidade da linha. Não confundir a duplicidade da escolha com `duplicate_sku` na grade de S1. O fabricante difere do vendedor. Fornecedor e fabricante são vínculos independentes. A configuração comum identifica arte, impressão e embalagem.
 
-No piloto, 03A fornece esses vínculos e 03B preserva variantes distintas e quantidades no perfil isolado. 04A deverá revalidar o conjunto no servidor e continua sem autorização de execução.
+No piloto, 03A fornece esses vínculos e 03B preserva variantes distintas e quantidades no perfil isolado. 04A revalidou o conjunto em uma janela local já encerrada.
 
-Para V2.14, distinguir bruto dos itens (R$ 20,00) de total com frete (R$ 21,00). Preservar a oferta aceita e registrar de forma imutável as condições e os SKUs verdadeiros. Exigir autorização operacional D4 e vincular o aceite do termo experimental versionado ao consumidor autenticado. A gravação deve ser transacional, com permissões mínimas e sessão experimental restrita ao escopo autorizado. A consulta deve ser exclusiva do proprietário do pedido. A tentativa precisa ser idempotente por consumidor. Conservar o carrinho até confirmação inequívoca do pedido. Isolar finanças e produção. Proibir pagamentos, fabricação e comunicações externas.
+Para V2.14, distinguir bruto dos itens (R$ 20,00) de total com frete (R$ 21,00). Preservar a oferta aceita e registrar de forma imutável as condições e os SKUs verdadeiros. D4 autorizada exclusivamente para esta prova. Vincular o aceite do termo experimental versionado ao consumidor autenticado. A gravação deve ser transacional, com permissões mínimas e sessão experimental restrita ao escopo autorizado. A consulta deve ser exclusiva do proprietário do pedido. A tentativa precisa ser idempotente por consumidor. Conservar o carrinho até confirmação inequívoca do pedido. Isolar finanças e produção. Proibir pagamentos, fabricação e comunicações externas.
 
 ### Recuperação local
 
