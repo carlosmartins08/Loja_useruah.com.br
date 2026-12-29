@@ -2,6 +2,10 @@
 
 Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou governanca documental, evitando perda de contexto e retrabalho.
 
+## 2026-12-29 — V2.13 · Exceção de carrinho
+
+Plano Mestre § 65 e [contrato 03B](almanaque/08-JORNADAS-E-CONTRATOS.md). Perfil local exclusivo com sessão fictícia, sem concessão de papel RBAC comum. CI obrigatória inclui testes de contrato K1/K2. Prova visual e troca de contas permanecem locais. Voltar ao perfil C2 sem ativar o carrinho em caso de regressão. Sem mudança na autorização de pedidos ou proteção da main.
+
 ## 2026-12-23 — D1 e continuidade da Missão I
 
 A direção substituiu a aprovação humana externa ordinária pela integração administrativa via PR com revisão independente por agentes e autorização expressa dos SHAs. O ruleset 30286240 restringe atualizações à administração por PR. O 30169264 mantém PR atualizada, CI obrigatória e bloqueios de exclusão e push forçado, sem exceção. A decisão anterior permanece histórica (Plano Mestre §§ 56–57). A [frente ativa](ACTIVE_FRONT.md) prevalece sobre o espelho e os relatos anteriores. A liberação no cronograma não autoriza executar a entrega.

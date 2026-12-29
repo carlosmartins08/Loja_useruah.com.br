@@ -8,7 +8,13 @@ A [fixture C1](../../tests/fixtures/catalog-c1.mjs) mantém vendedor, fabricante
 
 A [preparação local](../../scripts/qa/c2-draft.mjs) copia a grade em outro banco. Apenas os dois SVGs próprios têm autorização experimental de exibição. Impressão continua negada. A API de revisão, preparação e publicação preserva as permissões. A [projeção](../../lib/c2-catalog.ts) confere identidade, preço, direitos, capacidade e oferta antes de expor apenas os campos de vitrine. S1 resolve a seleção. O relógio real invalida preço e disponibilidade no vencimento.
 
-Duas cores e dois tamanhos correspondem a quatro SKUs do mesmo produto. Areia G permanece inspecionável e esgotada. [Prova em navegador](../../scripts/qa/qa-c2.mjs). Uma futura K1 deve distinguir cada linha pela identidade resolvida e K2 deve revalidar por S2 no servidor, incluindo capacidade compartilhada, preço, validade e frete único. A vitrine não constitui autorização de pedido. Preservar H1, vínculo entre contas isolado e G = 0.
+Duas cores e dois tamanhos correspondem a quatro SKUs do mesmo produto. Areia G permanece inspecionável e esgotada. [Prova em navegador](../../scripts/qa/qa-c2.mjs). A vitrine permanece sem autorização de pedido.
+
+## 03B · Carrinho experimental
+
+O [adaptador do contexto](../../context/KProvider.tsx) substitui o escritor comum apenas no perfil local. Cada intenção guarda variante, SKU e quantidade do único produto autorizado. A [cotação](../../lib/k-quote.ts) recompõe oferta, configuração e participantes no servidor, soma quantidades iguais e aplica S2 com capacidade compartilhada e um frete. O comprovante assinado permite detectar mudança de condições e vincula a confirmação à composição apresentada. Revalidar novamente antes de qualquer pedido futuro. G = 0, sem campanha, reserva ou impressão.
+
+O [armazenamento](../../lib/k-storage.ts) usa chaves exclusivas desta origem, revisão esperada e Web Locks. Antes do login, o servidor confere o destino do código e a aplicação separa a revisão visitante. Só a conta correspondente pode incorporá-la. A gravação conjunta dos itens e do recibo precede a limpeza. Se interrompida, uma nova entrada na mesma conta recupera a reserva. Uma gravação incerta exige releitura. Sem Web Locks, apenas consulta do carrinho. Carrinhos antigos ficam isolados. Esta separação funcional entre contas fictícias não protege contra inspeção direta do navegador nem sincroniza dispositivos.
 
 ## Produto publicado → variante → carrinho → pedido
 
@@ -49,7 +55,7 @@ Após confrontar cada linha com a escolha apresentada, a grade e a oferta atual,
 
 Cada SKU ocupa uma linha mesmo quando há ofertas diferentes. Várias unidades usam a quantidade da linha. Não confundir a duplicidade da escolha com `duplicate_sku` na grade de S1. O fabricante difere do vendedor. Fornecedor e fabricante são vínculos independentes. A configuração comum identifica arte, impressão e embalagem.
 
-Somente para este piloto, 03A deverá fornecer esses vínculos, 03B deverá preservar variantes distintas e representar unidades pela quantidade, e 04A deverá revalidar o conjunto no servidor. São dependências futuras, sem autorização para implementação ou restrição permanente às expansões.
+No piloto, 03A fornece esses vínculos e 03B preserva variantes distintas e quantidades no perfil isolado. 04A deverá revalidar o conjunto no servidor e continua sem autorização de execução.
 
 ### Recuperação local
 
