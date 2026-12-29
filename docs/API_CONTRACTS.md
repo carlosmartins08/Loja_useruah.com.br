@@ -2,9 +2,9 @@
 
 ## 03B · Superfície experimental local
 
-Somente em desenvolvimento isolado na origem `http://127.0.0.1:3311`, com JSON e sem cache. [Sessão](../app/api/experimental/session/route.ts) em `/api/experimental/session`. GET consulta a identidade fictícia. POST recebe apenas `code`. Com `x-k-intent: reserve` confere o destino sem autenticar. O resgate instala cookie HttpOnly exclusivo. DELETE revoga. Resposta com `owner` e `expiresAt` em milissegundos ou ambos nulos. Sem papel da aplicação comum.
+Somente em desenvolvimento isolado na origem `http://127.0.0.1:3311`, com JSON e sem cache. [Sessão](../app/api/experimental/session/route.ts) em `/api/experimental/session`. GET consulta a identidade fictícia. POST recebe apenas `code`. Com `x-k-intent: reserve` confere o destino sem autenticar. O resgate instala cookie HttpOnly exclusivo. DELETE revoga. Resposta com `owner` e `expiresAt` em milissegundos ou ambos nulos. GET e POST bem-sucedidos incluem o relógio do servidor em `x-k-now` (ms). Sem papel da aplicação comum.
 
-[POST /api/experimental/cart/quote](../app/api/experimental/cart/quote/route.ts) recebe `intentions` com variante, SKU e quantidade, prova anterior opcional e flags de revisão e confirmação. Retorna 200 com `ready`, `changed` ou `refused`. Valores em centavos, prazo em dias e validade ISO. Recusa sem totais. Entradas inválidas, código recusado, origem incorreta, perfil ausente, excesso de bytes, formato incorreto ou falha de dependência geram respectivamente 400, 401, 403, 404, 413, 415 ou 503 conforme a rota. Ver [jornada](almanaque/08-JORNADAS-E-CONTRATOS.md).
+[POST /api/experimental/cart/quote](../app/api/experimental/cart/quote/route.ts) recebe `intentions` com variante, SKU e quantidade, prova anterior opcional e flags de revisão e confirmação. Retorna 200 com `ready`, `changed` ou `refused`. Valores em centavos, prazo em dias e validade ISO. A resposta inclui `serverNowMs`, `identities` de catálogo e `capacity` compartilhada quando válida. Recusa sem totais. Entradas inválidas, código recusado, origem incorreta, perfil ausente, excesso de bytes, formato incorreto ou falha de dependência geram respectivamente 400, 401, 403, 404, 413, 415 ou 503 conforme a rota. Ver [jornada](almanaque/08-JORNADAS-E-CONTRATOS.md).
 
 ## PersistÃƒÂªncia e migraÃƒÂ§ÃƒÂµes
 

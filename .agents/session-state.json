@@ -138,7 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "K1 e K2 validadas localmente em useruah-c1. Aguardar autorização de publicação controlada de 03B. Sem D4 operacional ou pedidos. Compra suspensa."
+    "K1 e K2 em revisão na PR 12. Conferir HEAD, CI e árvore de integração após os ajustes V2.13.2 em useruah-c1. Aguardar autorização expressa D1. Sem D4 operacional ou pedidos. Compra suspensa."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",

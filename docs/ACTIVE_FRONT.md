@@ -8,7 +8,7 @@ Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. PR 11 integrada em c34fa75 com CI 52533813678 aprovada. V2.13 autoriza K1 e K2 somente em desenvolvimento isolado.
 
 ## Proximo passo exato
-K1 e K2 validadas localmente em useruah-c1. Aguardar autorização de publicação controlada de 03B. Sem D4 operacional ou pedidos. Compra suspensa.
+K1 e K2 em revisão na PR 12. Conferir HEAD, CI e árvore de integração após os ajustes V2.13.2 em useruah-c1. Aguardar autorização expressa D1. Sem D4 operacional ou pedidos. Compra suspensa.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.

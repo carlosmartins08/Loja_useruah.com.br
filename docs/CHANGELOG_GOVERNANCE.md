@@ -2,6 +2,10 @@
 
 Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou governanca documental, evitando perda de contexto e retrabalho.
 
+## 2026-12-29 — V2.13.2 · Reserva, confirmação e vencimento
+
+Reservar não autentica. Preservar as revisões por destino e exigir sessão verificada antes da incorporação. Reconsultar não confirma a proposta. Separar a validade comercial da identificação do produto conforme [contrato 03B](almanaque/08-JORNADAS-E-CONTRATOS.md) e [provas](EXECUTION_TRACKING.md). Manter o retorno ao perfil C2 e os limites da exceção.
+
 ## 2026-12-29 — V2.13 · Exceção de carrinho
 
 Plano Mestre § 65 e [contrato 03B](almanaque/08-JORNADAS-E-CONTRATOS.md). Perfil local exclusivo com sessão fictícia, sem concessão de papel RBAC comum. CI obrigatória inclui testes de contrato K1/K2. Prova visual e troca de contas permanecem locais. Voltar ao perfil C2 sem ativar o carrinho em caso de regressão. Sem mudança na autorização de pedidos ou proteção da main.
