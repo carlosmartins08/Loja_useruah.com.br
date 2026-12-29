@@ -19,6 +19,13 @@
     }
   },
   "scripts": {
+    "c1:up": "node scripts/db/c1.mjs up",
+    "c1:status": "node scripts/db/c1.mjs status",
+    "c1:seed": "node scripts/db/c1.mjs seed",
+    "c1:verify": "node scripts/db/c1.mjs verify",
+    "c1:stress": "node scripts/db/c1.mjs stress",
+    "c1:restart": "node scripts/db/c1.mjs restart",
+    "test:c1": "node --test tests/catalog-c1.test.mjs tests/c1-isolation.test.mjs",
     "d3:up": "node scripts/db/d3.mjs up",
     "d3:status": "node scripts/db/d3.mjs status",
     "d3:app": "node scripts/db/d3.mjs app",

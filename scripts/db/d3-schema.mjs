@@ -28,7 +28,15 @@ const requiredIndexes = [
   ['payment_approved_outbox', 'idx_payment_approved_outbox_status_available', 'status,available_at', false],
 ];
 
-export async function verifySchema(connection) {
+export function verifySchema(connection) {
+  return verifyProfile(connection, database);
+}
+
+export function verifyC1Schema(connection) {
+  return verifyProfile(connection, 'useruah_c1_disposable');
+}
+
+async function verifyProfile(connection, database) {
   const [target] = await connection.execute('SELECT DATABASE() AS db');
   if (target[0]?.db !== database) throw new Error('d3_database_mismatch');
 
@@ -80,6 +88,12 @@ export async function verifySchema(connection) {
   for (const table of emptyTables) {
     const [rows] = await connection.execute(`SELECT COUNT(*) AS total FROM ${table}`);
     counts[table] = Number(rows[0].total);
+    if (database === 'useruah_c1_disposable' && table === 'catalog_items' && counts[table] === 1) {
+      const [[item]] = await connection.execute('SELECT catalog_item_id, publication_status, published_at, unpublished_at FROM catalog_items');
+      if (item.catalog_item_id !== 'fixture-shirt' || item.publication_status !== 'draft' ||
+          item.published_at !== null || item.unpublished_at !== null) throw new Error('c1_unexpected_catalog');
+      continue;
+    }
     if (counts[table] !== 0) throw new Error(`d3_nonempty_table:${table}`);
   }
 

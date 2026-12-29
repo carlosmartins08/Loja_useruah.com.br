@@ -1,0 +1,38 @@
+name: useruah_c1
+services:
+  mysql:
+    image: mysql:8.4.9@sha256:c36050afdca850f23cef85703f84c7531a5ae155a11b5ee1c60acb09937c4084
+    pull_policy: never
+    container_name: useruah_c1_mysql
+    restart: "no"
+    labels:
+      useruah.c1: "${C1_OWNER:?Use npm run c1:up}"
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/c1_root
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: useruah_c1_disposable
+    secrets:
+      - c1_root
+    ports:
+      - "127.0.0.1:33317:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 35
+    networks: [isolated]
+secrets:
+  c1_root:
+    file: ./.c1/root
+volumes:
+  mysql_data:
+    external: true
+    name: useruah_c1_mysql_data
+networks:
+  isolated:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.211.17.0/29
