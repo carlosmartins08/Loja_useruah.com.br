@@ -106,6 +106,47 @@ test('C1 cannot reach application bootstrap through the generic runtime', async 
   }
 });
 
+function c2Fixture() {
+  const runtime = fixture();
+  const { state, env } = runtime;
+  Object.assign(env, {
+    USERUAH_D3: '', USERUAH_D3_UUID: '', USERUAH_C2: '1', USERUAH_C2_UUID: state.identity.uuid,
+    NODE_ENV: 'development', AUTH_SESSION_SECRET: 'b'.repeat(64), QA_NEXT_DIST_DIR: '.next-c2',
+    DATABASE_URL: 'mysql://useruah_c2_app:' + 'a'.repeat(64) + '@127.0.0.1:33317/useruah_journey_disposable',
+  });
+  Object.assign(state.identity, { db: 'useruah_journey_disposable', dbUser: 'useruah_c2_app@%' });
+  return runtime;
+}
+
+test('C2 rejects missing or mixed profiles, unsafe environments and other destinations before connecting', async () => {
+  const { env, state, getMysqlPool, isC2Database } = c2Fixture();
+  assert.equal(isC2Database(), true);
+  const valid = { ...env };
+  for (const change of [
+    { USERUAH_C2: '', USERUAH_C2_UUID: '' }, { USERUAH_C2_UUID: '' },
+    { USERUAH_D3: '1' }, { USERUAH_C1: '1' }, { NODE_ENV: 'production' },
+    { PAYMENT_PERSISTENCE: 'sqlite' }, { AUTH_SESSION_SECRET: '' }, { QA_NEXT_DIST_DIR: '.next' },
+    ...['33317', '127.0.0.1', 'app', 'journey'].map(part => ({ DATABASE_URL: valid.DATABASE_URL.replace(part, 'other') })),
+  ]) {
+    Object.assign(env, valid, change);
+    await assert.rejects(getMysqlPool(), /C2_CONFIGURATION_INVALID/);
+  }
+  assert.equal(state.created, 0);
+});
+
+test('C2 startup is read-only, pins migrations and checks each connection before issuing SQL', async () => {
+  const { getMysqlPool, state } = c2Fixture();
+  const pool = await getMysqlPool();
+  assert.equal(state.statements.length, 2);
+  assert.ok(state.statements.every(sql => sql.startsWith('SELECT')));
+  state.identity.db = 'useruah_c1_disposable';
+  await assert.rejects(pool.execute('SELECT simulated'), /C2_IDENTITY_INVALID/);
+  assert.ok(!state.statements.includes('SELECT simulated'));
+  const invalid = c2Fixture();
+  invalid.state.migrations = [];
+  await assert.rejects(invalid.getMysqlPool(), /C2_MIGRATIONS_INVALID/);
+});
+
 test('wrong identity or migrations are permanent, and partial pools close', async () => {
   for (const field of ['uuid', 'dbUser', 'db', 'serverVersion', 'checksum', 'missing']) {
     const { getMysqlPool, state } = fixture();

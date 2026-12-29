@@ -10,6 +10,9 @@ tsconfig.tsbuildinfo
 .env*
 !.env.example
 
+/.c2-evidence/
+/.next-c2/
+/.c2-store/
 /.c1/
 /.c1-cache/
 /.c1-control.lock

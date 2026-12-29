@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
-const DATA_DIR = join(process.cwd(), '.tmp-store');
+const DATA_DIR = join(process.cwd(), process.env.USERUAH_C2 === '1' ? '.c2-store' : '.tmp-store');
 
 function ensureDir() {
   if (!existsSync(DATA_DIR)) {
