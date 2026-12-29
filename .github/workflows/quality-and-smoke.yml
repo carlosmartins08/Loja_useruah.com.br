@@ -214,6 +214,9 @@ jobs:
       - name: Experimental cart K2
         run: npm run test:k2
 
+      - name: Experimental order 04A contracts
+        run: npm run test:04a
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge
@@ -230,6 +233,12 @@ jobs:
           node -e "const u = new URL(process.env.DATABASE_URL); if (u.protocol !== 'mysql:' || u.hostname !== '127.0.0.1' || u.port !== '3306' || u.pathname !== '/useruah_ci') process.exit(1)"
           npm run db:migrate:mysql
           node scripts/qa/qa-c1-ci.mjs
+
+      - name: Experimental order 04A MySQL transactions
+        env:
+          QA_DISPOSABLE_MYSQL: 'true'
+          DATABASE_URL: mysql://useruah_ci:ci_user_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:3306/useruah_ci
+        run: node --test tests/p04-mysql.test.mjs
 
       - name: Build
         env:

@@ -91,7 +91,7 @@ function load(key: string): Stored | null {
   return value;
 }
 
-function persist(key: string, next: Stored, check: () => void) {
+function persist(key: string, next: unknown, check: () => void) {
   const raw = JSON.stringify(next);
   check();
   try {
@@ -157,6 +157,7 @@ export async function saveKCart(
     }
     if ((current?.revision ?? emptyRevision) !== expectedRevision) throw new Error('K_REVISION_CONFLICT');
     const next = advance(current, items, quote, operationId);
+    if (owner === 'A') trackAddition(current, next);
     persist(key, next, check);
     check();
     return cart(next);
@@ -224,7 +225,9 @@ function recover(owner: Owner, key: string, check: () => void): KCart {
   while (guest?.reserved && pending.length) {
     const claim = pending[0];
     if (account?.mergedGuestRevision !== claim.revision) {
+      const before = account;
       account = merge(account, claim);
+      if (owner === 'A') trackAddition(before, account);
       persist(key, account, check);
     }
     pending.shift();
@@ -252,4 +255,40 @@ export async function recoverKCart(owner: Owner, expiresAt: number | null, isCur
     check();
     return saved;
   }
+}
+
+// Record uninterrupted additions. A removal followed by a re-add is not a delta.
+function trackAddition(before: Stored | null, next: Stored) {
+  if (before?.items.length && before.items.every(item => next.items.some(line =>
+    line.variantId === item.variantId && line.sku === item.sku && line.quantity >= item.quantity))) {
+    next.operations.splice(-1, 0, 'add:' + before.revision + ':' + next.revision);
+  }
+}
+
+export { validLines as validKLines, exclusive as withKLock, persist as persistKValue };
+
+export function readKOperations(owner: 'A') {
+  return load(keyFor(owner))?.operations ?? [];
+}
+
+// Caller holds the K lock. The receipt and the resulting lines share one durable write.
+export function settleKCart(owner: 'A', revision: string, purchased: KLine[], receipt: string, check: () => void) {
+  const key = keyFor(owner);
+  const current = load(key);
+  if (!current) throw Error('K_REVISION_CONFLICT');
+  let cursor = revision;
+  for (const op of current.operations) {
+    const prefix = 'add:' + cursor + ':';
+    if (op.startsWith(prefix)) cursor = op.slice(prefix.length);
+  }
+  const preserved = cursor !== current.revision || !purchased.every(item => current.items.some(line =>
+    line.sku === item.sku && line.variantId === item.variantId && line.quantity >= item.quantity));
+  const lines = preserved ? current.items : current.items.flatMap(line => {
+    const quantity = line.quantity - (purchased.find(item => item.sku === line.sku)?.quantity ?? 0);
+    return quantity ? [{ ...line, quantity }] : [];
+  });
+  const next = advance(current, lines, preserved ? current.quote : null, receipt + (preserved ? ':kept' : ':applied'));
+  persist(key, next, check);
+  check();
+  return { cart: cart(next), preserved };
 }
