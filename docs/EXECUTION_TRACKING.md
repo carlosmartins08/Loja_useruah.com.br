@@ -102,7 +102,7 @@ Após revisão independente e [CI da PR nº 6](https://github.com/carlosmartins0
 
 ### 29/12/2026 · V2.10.3 · Cobertura de D3 e continuidade
 
-A direção aceitou a prova local da V2.10.2 e autorizou uma única PR. O job obrigatório quality-and-smoke inclui `npm run test:mysql-runtime` antes da pré-integração. Os 12 testes usam driver simulado. Para o resultado remoto, consultar a execução do HEAD da PR. A prova local de recuperação permanece distinta do MySQL descartável da CI.
+A direção aceitou a prova local da V2.10.2 e autorizou uma única PR. O job obrigatório quality-and-smoke inclui `npm run test:mysql-runtime` antes da pré-integração. Os 16 testes usam driver simulado. Em f135fcc, os quatro casos novos reproduziram o fechamento do pool durante outra transação. A correção distingue espera local de falha da conexão. Uma aquisição tardia só é liberada. Em falha transitória durante a operação, o runtime descarta a conexão afetada e só fecha o pool retirado após a última liberação, sem repetir a escrita. A regressão local passou com commit e rollback. Para o resultado remoto, consultar a execução do HEAD da PR. A prova local de recuperação permanece distinta do MySQL descartável da CI.
 
 C1 aguarda autorização específica conforme o [limite de persistência](LOCAL_DOCKER_DATABASE_RUNBOOK.md#limite-para-c1). Preservar P3 da V2.9.2 sobre a apresentação dos tamanhos cadastrados. Integração sujeita a D1.
 

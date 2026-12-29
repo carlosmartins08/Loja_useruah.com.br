@@ -257,34 +257,69 @@ async function closePool(pool: Pool) {
 function guardPool(pool: Pool, uuid: string | null): RuntimePool {
   const ms = uuid ? 5000 : 30000;
 
-  function fail(error: unknown): never {
-    const safe = sanitize(error);
-    // An old request must never invalidate a newer generation.
-    if (ready === runtime && (transientCodes.has(safe.code) || safe.code === 'D3_IDENTITY_INVALID')) {
-      ready = null;
-      void closePool(pool);
-    }
-    throw safe;
+  let retired = false;
+  let leases = 0;
+
+  function retire(error: MysqlRuntimeError) {
+    if (!transientCodes.has(error.code) && error.code !== 'D3_IDENTITY_INVALID') return;
+    // Initialization owns cleanup until the validated pool is published.
+    if (ready !== runtime) return;
+    retired = true;
+    ready = null;
   }
 
   async function getConnection() {
+    if (retired) throw new MysqlRuntimeError('PROTOCOL_CONNECTION_LOST');
+    // Count pending acquisitions too. Only the final owner may close a retired pool.
+    leases++;
     let expired = false;
     let connection: PoolConnection | undefined;
+    let finished = false;
+    let failure: MysqlRuntimeError | undefined;
+
+    function finish(discard: boolean) {
+      if (finished) return;
+      finished = true;
+      try {
+        if (discard) connection?.destroy();
+        else connection?.release();
+      } finally {
+        leases--;
+        if (retired && leases === 0) void closePool(pool);
+      }
+    }
+
+    function fail(error: unknown): never {
+      const safe = sanitize(error);
+      if (!finished) {
+        failure = safe;
+        // Local queue expiry says nothing about the health of the shared pool.
+        if (!expired) retire(safe);
+        finish(true);
+      }
+      throw safe;
+    }
+
     try {
-      // Only queue acquisition. A late acquisition must never run a timed-out write.
       connection = await bounded<PoolConnection>(pool.getConnection().then((acquired) => {
         if (expired) acquired.release();
         return acquired;
       }), ms, () => { expired = true; });
+      if (retired) throw new MysqlRuntimeError('PROTOCOL_CONNECTION_LOST');
       const guarded = new Proxy(connection, {
         get(raw, key) {
+          if (key === 'release' || key === 'destroy') return () => finish(key === 'destroy');
           const method = Reflect.get(raw, key);
           if (!['query', 'execute', 'beginTransaction', 'commit', 'rollback'].includes(String(key))) return method;
           return async (...args: unknown[]) => {
+            if (finished) throw failure ?? new MysqlRuntimeError('PROTOCOL_CONNECTION_LOST');
             try {
-              return await bounded(Reflect.apply(method, raw, args) as Promise<unknown>, ms, () => raw.destroy());
+              return await bounded(Reflect.apply(method, raw, args) as Promise<unknown>, ms);
             } catch (error) {
-              fail(error);
+              const safe = sanitize(error);
+              if (key === 'rollback' || transientCodes.has(safe.code) ||
+                  (error as { fatal?: boolean } | null)?.fatal) fail(safe);
+              throw safe;
             }
           };
         },
@@ -301,7 +336,6 @@ function guardPool(pool: Pool, uuid: string | null): RuntimePool {
       }
       return guarded;
     } catch (error) {
-      connection?.release();
       return fail(error);
     }
   }

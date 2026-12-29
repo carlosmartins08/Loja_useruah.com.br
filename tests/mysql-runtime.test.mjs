@@ -221,3 +221,81 @@ test('port 33316 on a different host remains usable outside D3', async () => {
   Object.assign(env, { USERUAH_D3: '', DATABASE_URL: 'mysql://elsewhere.invalid:33316/example' });
   assert.ok(await getMysqlPool());
 });
+
+async function openTransaction(pool, state) {
+  const acquire = state.acquire;
+  const calls = [];
+  state.acquire = async () => ({
+    ...await acquire(),
+    async beginTransaction() { calls.push('begin'); },
+    async commit() { calls.push('commit'); },
+    async rollback() { calls.push('rollback'); },
+    destroy() { calls.push('destroy'); },
+    release() { calls.push('release'); },
+  });
+  const a = await pool.getConnection();
+  state.acquire = acquire;
+  await a.beginTransaction();
+  await a.execute('UPDATE A');
+  return async (finish) => {
+    assert.equal(state.closed, 0, 'pool ended during transaction A');
+    assert.deepEqual(calls, ['begin']);
+    await a[finish]();
+    assert.equal(state.closed, 0);
+    a.release();
+    assert.deepEqual(calls, ['begin', finish, 'release']);
+  };
+}
+
+for (const [finish, timeout] of [['commit', 30000], ['rollback', 5000]]) {
+  test(`acquisition timeout B preserves transaction A through ${finish} and releases B once`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { getMysqlPool, state, env } = fixture();
+    if (finish === 'commit') Object.assign(env, { USERUAH_D3: '', DATABASE_URL: 'mysql://localhost/example' });
+    const pool = await getMysqlPool();
+    const finishA = await openTransaction(pool, state);
+    const acquire = state.acquire;
+    let resume;
+    let releases = 0;
+    state.acquire = () => new Promise((resolve) => { resume = resolve; });
+    const failed = assert.rejects(pool.execute('INSERT B'), { code: 'ETIMEDOUT' });
+    t.mock.timers.tick(timeout);
+    await failed;
+    await finishA(finish);
+    state.acquire = acquire;
+    resume({ ...await acquire(), release() { releases++; } });
+    await setImmediate();
+    assert.equal(await getMysqlPool(), pool);
+    assert.deepEqual(await pool.query('SELECT after B'), [[]]);
+    assert.equal(releases, 1);
+    assert.equal(state.closed, 0);
+    assert.ok(!state.statements.includes('INSERT B'));
+  });
+}
+
+for (const code of ['ETIMEDOUT', 'ECONNRESET']) {
+  test(`operation B with ${code} cannot interrupt transaction A or reuse B`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { getMysqlPool, state } = fixture();
+    const pool = await getMysqlPool();
+    const finishA = await openTransaction(pool, state);
+    const b = await pool.getConnection();
+    const operation = state.operation;
+    state.operation = async () => {
+      if (code === 'ETIMEDOUT') return new Promise(() => {});
+      throw driverError(code);
+    };
+    const failed = assert.rejects(b.execute('INSERT B'), { code });
+    if (code === 'ETIMEDOUT') t.mock.timers.tick(5000);
+    await failed;
+    state.operation = operation;
+    await finishA('commit');
+    await assert.rejects(b.execute('UPDATE invalid B'));
+    b.release();
+    assert.equal(state.destroyed, 1);
+    assert.equal(state.closed, 1);
+    assert.equal(state.statements.filter((sql) => sql === 'INSERT B').length, 1);
+    assert.ok(!state.statements.includes('UPDATE invalid B'));
+    assert.deepEqual(await (await getMysqlPool()).query('SELECT recovered'), [[]]);
+  });
+}
