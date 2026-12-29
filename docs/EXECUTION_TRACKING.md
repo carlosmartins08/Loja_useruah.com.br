@@ -106,6 +106,22 @@ A direção aceitou a prova local da V2.10.2 e autorizou uma única PR. O job ob
 
 C1 aguarda autorização específica conforme o [limite de persistência](LOCAL_DOCKER_DATABASE_RUNBOOK.md#limite-para-c1). Preservar P3 da V2.9.2 sobre a apresentação dos tamanhos cadastrados. Integração sujeita a D1.
 
+### 29/12/2026 · V2.10.4 · Infraestrutura D3 encerrada
+
+- [PR nº 9](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/9) integrada sob D1. Main `0e34327fc083bb1654e824c407492d07096876e4`, pais ed46f5c e 56dca59, árvore `085230f167720d90300e41df1a0f3aaa8fc22b83`. Sete commits preservados, incluindo o encerramento da Missão I. Revisão técnica independente favorável.
+- [CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52511895144) e [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52513085969) aprovadas. Nos dois jobs, 16/16 testes de runtime simulados. O MySQL do runner é independente da prova local de recuperação da V2.10.2. A direção informou reprodução própria dos 16 casos nas duas versões, 12 aprovados e 4 falhas antes da correção, 16 aprovados sem falhas depois.
+- Mantido o aceite local do § 62, catálogo vazio na prova e aplicação D3 somente leitura. C1 requer autorização específica. Sem liberação comercial. Registro posterior ao merge mantido localmente.
+- Manutenção futura poderá avaliar caches, exportações e worktrees encerradas após verificar exclusividade e recuperação. Preservar provas locais, backups, volumes históricos e D3 operacional. Nenhuma exclusão nesta missão.
+
+### 29/12/2026 · V2.11.1 · C1 em revisão local
+
+Plano Mestre § 63. Partida em afed99f sobre 0e34327. Contrato 5a7d1d2, store f9d78f4, isolamento 5a674f5 e CI proposta 23a09fd. A API administrativa rejeita identificadores de grade e inicia revisão. O caminho de criação existente pode atualizar política de preço. A operação interna compartilha INSERT e leitura MySQL do catálogo, sem acionar autorização editorial, publicação ou atualização. Modelo D conforme Comercial 01 § 32.
+
+- Prova MySQL C1 no [runbook](LOCAL_DOCKER_DATABASE_RUNBOOK.md). Quatro migrações oficiais, rollback verificado em vazio e duas cargas concorrentes com um INSERT confirmado e uma equivalência. Repetição sem alteração. Um fixture-shirt em draft, v1–v4 recuperadas, UR-TEST-AR-G esgotada, leitura pública vazia pelo handler e cinco contagens comerciais zeradas. Assinatura antes e depois do reinício `74d91230be3fdc6b2cd657f009017895e9312e3bbeb959c36e834905622d5b88`. D3 manteve as seis contagens zeradas.
+- Revisão independente reproduziu a dupla decodificação de JSON e a ambiguidade de null. Driver com jsonStrings e regressões corrigiram ambas. Parecer favorável. Perda de confirmação simulada, sem repetição. Os testes locais cobrem contrato, isolamento, runtime, prontidão de compra, carrinho, catálogo, fronteira financeira e roteamento. Prova transacional do runner preparada com rollback, ainda sem CI remota.
+- Trabalho temporário sob responsabilidade da coordenação. A worktree evita interferência no Next da porta 3000 e no D3 da 3310. Sem clone ou backup paralelo. Cerca de 15 MB de arquivos, 690 MB de dependências, 170 MB de cache npm, 0,2 MB de cache TypeScript e 213 MiB no volume C1. Imagem compartilhada. Sem exportações. Registros de controle transitórios do launcher liberados ao sair. O Docker esgotou as redes automáticas, por isso foi reservada uma faixa livre exclusiva. Nenhuma rede preexistente removida.
+- Preservar evidências em Git e estado privado .c1 junto ao volume. Após integração e aceite, avaliar reaproveitamento em C2 mediante autorização e nova verificação de escopo, branch e permissões. Se dispensáveis, propor descarte específico após preservar dados exclusivos, comprovar recuperação e encerrar uso. Não remover automaticamente recursos. Próxima decisão limitada à publicação e CI.
+
 ## Histórico
 
 - [Ciclo de agosto de 2026](archive/EXECUTION_TRACKING_HISTORY_2026-08-03.md). O retrato anterior foi preservado integralmente.

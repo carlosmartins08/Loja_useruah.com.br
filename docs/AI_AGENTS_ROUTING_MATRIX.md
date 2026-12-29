@@ -1,11 +1,12 @@
 # AI Agents Routing Matrix
 
-Data de revisao: 2026-12-23
+Data de revisao: 2026-12-29
 
 ## Objetivo
 Traduzir a estrutura operacional de agentes deste projeto para uso real, sem criar duplicidade de autoridade e sem ignorar a frente ativa.
 
 ## Regra central
+O coordenador inclui a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em toda delegação. Cada subagente devolve o registro dos artefatos ou confirma que não criou temporários.
 Agente nao e enfeite de governanca.
 Agente existe para assumir responsabilidade clara em uma fase clara, com entrada, saida, limite e escalonamento definidos.
 

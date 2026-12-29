@@ -96,6 +96,16 @@ test('D3 rejects wrong target, password format, missing marker or fallback befor
   assert.equal(state.created, 0);
 });
 
+test('C1 cannot reach application bootstrap through the generic runtime', async () => {
+  for (const url of ['mysql://localhost:33317/example', 'mysql://localhost/useruah_c1_disposable',
+    'mysql://useruah_c1_writer@localhost/example']) {
+    const { getMysqlPool, env, state } = fixture();
+    Object.assign(env, { USERUAH_D3: '', DATABASE_URL: url });
+    await assert.rejects(getMysqlPool(), /C1_LAUNCHER_REQUIRED/);
+    assert.equal(state.created, 0);
+  }
+});
+
 test('wrong identity or migrations are permanent, and partial pools close', async () => {
   for (const field of ['uuid', 'dbUser', 'db', 'serverVersion', 'checksum', 'missing']) {
     const { getMysqlPool, state } = fixture();

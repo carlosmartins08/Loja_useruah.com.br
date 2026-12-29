@@ -10,5 +10,8 @@ tsconfig.tsbuildinfo
 .env*
 !.env.example
 
+/.c1/
+/.c1-cache/
+/.c1-control.lock
 /.d3/
 /.d3-control.lock

@@ -71,7 +71,15 @@ async function run() {
   }
 
   const d3 = process.env.USERUAH_D3 === '1';
-  const config = parseMysqlUrl(d3 ? process.env.DATABASE_URL : envValue('DATABASE_URL'));
+  const c1 = process.env.USERUAH_C1 === '1';
+  const config = parseMysqlUrl(d3 || c1 ? process.env.DATABASE_URL : envValue('DATABASE_URL'));
+  if (c1) {
+    if (d3 || !/^mysql:\/\/useruah_c1_migrator:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_c1_disposable$/.test(process.env.DATABASE_URL) ||
+        !process.env.USERUAH_C1_UUID || process.env.PAYMENT_PERSISTENCE !== 'mysql') throw new Error('c1_invalid_destination');
+  } else if (process.env.USERUAH_C1 || config.database.toLowerCase() === 'useruah_c1_disposable' ||
+             config.user.toLowerCase().startsWith('useruah_c1_') || config.port === 33317) {
+    throw new Error('c1_launcher_required');
+  }
   if (d3) {
     if (config.host !== '127.0.0.1' || config.port !== 33316 || config.database !== 'useruah_d3_disposable' ||
         config.user !== 'useruah_d3_migrator' || !process.env.USERUAH_D3_UUID ||
@@ -81,13 +89,14 @@ async function run() {
   }
   const connection = await mysql.createConnection(config);
   try {
-    if (d3) {
+    if (d3 || c1) {
+      const profile = c1 ? 'c1' : 'd3';
       const [[row]] = await connection.query('SELECT DATABASE() db, CURRENT_USER() usr, @@server_uuid uuid, VERSION() v');
       if (row.db !== config.database || row.usr !== config.user + '@%' || row.v !== '8.4.9' ||
-          row.uuid !== process.env.USERUAH_D3_UUID) throw new Error('d3_server_mismatch');
+          row.uuid !== (c1 ? process.env.USERUAH_C1_UUID : process.env.USERUAH_D3_UUID)) throw new Error(profile + '_server_mismatch');
       // Connection-scoped lock released by end(), including on DDL failure.
-      const [[lock]] = await connection.query("SELECT GET_LOCK('useruah_d3_migrations', 0) acquired");
-      if (lock.acquired !== 1) throw new Error('d3_migration_busy');
+      const [[lock]] = await connection.query('SELECT GET_LOCK(?, 0) acquired', ['useruah_' + profile + '_migrations']);
+      if (lock.acquired !== 1) throw new Error(profile + '_migration_busy');
     }
     await connection.execute(
       `CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -123,6 +132,6 @@ async function run() {
 }
 
 run().catch((error) => {
-  console.error(JSON.stringify({ status: 'FAIL', database: 'mysql', error: process.env.USERUAH_D3 === '1' ? 'd3_migration_failed' : String(error) }, null, 2));
+  console.error(JSON.stringify({ status: 'FAIL', database: 'mysql', error: process.env.USERUAH_C1 ? 'c1_migration_failed' : process.env.USERUAH_D3 === '1' ? 'd3_migration_failed' : String(error) }, null, 2));
   process.exit(1);
 });

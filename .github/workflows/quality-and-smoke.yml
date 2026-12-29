@@ -202,6 +202,9 @@ jobs:
       - name: MySQL Runtime Tests
         run: npm run test:mysql-runtime
 
+      - name: Synthetic Catalog Contract Tests
+        run: npm run test:c1
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge
@@ -217,6 +220,7 @@ jobs:
           # Reject external databases and non-QA names before executing DDL.
           node -e "const u = new URL(process.env.DATABASE_URL); if (u.protocol !== 'mysql:' || u.hostname !== '127.0.0.1' || u.port !== '3306' || u.pathname !== '/useruah_ci') process.exit(1)"
           npm run db:migrate:mysql
+          node scripts/qa/qa-c1-ci.mjs
 
       - name: Build
         env:

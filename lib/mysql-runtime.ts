@@ -185,6 +185,12 @@ function sanitize(error: unknown) {
 
 function d3Identity() {
   const url = process.env.DATABASE_URL ?? '';
+  // C1 is CLI-only. Never let its credentials or endpoint reach the legacy bootstrap.
+  const candidate = parseDatabaseUrl();
+  if (process.env.USERUAH_C1 || candidate?.database.toLowerCase() === 'useruah_c1_disposable' ||
+      candidate?.user.toLowerCase().startsWith('useruah_c1_') || candidate?.port === 33317) {
+    throw new MysqlRuntimeError('C1_LAUNCHER_REQUIRED');
+  }
   if (process.env.USERUAH_D3 !== '1') {
     const config = parseDatabaseUrl();
     if ((config?.host === '127.0.0.1' && config.port === 33316) || config?.database === 'useruah_d3_disposable' || config?.user === 'useruah_d3_app') {

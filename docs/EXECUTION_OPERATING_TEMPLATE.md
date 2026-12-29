@@ -1,9 +1,18 @@
 # Execution Operating Template (Anti-retrabalho)
 
-Data de revisao: 2026-06-09
+Data de revisao: 2026-12-29
 
 ## Objetivo
 Executar com foco, sem tarefa incompleta, sem conflito entre documentacao e codigo, e sem patch iniciado por impulso.
+
+## Armazenamento
+
+Em cada missão, o responsável e os subagentes registram na entrega os temporários criados, a finalidade, o tamanho quando mensurável, a retenção necessária e a condição objetiva de descarte. Antes de copiar, verificar se há backup equivalente íntegro e recuperável. Evitar cópias integrais e justificar as necessárias. Consolidar oportunidades de recuperação de espaço após o aceite e encaminhar exclusões para manutenção autorizada.
+
+- Patrimônio histórico exclusivo permanece preservado até decisão expressa. Manter backups de recuperação até haver substituto com restauração comprovada e prazo cumprido.
+- Reter evidências técnicas enquanto sustentarem decisões ou auditorias. Exportações temporárias podem ser candidatas após validação do destino e fim do uso.
+- Caches reconstruíveis e dependências reinstaláveis podem ser avaliados após confirmar reconstrução, lockfile, disponibilidade das fontes e ausência de uso ativo.
+- Para worktrees e branches encerradas, comprovar integração ou preservação de todo trabalho exclusivo, inclusive arquivos locais. Recursos Docker descartáveis exigem identidade, isolamento, fim de uso e confirmação de ausência de dados únicos. Nunca presumir que um volume histórico é descartável.
 
 ## Como usar
 1. Escolher 1 dominio ativo da semana (WIP 1), conforme `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`, `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` e `docs/DOCS_CLASSIFICATION.md`.
