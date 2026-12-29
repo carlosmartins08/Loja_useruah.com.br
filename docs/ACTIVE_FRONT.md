@@ -1,21 +1,21 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.11.3 · 03A C1 aceita
+Revisão de 29/12/2026 · V2.12 · 03A C2 em revisão local
 Branch: `feat/c2-experimental-storefront`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 e C1 aceitas. PR 10 integrada em 87cd4b1 com CI 52523476077 aprovada.
+Missão I encerrada. D3 e C1 aceitas. PR 10 integrada em 87cd4b1 com CI 52523476077 aprovada. C2 implementada e validada localmente em useruah-c1, em revisão sem publicação ou aceite.
 
 ## Proximo passo exato
-Exceção local restrita à curadoria e vitrine C2 conforme Plano Mestre § 64. Sem publicação de código, K1, K2 ou D4 operacional. G1 e GATE-10 pendentes, GATE-11 aberto. Compra suspensa.
+Inspecionar C2 e decidir autorização de push, PR e CI para o HEAD revisado conforme D1. Sem K1, K2 ou D4 operacional. Compra suspensa.
 
 ## Limites da retomada
-- H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, sem ligação com a loja. O MySQL descartável da CI não autoriza persistência local.
+- H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
 - Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) §§ 60.3–60.5. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes. O identificador de continuidade preserva o roteamento. Exceção C1 encerrada. C2 restrita ao § 64.
-- Compras públicas bloqueadas. D3 comprovada no [ambiente isolado](LOCAL_DOCKER_DATABASE_RUNBOOK.md), conforme Plano Mestre § 62. C1 usa MySQL independente conforme § 63. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
+- Compras públicas bloqueadas. D3 comprovada no [ambiente isolado](LOCAL_DOCKER_DATABASE_RUNBOOK.md), conforme Plano Mestre § 62. C2 compartilha a instância C1 com base, usuário e controle próprios conforme § 64. D4 exige termos aplicáveis, proteções comprovadas e autorização do pedido isolado sem cobrança. Preservar volume histórico e aplicação paralela.
 - Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
 
 ## Histórico até novembro de 2026

@@ -15,8 +15,17 @@ Na worktree temporária `useruah-c1`, branch `feat/c1-isolated-synthetic-catalog
 - Para retomar, `npm run c1:status` verifica identidade, grants, esquema, cinco tabelas vazias e zero ou um rascunho. `npm run c1:verify` exige o rascunho e verifica a leitura real com S1/S2 e ocultação pública. Não inicia Next.
 - Somente em preparação autorizada, `npm run c1:up` reserva recursos próprios, aplica 001–004 pelo migrador e separa leitor e carregador. Preservar .c1 privada e o volume juntos. Se o Compose falhar antes de criar o contêiner, corrigir a causa antes de retomar a reserva identificada. Parar em caso de divergência.
 - `npm run c1:seed` insere uma vez ou confirma equivalência. `npm run c1:stress` testa concorrência e, se vazio, rollback inicial. O carregador só lê e insere em catalog_items. Colisão divergente interrompe a carga. Commit ambíguo exige reconciliação por outra conexão. Nunca repetir escrita às cegas.
-- `npm run c1:restart` reinicia só o MySQL C1. Comparar a assinatura de `c1:verify` antes e depois. Sem fallback local. A aplicação D3 continua separada e o bootstrap genérico recusa o destino C1.
+- Desde C2 o MySQL de C1 hospeda também a vitrine. Não executar `npm run c1:restart` durante seu uso. Comparar a assinatura de `c1:verify` antes e depois. Sem fallback local. A aplicação D3 continua separada e o bootstrap genérico recusa o destino C1.
 - Não usar referências fictícias para publicação ou produção. Preservar os volumes históricos `loja_useruahcombr_mysql_data` e `useruah_db2_history_20261222`. Não usar comandos de remoção ou limpeza global.
+
+### C2 · Vitrine experimental
+
+Plano Mestre § 64. Na mesma worktree, branch `feat/c2-experimental-storefront`. O [launcher](../scripts/db/c2.mjs) exige Docker local, identidade C1 verificada, nenhuma configuração herdada de banco e estado privado correspondente. O serviço 33317 contém dois bancos. C1 fica em draft. C2 usa `useruah_journey_disposable`, contas segregadas, migrações 001–004 sem alteração e nenhum acesso comercial pela conta da aplicação.
+
+1. `npm run c2:status` valida esquema, grants e cardinalidades. O destino já foi provisionado. `npm run c2:provision` é exclusivo da primeira preparação autorizada, recusa recursos existentes. Divergência exige parar e reconciliar a identidade, sem recriar, apagar ou trocar credenciais.
+2. Confirmar a porta livre antes de `npm run c2:app`. Se estiver ativa, usar o processo verificado. Inspecionar [vitrine](http://127.0.0.1:3311/shop) e [peça](http://127.0.0.1:3311/product/fixture-shirt) em perfil isolado. Usar o IP literal. Reiniciar apenas o Next C2 em caso de interrupção. A aplicação não autoriza compra.
+3. `npm run test:c2` cobre contratos locais. `npm run c2:qa` exige Chromium local e autorização de curadoria. Em destino vazio prepara a peça e a revisão em transação, comprova invisibilidade, aprova com administrador sintético e publica por curadoria. Em destino publicado não republica. A oferta vence em 24 h a partir da criação. Expirada, a tela retira o preço e o teste de disponibilidade deve falhar. Não alterar o relógio do servidor, prorrogar ou reinserir automaticamente.
+4. Manter .c1 privada junto ao volume compartilhado. .c2-store contém auditoria sintética, .c2-evidence guarda capturas locais. Não comitar esses diretórios, .next-c2 ou alterações geradas por Next em next-env.d.ts e tsconfig.json. Verificar cada diferença antes de restaurar apenas a geração automática. Encerrar uso experimental no aceite ou diante de incompatibilidade material.
 
 ### Preparação e uso no Windows
 
