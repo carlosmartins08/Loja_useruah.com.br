@@ -177,7 +177,7 @@ async function launch(state){
   console.log('http://127.0.0.1:3310 PID',active().pid);
 }
 async function control(){
-  check(['up','status','stop','db-stop','db-start'].includes(action),'ação inválida');
+  check(['up','status','app','restart','stop','db-stop','db-start','app-stop'].includes(action),'ação inválida');
 
   if(!existsSync('.d3')){
     check(action==='up','prepare com d3:up');

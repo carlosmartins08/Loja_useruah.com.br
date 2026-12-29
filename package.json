@@ -21,9 +21,12 @@
   "scripts": {
     "d3:up": "node scripts/db/d3.mjs up",
     "d3:status": "node scripts/db/d3.mjs status",
+    "d3:app": "node scripts/db/d3.mjs app",
+    "d3:restart": "node scripts/db/d3.mjs restart",
     "d3:stop": "node scripts/db/d3.mjs stop",
     "d3:db-stop": "node scripts/db/d3.mjs db-stop",
     "d3:db-start": "node scripts/db/d3.mjs db-start",
+    "d3:app-stop": "node scripts/db/d3.mjs app-stop",
     "dev": "next dev",
     "build": "node --trace-uncaught scripts/build.mjs",
     "start": "next start",
