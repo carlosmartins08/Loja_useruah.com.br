@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import mysql from 'mysql2/promise';
@@ -73,16 +74,29 @@ async function run() {
   const cart = process.argv[2]?.startsWith('k-');
   const server = await verifiedC2Host(cart);
   if(action==='provision') await provision(server);
+  const { proof, state } = await verifyC2(server);
+  launchC2(server, proof, state, cart, action);
+}
+
+export async function verifyC2(server) {
   check(existsSync(localState),'execute provision');
   const state = JSON.parse(readFileSync(localState,'utf8'));
   check(state.uuid===server.uuid && [state.app,state.migrator,state.session].every(key=>/^[a-f0-9]{64}$/.test(key)), 'estado invalido');
   await verify(server,state,'app');
   const proof = await verify(server,state,'migrator');
+  return { proof, state };
+}
+
+export function launchC2(server, proof, state, cart, action) {
   console.log(JSON.stringify({status:'PASS', database, port:server.port, c1:server.c1Counts, counts:proof.counts,
     migrations:proof.migrations.map(m=>m.version)}));
   if(action!=='app' && action!=='qa') return;
   const env = {...environment(server,state,'app'), NODE_ENV:'development', QA_NEXT_DIST_DIR:'.next-c2',
     USERUAH_K:cart?'1':'0', AUTH_SESSION_SECRET:state.session, RBAC_ACTIVE:'true', ALLOW_HEADER_ACTOR_FALLBACK:'false', NEXT_TELEMETRY_DISABLED:'1'};
+  launchLocal(env, action);
+}
+
+export function launchLocal(env, action='app') {
   const args = action==='app'
     ? ['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3311']
     : ['scripts/qa/qa-c2.mjs'];
@@ -91,7 +105,7 @@ async function run() {
   child.on('exit',code=>{ process.exitCode=code??1; });
 }
 
-run().catch(error=>{
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(error=>{
   console.error(/^C[12]: /.test(error.message) ? error.message : 'C2: falha '+(error.code??error.status??'interna')+
     ' em '+(error.stack?.match(/c2\.mjs:\d+/)?.[0]??'controle'));
   process.exitCode=1;

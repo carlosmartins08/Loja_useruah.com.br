@@ -187,6 +187,15 @@ const c2Database = 'useruah_journey_disposable';
 
 export function isC2Database() {
   const candidate = parseDatabaseUrl();
+  const p04 = process.env.USERUAH_04A === '1';
+  if (process.env.USERUAH_04A !== undefined || candidate?.user.toLowerCase().startsWith('useruah_04a_') ||
+      candidate?.database.toLowerCase() === 'useruah_04a_disposable') {
+    if (!p04 || process.env.USERUAH_K !== '1' || process.env.USERUAH_C2 !== '1' ||
+        process.env.RBAC_ACTIVE !== 'true' || process.env.ALLOW_HEADER_ACTOR_FALLBACK !== 'false' ||
+        !/^mysql:\/\/useruah_04a_app:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
+      throw new MysqlRuntimeError('P04_CONFIGURATION_INVALID');
+    }
+  }
   if (!process.env.USERUAH_C2 && !process.env.USERUAH_C2_UUID &&
       candidate?.database.toLowerCase() !== c2Database && !candidate?.user.toLowerCase().startsWith('useruah_c2_')) return false;
   if (process.env.USERUAH_C2 !== '1' || process.env.USERUAH_C1 || process.env.USERUAH_D3 ||
@@ -195,7 +204,7 @@ export function isC2Database() {
       process.env.PAYMENT_PERSISTENCE !== 'mysql' ||
       !/^[a-f0-9]{64}$/.test(process.env.AUTH_SESSION_SECRET ?? '') ||
       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(process.env.USERUAH_C2_UUID ?? '') ||
-      !/^mysql:\/\/useruah_c2_app:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
+      !p04 && !/^mysql:\/\/useruah_c2_app:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
     throw new MysqlRuntimeError('C2_CONFIGURATION_INVALID');
   }
   return true;
@@ -279,7 +288,7 @@ async function closePool(pool: Pool) {
   }
 }
 
-function guardPool(pool: Pool, uuid: string | null, c2: boolean): RuntimePool {
+function guardPool(pool: Pool, uuid: string | null, c2: boolean, user: string): RuntimePool {
   const ms = uuid ? 5000 : 30000;
 
   let retired = false;
@@ -355,7 +364,7 @@ function guardPool(pool: Pool, uuid: string | null, c2: boolean): RuntimePool {
         );
         const row = rows[0];
         if (row?.uuid !== uuid || row.db !== (c2 ? c2Database : 'useruah_d3_disposable') ||
-            row.dbUser !== (c2 ? 'useruah_c2_app@%' : 'useruah_d3_app@%') || row.serverVersion !== '8.4.9') {
+            row.dbUser !== (c2 ? user + '@%' : 'useruah_d3_app@%') || row.serverVersion !== '8.4.9') {
           throw new MysqlRuntimeError(c2 ? 'C2_IDENTITY_INVALID' : 'D3_IDENTITY_INVALID');
         }
       }
@@ -400,7 +409,7 @@ async function initialize(config: NonNullable<ReturnType<typeof parseDatabaseUrl
     });
     let readOnly = true;
     try {
-      const runtime = guardPool(pool, uuid, c2);
+      const runtime = guardPool(pool, uuid, c2, config.user);
       const connection = await runtime.getConnection();
       try {
         if (uuid) {
