@@ -1,14 +1,14 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.14.4 · [consolidação operacional](LOCAL_DOCKER_DATABASE_RUNBOOK.md) em useruah-c1. Conferir integração no GitHub. 04A encerrada.
-Branch: `fix/local-development-bootstrap`
+Revisão de 29/12/2026 · V2.14.4 · Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
+Branch: `main`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Main f5e67ec, CI 52635577912 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Progresso de 14/17 no piloto e 14/26 no geral.
+Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Onda 1 integrada na PR 14, main 824a012, CI 52650394483 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Progresso de 14/17 no piloto e 14/26 no geral.
 
 ## Proximo passo exato
-V2.14.4 · Conferir PR operacional, CI e D1 antes da segunda onda visual. Exigir prévia e aceite da direção antes da PR visual. Próxima etapa funcional 04B. Aguardar decisão sobre recuperação sem chave e isolamento por execução, além de autorização para F1–F3. Preservar pedido, aceite e chave. Sem consulta ao banco local, serviços, compra pública, cobrança, fabricação ou contato externo.
+V2.14.5 · Onda 2A — Design System Vivo e biblioteca de componentes reais. Aguardar autorização. Depois V2.14.6 · Onda 2B — recuperação e unificação do frontend aprovado, com prévia e aceite estético da direção. V2.15 · F1, F2 e F3 — conclusão do piloto experimental (04B). Aguardar decisão sobre recuperação sem chave e isolamento por execução, além de autorização para F1–F3. Preservar pedido, aceite e chave. Sem consulta ao banco local, serviços, compra pública, cobrança, fabricação ou contato externo.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.

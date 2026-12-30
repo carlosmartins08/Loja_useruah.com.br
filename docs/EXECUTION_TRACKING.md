@@ -1,5 +1,12 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.4 · Encerramento da Onda 1 · 29/12/2026
+
+- Direção · informou conferência independente dos identificadores, proteções, atalhos, aplicação ativa, 25 capturas e 18 testes automatizados. É confirmação adicional do mesmo conjunto de evidências, sem somar novamente os casos.
+- Agentes · [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14), [CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52647783165), merge de teste b1644642d27f1a8d0d262c59014fb4268611ee78. D1 autorizado com regras 30169264 e 30286240 ativas. Merge definitivo `824a012637dd510b341c3ab108dcd3295d09b6ca` com pais `f5e67ecd81347127ab399727b1cc08cc1bea5e94` e `ca5156db0aaf2fd2ecb9dc9c7140af45878896cb`. Árvore `ae17c138af558fcf802a97b8bf28f3fb293d7717`. Cinco commits preservados.
+- [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52650394483) · 535 testes aprovados incluindo 18 visuais e 7 de fronteira financeira. MySQL descartável, isolamento, rollback, build (93 páginas), inicialização, rotas e vitrine aprovados. Nenhuma autorização comercial derivada dessa prova.
+- Revisão local · 25 PNG conferidos contra o manifesto, hash do ZIP conferido sem extração. Ver [decisão visual](almanaque/07-RECURSOS-VISUAIS.md). Manter os originais, o primeiro pedido experimental e as exceções encerradas. Sem avanço no cronograma ou nova publicação documental.
+
 ## V2.14.4 · Onda operacional · 29/12/2026
 
 Em 3e12314, 25 PNG locais (3.007.506 bytes) com SHA-256 verificado em `.c2-evidence/v2144-reference/manifest.json`. Chromium pt-BR, escala 1, movimento reduzido. Início, vitrine, produto, lateral e carrinho de visitante em 360×800, 390×844, 768×1024, 1280×800 e 1440×960. Peça preta M na lateral e no carrinho, oferta sintética ativa. Manter até aceite e substituição comprovada. Capturas anteriores de C2 têm outro cabeçalho. A Home histórica requer reprodução identificada. Aceite estético pendente.

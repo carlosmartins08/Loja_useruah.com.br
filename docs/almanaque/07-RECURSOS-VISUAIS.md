@@ -2,6 +2,10 @@
 
 ## Referência para a reconciliação visual
 
+Decisão da direção no encerramento da Onda 1 · um projeto oficial, um frontend compartilhado, uma identidade visual e uma biblioteca de componentes reais dentro do produto. Preservar a engenharia atual. Não criar outra aplicação para o Design System.
+
+A referência visual determinada é `lumina-_-intelligent-light-systems.zip`, SHA-256 `8a937109441bbc525277450438fc256946befe072bcc1a03369ea23ff0bfd688`, conferido no arquivo local em Downloads. Aplicar apenas a orientação visual, sem importar regras de negócio antigas. As 25 capturas de 3e12314 registram o estado anterior à recuperação estética e não representam aceite visual.
+
 Os componentes de Home, Hero e navegação foram preservados entre 88804f9 e 3e12314. A composição alternativa em 3311 ignora parte deles. Ver [contrato](../DESIGN.md) e [evidências](../EXECUTION_TRACKING.md). Confirmar finalidade e direitos de cada recurso antes de exibir. Uma captura antiga sem contexto não estabelece aprovação da direção.
 
 ## Quando a imagem de um produto falha

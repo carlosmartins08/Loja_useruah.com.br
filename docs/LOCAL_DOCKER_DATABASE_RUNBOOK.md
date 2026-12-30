@@ -9,6 +9,7 @@
 
 ### Versão e transição
 - `npm run dev:remote` consulta somente o SHA da main em origin. Saída 0 indica igualdade com a main local, 1 indica diferença e 2 indica consulta inconclusiva. A consulta é opcional e independente da partida offline.
+- A partir do fechamento da PR 14, a entrada diária oficial é http://127.0.0.1:3311 na main de `useruah-c1`. A branch `fix/local-development-bootstrap` fica preservada como referência. Não iniciar a aplicação histórica em 3000.
 - Após integração autorizada por D1, verificar árvore, ancestrais e CI da main. Parar o visual, conferir checkout limpo e disponibilidade da main nas worktrees. Atualizar as referências sob autorização, trocar manualmente para main e avançar somente por fast-forward até o SHA validado. Preservar a branch anterior. Conferir os quatro atalhos, versão no terminal, status e navegador. Se houver divergência, interromper e preservar referências e dados. A prévia da reconciliação visual exigirá uma janela própria após D1.
 - Em VISUAL_DB_START_UNCERTAIN, o banco pode estar ativo. Conferir identidade, instante de partida e clientes antes de qualquer ação. Não iniciar o contêiner por outro processo durante a partida ou parada. O bloqueio local coordena apenas processos participantes, e a inspeção Docker não é atômica com a operação.
 
