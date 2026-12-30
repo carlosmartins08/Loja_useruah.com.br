@@ -1,6 +1,6 @@
 # DESIGN.md - Contrato de Design do Produto
 
-Data de revisao: 2026-05-30
+Data de revisao: 2026-12-29
 Owner: Produto + Design + Engenharia
 
 ## 1) Objetivo
@@ -10,6 +10,12 @@ Garantir consistencia de experiencia em todo o projeto Use Ruah, preservando:
 - coerencia entre papeis (customer, artist, supplier, admin, suporte, financeiro).
 
 Este documento define como desenhar e como validar o frontend antes de publicar.
+
+### Reconciliação visual · V2.14.5
+
+A rota local `/design-system` reúne exemplos dos componentes do produto. As escolhas tipográficas e os estilos de demonstração ficam sob `.ur-design`. A loja mantém seus estilos globais. Uma mudança em componente compartilhado exige revisão também nas rotas que o consomem.
+
+Da [referência preservada](almanaque/07-RECURSOS-VISUAIS.md), aproveitar o espaço em branco, a composição fotográfica assimétrica, o contraste entre título editorial e ação direta e o dourado pontual. Adaptar a escala para leitura no celular. Preservar os contratos atuais de navegação, acessibilidade e compra.
 
 ## 2) Principios de design (nao negociaveis)
 1. Clareza antes de efeito visual.

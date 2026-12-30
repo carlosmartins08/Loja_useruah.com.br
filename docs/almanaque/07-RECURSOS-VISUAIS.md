@@ -4,7 +4,9 @@
 
 Decisão da direção no encerramento da Onda 1 · um projeto oficial, um frontend compartilhado, uma identidade visual e uma biblioteca de componentes reais dentro do produto. Preservar a engenharia atual. Não criar outra aplicação para o Design System.
 
-A referência visual determinada é `lumina-_-intelligent-light-systems.zip`, SHA-256 `8a937109441bbc525277450438fc256946befe072bcc1a03369ea23ff0bfd688`, conferido no arquivo local em Downloads. Aplicar apenas a orientação visual, sem importar regras de negócio antigas. As 25 capturas de 3e12314 registram o estado anterior à recuperação estética e não representam aceite visual.
+A referência visual determinada é `lumina-_-intelligent-light-systems.zip`, SHA-256 `8a937109441bbc525277450438fc256946befe072bcc1a03369ea23ff0bfd688`, conferido na cópia preservada em `%LOCALAPPDATA%\UseRuah\references\lumina-8a937109\lumina-_-intelligent-light-systems.zip`. Aplicar apenas a orientação visual, sem importar regras de negócio antigas. As 25 capturas de 3e12314 registram o estado anterior à recuperação estética e não representam aceite visual.
+
+Na V2.14.5, comparar as proporções do Hero (retrato 3:4, paisagem e quadrado lateral) e do cartão 3:4 com a composição em `/design-system`. Usar imagens autorizadas do projeto. Descartar fotos Picsum, marcas de pagamento simuladas e ofertas fictícias do ZIP. As [fontes locais](../../app/design-system/fonts/README.md) têm procedência e licenças próprias.
 
 Os componentes de Home, Hero e navegação foram preservados entre 88804f9 e 3e12314. A composição alternativa em 3311 ignora parte deles. Ver [contrato](../DESIGN.md) e [evidências](../EXECUTION_TRACKING.md). Confirmar finalidade e direitos de cada recurso antes de exibir. Uma captura antiga sem contexto não estabelece aprovação da direção.
 

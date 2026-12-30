@@ -1,6 +1,6 @@
 # Design System - Navigation and Overlays
 
-Data de revisao: 2026-05-30
+Data de revisao: 2026-12-29
 Owner: Produto + Design + Engenharia Frontend
 
 ## 1) Objetivo
@@ -43,6 +43,7 @@ Regras:
 - Nunca usar breadcrumb para substituir titulo da pagina.
 
 ## 6) Cart drawer e overlays
+- Na amostra de `/design-system`, usar a [entrada de 320 ms](DESIGN_SYSTEM_MOTION_GRID_TYPE.md) e conferir abertura por teclado, contenção e retorno do foco e fechamento por Esc. O exemplo local não altera a navegação global.
 - Overlay padrao em `z-overlay`.
 - Drawer em `z-drawer`.
 - Largura:

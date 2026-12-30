@@ -1,5 +1,13 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.5 · Onda 2A local · 29/12/2026
+
+- Base oficial 824a012, fechamento documental 878039b preservado. `feat/living-design-system` na D3, sem banco. [Operação da prévia](LOCAL_DOCKER_DATABASE_RUNBOOK.md) e [referência preservada](almanaque/07-RECURSOS-VISUAIS.md). Compra suspensa. Sem execução de 04B.
+- [Galeria](../app/design-system/Gallery.tsx) · 15 seções, dados de demonstração e relógio fixo. A prova de composição usa ilustração. Aceites estético e fotográfico pendentes. A direção precisa avaliar a primeira composição antes da publicação. Só aplicar a linguagem às demais telas em 2B autorizada. Navegação da loja, galeria de mídia completa, sessão e reconfirmação continuam sob os fluxos de origem.
+- Validação local · `npm run check`, `qa:typography`, `test:visual` (18), `test:design`, C2, K1, K2, 04A simulada, prontidão de compra e fronteira financeira. O teste de Home mantém a ligação com ProductCard e os estados vazio e erro. O renderer C2 passou a executar também os filhos extraídos e verifica o SKU enviado. Build de 94 páginas e HTTP 404 em produção local. O verificador UTF-8 encontrou um status operacional ignorado em D3. Agora preserva as pastas locais de D3 e do cache da prévia quando não há conteúdo rastreado nelas.
+- [QA no navegador](../scripts/qa/qa-design-system.mjs) · 360, 390, 768, 1280 e 1440 px. Inspeção das fontes por glifos, seleção, expiração, indisponibilidade, quantidade, resumo, diálogos, foco e isolamento. A redução de duas peças para uma desabilitava o botão com foco. O foco passa à quantidade. Revisão independente corrigiu links por fragmento, acesso direto à peça e identificação do perfil visual.
+- Em prévia limpa, `npm run qa:design-system -- --capture` identifica cinco imagens e manifesto em `.tmp-browser-shots/v2145-<SHA>/`. Comparar somente com referência aceita no mesmo navegador, dimensões e escala. Preservar as 25 capturas anteriores. Estimativa adicional local de 1,22 MB para fontes e licenças, 0,99 MB para o ZIP privado e cerca de 140 MB de cache regenerável, variável. Após a parada e o aceite, somente cache e diagnósticos transitórios podem ser dispensados conforme a política de armazenamento.
+
 ## V2.14.4 · Encerramento da Onda 1 · 29/12/2026
 
 - Direção · informou conferência independente dos identificadores, proteções, atalhos, aplicação ativa, 25 capturas e 18 testes automatizados. É confirmação adicional do mesmo conjunto de evidências, sem somar novamente os casos.

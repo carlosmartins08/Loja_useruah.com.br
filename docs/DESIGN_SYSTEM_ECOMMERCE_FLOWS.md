@@ -1,6 +1,6 @@
 # Design System - Ecommerce Flows
 
-Data de revisao: 2026-05-30
+Data de revisao: 2026-12-29
 Owner: Produto + Design + Engenharia Frontend
 
 ## 1) Objetivo
@@ -12,6 +12,10 @@ Padronizar fluxos visuais e estados de produto, carrinho e checkout para evitar 
 - `cart`
 - `checkout`
 - `success`
+
+### Exemplos em `/design-system` · V2.14.5
+
+Reutilizar `Card`, `VariantControls`, `QuantityControls` e `CartSummary` de [DesignCommerce](../components/commerce/DesignCommerce.tsx). Os dois últimos vêm de `KCart`. Para campos e ações, usar `TextField` e `ActionButton` de `components/shared/FormControls`. Verificar seleção, indisponibilidade, quantidade e total também nas telas consumidoras. Manter preços, descontos, frete e estoque sob as regras do produto. Demonstrações locais não comprovam uma compra completa.
 
 ## 3) PDP (pagina de produto)
 Estados obrigatorios:

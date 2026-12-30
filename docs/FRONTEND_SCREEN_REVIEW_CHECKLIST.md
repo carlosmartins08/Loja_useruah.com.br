@@ -1,6 +1,6 @@
 # Frontend Screen Review Checklist (Oficial)
 
-Data de revisao: 2026-05-23
+Data de revisao: 2026-12-29
 Owner: Produto + Frontend + QA
 
 ## Objetivo
@@ -75,6 +75,7 @@ Padronizar revisao de tela para evitar regressao visual, quebra funcional, falha
   - `npm run qa:exceptions`
 
 ## Evidencia minima por revisao de tela
+- [ ] Em `/design-system`, comparar com a [referência preservada](almanaque/07-RECURSOS-VISUAIS.md), conferir as fontes efetivamente carregadas, contraste, toque, teclado e movimento reduzido. Verificar separadamente as rotas consumidoras dos componentes compartilhados e o isolamento de `.ur-design`.
 - [ ] Aceite visual — identificar a referência e registrar diferenças, decisão e pendências. Para cada captura, informar versão, ambiente, rota, estado, perfil e largura. Na reconciliação, registrar a decisão da direção ou indicar que está pendente.
 - [ ] Aceite funcional — registrar fluxo, resultado esperado e observado, acesso e acessibilidade, com evidências e limites da validação.
 - [ ] Evidencia de comandos executados e status.

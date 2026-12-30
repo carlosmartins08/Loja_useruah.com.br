@@ -1,5 +1,7 @@
 ﻿# Changelog Governance (Decisoes Arquiteturais e Operacionais)
 
+29/12/2026 · V2.14.5 · Avaliar a identidade visual em uma rota local da própria aplicação, com componentes da loja e dados sintéticos. O modo de trabalho identifica a base. Só o modo de revisão com checkout limpo gera capturas versionadas por SHA. Aprovação estética e autorização de publicação cabem à direção. Ver [operação](LOCAL_DOCKER_DATABASE_RUNBOOK.md) e [evidências](EXECUTION_TRACKING.md).
+
 29/12/2026 · V2.14.4 · Exigir checkout limpo e monitorado para evitar que o SHA identifique conteúdo alterado. Institucionalizar test:visual. A validação funcional da composição simplificada não comprova fidelidade. [DESIGN §14](DESIGN.md) e checklist passam a separar os aceites. A recuperação visual requer outra PR após D1 da onda operacional.
 
 V2.14.3 · Inicialização visual limitada ao checkout preparado com leitor próprio em C2. Preservar o histórico, as exceções encerradas e D1. Ver [operação e recuperação](LOCAL_DOCKER_DATABASE_RUNBOOK.md).

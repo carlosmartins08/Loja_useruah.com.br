@@ -1,6 +1,6 @@
 # Typography UX/UI Checklist
 
-Data de revisao: 2026-05-24  
+Data de revisao: 2026-12-29
 Owner: Produto + Design + Engenharia
 
 ## Regra geral
@@ -13,6 +13,10 @@ Owner: Produto + Design + Engenharia
 - Contraste AA em texto funcional.
 - No maximo 2 familias tipograficas por tela.
 - Nada de paragrafo longo em caixa alta.
+
+## Biblioteca local · V2.14.5
+
+Em `/design-system`, usar Inter de 400 a 700 para leitura e controles e Instrument Serif 400, normal ou itálico, para títulos editoriais. Evitar negrito sintético. Reservar JetBrains Mono para a amostra técnica ao lado de Inter, sem serif nessa composição. Quando a página combinar serif e sans, manter os metadados em Inter. As faixas dos arquivos variáveis podem exceder os pesos de uso. Conferir [configuração local](../app/design-system/fonts.ts) e [origens, licenças e hashes](../app/design-system/fonts/README.md).
 
 ## Home
 - Hero com impacto (display) e CTA claro.

@@ -1,5 +1,13 @@
 # 08 · Jornadas e contratos
 
+## V2.14.5 · Inspeção da interface
+
+Na [galeria](../../app/design-system/Gallery.tsx), selecione uma cor e um tamanho, altere a quantidade e abra o carrinho simulado. Os controles compartilhados mostram estados da interface com dados locais. Recarregar a página reinicia a demonstração. Essa interação não consulta estoque, autentica um cliente, grava o carrinho da loja ou cria pedidos. Para verificar essas regras, siga as jornadas específicas abaixo.
+
+O [controle de acesso](../../lib/design-system-access.ts) restringe a página aos perfis locais autorizados. Na prévia em 3312, o [inicializador](../../scripts/ops/dev-design-system.mjs) e o [middleware](../../middleware.ts) limitam o acesso à galeria, aos arquivos estáticos necessários e à atualização em desenvolvimento. O [layout](../../app/layout.tsx) dispensa os providers comerciais na galeria. As demais rotas do perfil visual em 3311 conservam seus contratos próprios.
+
+Registre o modo e o SHA ao relatar uma diferença. Em **Trabalho local**, descreva também as alterações pendentes. Os [testes de isolamento](../../tests/design-access.test.mjs) verificam o acesso e a separação dos perfis. A aprovação visual exige revisão da direção. Consulte a [operação local](../LOCAL_DOCKER_DATABASE_RUNBOOK.md) e os [recursos visuais](07-RECURSOS-VISUAIS.md).
+
 ## C1 · Rascunho experimental
 
 A [fixture C1](../../tests/fixtures/catalog-c1.mjs) mantém vendedor, fabricante e fornecedor separados no piloto D2. O modelo D do Comercial 01 § 32 admite configurações futuras sujeitas a comprovação por função. A leitura do rascunho alimenta S1 e S2 com relógio de ensaio, três variantes disponíveis e areia G esgotada. Os direitos de exibir e imprimir permanecem negados. O fluxo administrativo exige validação editorial própria antes de qualquer publicação.

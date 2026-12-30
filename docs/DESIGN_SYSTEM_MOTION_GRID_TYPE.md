@@ -1,6 +1,6 @@
 # Design System Motion Grid Type
 
-Data de revisao: 2026-05-30
+Data de revisao: 2026-12-29
 Owner: Produto + Design + Engenharia Frontend
 
 ## Objetivo
@@ -13,6 +13,8 @@ Formalizar contratos de motion, grid/layout, escala tipografica responsiva, cama
 - `--motion-base`: 240ms
 - `--motion-slow`: 400ms
 - `--motion-glacial`: 700ms
+
+Na biblioteca `/design-system` (V2.14.5), usar 320 ms para a entrada de sobreposições. Preservar as demais durações e respeitar a preferência por movimento reduzido. A animação contínua do indicador e o zoom de um segundo da referência ficam fora do padrão.
 
 ### 1.2 Easings canonicos
 - `--ease-enter`: cubic-bezier(0.22, 1, 0.36, 1)
