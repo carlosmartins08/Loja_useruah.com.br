@@ -1,5 +1,13 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.15.1 · 04B em revisão · 30/12/2026
+
+Base 591dca3, ancestral e9555d7, implementação 295ae4b e registro aaeb0cb preservados. A autorização desta etapa cobre o workflow. O mapeamento anterior só exigia a base estática. Agora `experimental_orders_04b` exige também `test:04b`. A pré-integração local executa a suíte se afetada e a PR exige o resultado efetivo do passo obrigatório após 04A. Nove contratos originais e duas regressões de impacto passaram localmente. Os 343 anteriores são referência histórica. Os ensaios E01–E08 abaixo permanecem locais. A CI testa contratos e provas MySQL próprias, sem abrir a janela F3.
+
+Infraestrutura em leitura · 12 volumes atribuídos ao projeto somam cerca de 2.621 MB. Oito execuções paradas ocupam cerca de 1.657 MB. Manter E08 como referência independente e E07 como prova complementar. A contagem de diretórios bloqueia novo ensaio. Ver [condições de recuperação](LOCAL_DOCKER_DATABASE_RUNBOOK.md#04b--piloto-isolado). Nenhuma baixa autorizada.
+
+Conferir [PR da candidata](https://github.com/carlosmartins08/Loja_useruah.com.br/pulls?q=is%3Apr+head%3Afeat%2F04b-pilot-recovery) e checks no SHA vigente. Exigir parecer independente, árvore e pais conferidos, CI aprovada e autorização D1 específica antes da integração. Manter F1–F3 em revisão e 14/17 e 14/26 até validar a main integrada e registrar aceite definitivo. Só então atualizar para 17/17 e 17/26. A prioridade de backend preserva o patrimônio Lumina e a 2B suspensa.
+
 ## V2.15 · Missão III · 04B local · 30/12/2026
 
 Base oficial 591dca3 → fechamento documental e9555d7 → implementação 295ae4b9c66b9aaf9c31f128340a4fefd1e5117a, árvore 5897cbe22e634df236b6e2576577e523dfed8ffc em feat/04b-pilot-recovery. E01–E07 acompanharam o desenvolvimento local. E08 reproduziu o código registrado. Os commits seguintes de continuidade não liberam operação comercial. Sem publicação, integração, CI da candidata ou aceite oficial. Preservar 14/17 e 14/26.

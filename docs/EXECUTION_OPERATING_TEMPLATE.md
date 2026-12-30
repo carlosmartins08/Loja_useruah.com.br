@@ -1,6 +1,8 @@
 # Execution Operating Template (Anti-retrabalho)
 
-Data de revisao: 2026-12-29
+Em tarefas Docker, infraestrutura confere identidade, retenção, capacidade e recuperação antes de interromper ou criar recursos. A revisão independente confere a lista nominal e a autorização antes de qualquer descarte. Aplicar a [política de armazenamento](almanaque/06-INFRAESTRUTURA.md#retenção-docker).
+
+Data de revisao: 2026-12-30
 
 ## Objetivo
 Executar com foco, sem tarefa incompleta, sem conflito entre documentacao e codigo, e sem patch iniciado por impulso.

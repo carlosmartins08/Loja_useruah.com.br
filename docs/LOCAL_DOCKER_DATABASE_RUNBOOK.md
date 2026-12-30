@@ -154,6 +154,15 @@ Uma nova janela exige autorização. Nunca sobrepor os processos de 3311. Após 
 
 ### 04B · Piloto isolado
 
+**Janela fechada em V2.15.1. Não interromper o ambiente diário.** O procedimento abaixo é histórico. Oito entradas em `.c1/04b` esgotam o limite de `new` em `scripts/db/p04b.mjs`. Parar contêineres mantém os registros. A trava da branch também impede reprodução direta na main após integração. Não apagar registros, elevar o teto ou reutilizar instâncias. E08 é a referência independente de F3. Preservar também E07 para perda de resposta.
+
+Proposta para futura janela, ainda sem implementação ou autorização, conforme [retenção](almanaque/06-INFRAESTRUTURA.md#retenção-docker) e [execuções nominais](EXECUTION_TRACKING.md).
+
+1. Antes de qualquer parada, exigir revisão autorizada da guarda de branch com SHA aprovado e ancestralidade verificada, além das verificações atuais de plataforma, imagem, portas e perfil. Usar contexto novo de navegador por execução, pois as chaves são compatíveis com 04A.
+2. Sob trava exclusiva, cruzar registros, label `useruah.04b`, IDs, montagens, volumes, execução e UUID previamente comprovado. Bloquear em caso de lacuna, duplicidade, recurso ativo, tentativa interrompida sem reconciliação ou orçamento desconhecido. Não abrir bases históricas.
+3. Separar histórico preservado de recursos residentes, incluindo os parados e reservas em andamento. Manter máximo de oito residentes e exigir orçamento aprovado em bytes para consumo atual, crescimento e reserva livre. Reservar antes de criar e verificar a identidade nova antes de usar. Na falha, reter a reserva até reconciliação e restaurar o perfil diário conforme o procedimento autorizado.
+4. Só após aceite e resguardo verificável, avaliar E05 parcial e E01 com reprodução E08, depois E02–E04 e E06 mediante preservação de cada prova específica. E07 somente com prova substituta. Exigir autorização nominal, reconferir dependências e medir antes e depois. Guardar histórico de baixa. Nenhuma dessas condições autoriza excluir recursos.
+
 Somente Windows com Node 24, Docker Desktop linux local e mysql:8.4.9 já instalada. Autorização específica para cada janela e orçamento. Na branch local feat/04b-pilot-recovery em useruah-d3, conferir SHA, diff, portas, espaço e ausência de .env real. Preservar a worktree diária useruah-c1. Não usar provisionamento, restauração ou credenciais de 04A. O ID de pedido fixo não identifica a execução. Registrar também run e UUID do servidor.
 
 1. Em C1 conferir a main e `npm run dev:status`. Após autorização interromper via `npm run dev:stop`. O supervisor pode parar o MySQL visual que iniciou. Preservar o volume. Confirmar 3311 livre. Não usar navegador diário, cookies e armazenamento compartilham origem.

@@ -1,14 +1,14 @@
 # Active Front
 
-Revisão de 30/12/2026 · V2.15 · 04B local em avaliação. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
+Revisão de 30/12/2026 · V2.15.1 · 04B em revisão. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
 Branch: `feat/04b-pilot-recovery`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Onda 1 integrada na PR 14, main 824a012, CI 52650394483 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Onda 2A encerrada na PR 15, main 591dca3, CI 52730734078 aprovada. Progresso de 14/17 no piloto e 14/26 no geral. V2.15 · 04B implementada localmente em feat/04b-pilot-recovery sobre e9555d7. Sem publicação, CI da candidata, integração ou aceite oficial de F1–F3.
+Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Onda 1 integrada na PR 14, main 824a012, CI 52650394483 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Onda 2A encerrada na PR 15, main 591dca3, CI 52730734078 aprovada. Progresso de 14/17 no piloto e 14/26 no geral. V2.15.1 · F1–F3 em revisão em feat/04b-pilot-recovery sobre e9555d7. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.
 
 ## Proximo passo exato
-Avaliar evidências locais de F1–F3 e decidir a publicação controlada da 04B. D1 preservada. Sem novo ensaio, acesso ao pedido histórico, início de M1 ou outra frente. D5–D8 dependem de decisões próprias. V2.14.6.1 suspensa. Preservar a Onda 2B em feat/wave2b-storefront, HEAD 0807f8f e comparativo local. Aceite visual e fotografia pendentes.
+Conferir PR única da 04B, SHA, árvore, revisão e CI em EXECUTION_TRACKING e GitHub. Aguardar autorização administrativa D1 antes de integrar. Limite local de oito execuções atingido. Sem novo ensaio, acesso ao pedido histórico, início de M1 ou outra frente. D5–D8 dependem de decisões próprias. V2.14.6.1 suspensa. Preservar a Onda 2B em feat/wave2b-storefront, HEAD 0807f8f e comparativo local. Aceite visual e fotografia pendentes.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.

@@ -1,5 +1,7 @@
 # AI Agents Routing Matrix
 
+Em tarefas Docker, infraestrutura confere identidade, retenção, capacidade e recuperação antes de interromper ou criar recursos. A revisão independente confere a lista nominal e a autorização antes de qualquer descarte. Aplicar a [política de armazenamento](almanaque/06-INFRAESTRUTURA.md#retenção-docker).
+
 Data de revisao: 2026-12-30
 
 ## Objetivo
