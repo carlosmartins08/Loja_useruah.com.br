@@ -217,6 +217,9 @@ jobs:
       - name: Experimental order 04A contracts
         run: npm run test:04a
 
+      - name: Local visual environment safeguards
+        run: npm run test:visual
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge

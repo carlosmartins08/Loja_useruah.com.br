@@ -1,5 +1,8 @@
 # API Contracts
 
+## Visual local · V2.14.3
+GET `/api/experimental/visual/status` só no perfil visual de desenvolvimento em 127.0.0.1:3311, sem parâmetros ou cache. Retorna 200 com `profile`, `sha` e `offer` (active, expired ou missing) após leitura do produto publicado. Falha de catálogo ou disponibilidade retorna 503 sanitizado. Fora do perfil a rota fica indisponível. A sessão visual usa `ruah_visual_session` e não habilita termos ou pedidos.
+
 ## 03B · Superfície experimental local
 
 Somente em desenvolvimento isolado na origem `http://127.0.0.1:3311`, com JSON e sem cache. [Sessão](../app/api/experimental/session/route.ts) em `/api/experimental/session`. GET consulta a identidade fictícia. POST recebe apenas `code`. Com `x-k-intent: reserve` confere o destino sem autenticar. O resgate instala cookie HttpOnly exclusivo. DELETE revoga. Resposta com `owner` e `expiresAt` em milissegundos ou ambos nulos. GET e POST bem-sucedidos incluem o relógio do servidor em `x-k-now` (ms). Sem papel da aplicação comum.
@@ -2440,3 +2443,5 @@ Obrigatorio: sim
 Sob `/api/experimental/session`, apenas no perfil exclusivo, JSON privado sem cache. GET `/terms` consulta o termo e o aceite próprio. POST exige confirmação explícita da versão e conteúdo vigentes. Criação 201 e repetição 200. Somente A escreve. Sessão ausente 401, B sem escrita 403.
 
 POST `/orders` exige Idempotency-Key UUID e o [contrato](../lib/p04-contract.ts) de revisão, intenções, prova, condições, aceite e confirmação. Criação 201, repetição idêntica 200 e divergência 409. Estrutura inválida 400, seleção incompatível 422. GET `/orders/attempts/[key]` e `/orders/[orderId]` devolvem comprovante do titular ou 404. Em erro de dependência ou resposta incerta, preservar a tentativa e consultar antes de reenviar. Ver [jornada](almanaque/08-JORNADAS-E-CONTRATOS.md).
+
+**Limite observado e proposta para 04B.** A consulta atual exige ID ou chave. Se o navegador perder ambos, uma chave nova encontra a vaga ocupada (409 demonstration_complete), mas a busca por essa chave retorna 404. Interromper o ciclo de reenvio. Recomenda-se consulta de histórico pela sessão revalidada, com titular derivado no servidor, sem aceitar dono informado pelo cliente. Mostrar apenas o recibo próprio. Ausência ou pedido alheio não autoriza criação automática. Um conflito exige conciliação. Consultar o histórico não deve descontar o carrinho atual. Esta consulta ainda não existe.

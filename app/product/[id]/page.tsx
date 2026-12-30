@@ -1,3 +1,4 @@
+import { isVisualRuntime, catalogFailure, CatalogUnavailable } from '@/components/shop/VisualCatalog';
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { ProductPageView } from '@/components/product/ProductPageView';
@@ -9,6 +10,7 @@ interface ProductPageParams {
 }
 
 export async function generateMetadata({ params }: { params: Promise<ProductPageParams> }): Promise<Metadata> {
+  if (isVisualRuntime()) return { title: 'Produto experimental' };
   const { id } = await params;
   const current = await getPublishedProductPageData(id);
   if (!current) {
@@ -34,7 +36,8 @@ export default async function ProductPage(props: {
   const rawCampaignId = searchParams.campaignId;
   const campaignId = Array.isArray(rawCampaignId) ? rawCampaignId[0] : rawCampaignId;
   const { id } = await props.params;
-  const result = await getProductPageQuery(id, campaignId);
+  const result = await getProductPageQuery(id, campaignId).catch(catalogFailure);
+  if (!result) return <CatalogUnavailable />;
   if (result.kind === 'not_found') notFound();
   if (result.kind === 'campaign_redirect') redirect(result.location);
 

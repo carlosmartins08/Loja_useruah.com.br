@@ -1,5 +1,9 @@
 # 07 · Recursos visuais
 
+## Referência para a reconciliação visual
+
+Os componentes de Home, Hero e navegação foram preservados entre 88804f9 e 3e12314. A composição alternativa em 3311 ignora parte deles. Ver [contrato](../DESIGN.md) e [evidências](../EXECUTION_TRACKING.md). Confirmar finalidade e direitos de cada recurso antes de exibir. Uma captura antiga sem contexto não estabelece aprovação da direção.
+
 ## Quando a imagem de um produto falha
 
 1. Localize o caminho entregue pelo [catálogo da vitrine](../../lib/shop-products.ts). Verifique o valor antes e depois da transformação.

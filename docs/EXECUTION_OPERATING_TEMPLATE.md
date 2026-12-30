@@ -157,6 +157,7 @@ Para mudanças de produto ou operação, aplicar a [estratégia orientada ao res
 - Arquivos alterados:
 - Endpoints testados:
 - Resultado dos testes:
+- Para mudanças de interface, componentes, jornadas ou apresentação, registrar o impacto e os aceites visual e funcional em separado conforme [DESIGN §14](DESIGN.md).
 - Risco residual:
 - Plano de rollback:
 

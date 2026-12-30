@@ -248,6 +248,91 @@ async function run() {
   finally {closeSync(lock);unlinkSync(name);}
 }
 
+// A closing reader or a health probe may briefly retain a TCP socket.
+export async function waitForIdle(snapshot, sleep=wait) {
+  for (let attempt=0; attempt<4; attempt++) {
+    const sockets = snapshot();
+    check(sockets.includes('local_address'), 'estado TCP indisponivel');
+    const busy = sockets.split(/\r?\n/).some(line => {
+      const [,local,,status] = line.trim().split(/\s+/);
+      return /:(0CEA|8124)$/i.test(local) && !['0A','06'].includes(status);
+    });
+    if (!busy) return;
+    if (attempt<3) await sleep(350);
+  }
+  throw new Error('C1: clientes ativos');
+}
+
+// A successful start alone does not prove which instance we may stop.
+export function observedVisualStart(start, snapshot) {
+  try {
+    start();
+    const state = snapshot();
+    return state.Running === true && typeof state.StartedAt === 'string' && Date.parse(state.StartedAt) > 0
+      ? state.StartedAt : null;
+  } catch {
+    return null;
+  }
+}
+
+// Visual mode needs only the existing host's public identity. Keep root and C1 credentials out of this path.
+export function visualHost(branch, allowSetup=false) {
+  check(typeof branch === 'string' && branch.length > 0, 'branch');
+  preflight(branch);
+  check(!lstatSync('.c1').isSymbolicLink() && realpathSync('.c1') === resolve('.c1'), 'estado C1');
+  for (const name of ['state.json','container','uuid','ready','visual.json']) {
+    if (name==='visual.json' && !existsSync('.c1/'+name)) continue;
+    const file = lstatSync('.c1/'+name);
+    check(file.isFile() && file.nlink === 1, 'arquivo privado');
+  }
+  const {owner,root:directory} = JSON.parse(read('.c1/state.json'));
+  const uuid = read('.c1/uuid');
+  check(directory === root && read('.c1/ready') === '1' && /^[a-f0-9]{64}$/.test(owner) &&
+    /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(uuid), 'estado C1');
+  const current = () => identify({owner});
+  const c = current();
+  check(/^[a-f0-9]{64}$/.test(c.Id) && ['running','exited'].includes(c.State.Status), 'container C1');
+  const same = () => {
+    const next = current();
+    check(next.Id === c.Id && read('.c1/uuid') === uuid, 'identidade C1');
+    return next.State;
+  };
+  return {
+    host, port, uuid, containerId:c.Id, running:c.State.Running, privateEnv, names, expected, random, save,
+    async start() {
+      await free(port);
+      check(!same().Running, 'inicio concorrente');
+      return observedVisualStart(()=>docker('start',c.Id), same);
+    },
+    async ready() {
+      await healthy(c);
+      const state = same();
+      check(state.Running && state.Health?.Status==='healthy', 'healthcheck C1');
+      return state.StartedAt;
+    },
+    setup(sql) {
+      check(allowSetup && same().Running, 'setup');
+      identity(c.Id,false);
+      return admin(c.Id,sql);
+    },
+    async stop(startedAt) {
+      const state = same();
+      if (!state.Running) return false;
+      check(startedAt && startedAt === state.StartedAt, 'reinicio externo');
+      // The isolated network admits only C1. Check both IP families, including MySQL X.
+      await waitForIdle(() => {
+        check(same().StartedAt === startedAt, 'reinicio externo');
+        return docker('exec',c.Id,'sh','-ec',
+          'cat /proc/net/tcp; if [ -e /proc/net/tcp6 ]; then cat /proc/net/tcp6; fi');
+      });
+      check(same().StartedAt === startedAt, 'reinicio externo');
+      docker('stop','--time','30',c.Id);
+      check(!same().Running, 'falha ao parar');
+      return true;
+    },
+  };
+}
+
 // Reuse the attested local instance without allowing C1 lifecycle or seed actions on C2.
 export async function verifiedC2Host(cart = false, p04 = false) {
   preflight(p04 ? 'feat/04a-isolated-experimental-order' : cart ? 'feat/k1-k2-experimental-cart' : 'feat/c2-experimental-storefront');

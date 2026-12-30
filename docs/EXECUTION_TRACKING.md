@@ -1,5 +1,17 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.4 · Onda operacional · 29/12/2026
+
+Em 3e12314, 25 PNG locais (3.007.506 bytes) com SHA-256 verificado em `.c2-evidence/v2144-reference/manifest.json`. Chromium pt-BR, escala 1, movimento reduzido. Início, vitrine, produto, lateral e carrinho de visitante em 360×800, 390×844, 768×1024, 1280×800 e 1440×960. Peça preta M na lateral e no carrinho, oferta sintética ativa. Manter até aceite e substituição comprovada. Capturas anteriores de C2 têm outro cabeçalho. A Home histórica requer reprodução identificada. Aceite estético pendente.
+
+Recusa real de checkout modificado com VERSION e comparação remota opcional alinhada em f5e67ec. Regressões locais de versão, leitura remota e partida incerta incluídas em test:visual. Conferir CI e D1 pelo HEAD da PR. Ver [runbook](LOCAL_DOCKER_DATABASE_RUNBOOK.md) para a transição.
+
+## V2.14.3 · Operação local · 29/12/2026
+
+Base documental 7a44028 após main f5e67ec. A aplicação em 3000 executava 113dfcc, 40 commits atrás, com destino 3306 sem servidor. A correção do runtime já estava na base atual. Em D3, home e loja responderam 200, 500 durante a interrupção controlada e 200 após restauração sem reiniciar o Next. O perfil visual em useruah-c1 usa [operação própria](LOCAL_DOCKER_DATABASE_RUNBOOK.md) com leitor restrito. A parada recusada na preparação motivou rechecagem dos clientes antes de encerrar e manutenção do canal para nova tentativa.
+
+Validação local em desenvolvimento · 293 verificações incluindo 15 visuais, ESLint, TypeScript e build de 93 páginas. Chromium em 390 px percorreu início, vitrine, camiseta preta M, carrinho, Consumidor A e saída. Total preservado em 1100 centavos. Sem pedido ou aceite. Reutilização e parada verificadas. Revisão independente apontou retomada da preparação e parada, tratadas no supervisor e no leitor. A retomada documental independente distinguiu os ambientes. Sem CI remota desta alteração, avanço do cronograma ou reabertura das exceções.
+
 Para retomar uma missão, consultar a [frente ativa](ACTIVE_FRONT.md) e o [gatilho de retomada](NEXT_SESSION_TRIGGER.md). Este índice não define a próxima tarefa nem autoriza liberação.
 
 ## Evidências posteriores exigidas por controles
@@ -182,3 +194,10 @@ PR 11 integrada sob D1 em c34fa757e15a6c96c0b105037f757aa3893d9629. Pais 87cd4b1
 - MySQL 8.4.9 local. Falha antes do commit reverteu pedido e chave de 1/1 para 0/0. Oito recusas sem gravação. A confirmou UR-TEST-PT-M e UR-TEST-AR-M, uma de cada, k4, 2000 + 100 = 2100 centavos, cinco dias. Conferência independente por junção com o aceite e chave. ID 8aa65fb0-101a-47e6-9fdf-9345e395b089.
 - Chromium recebeu 201 na interceptação e perdeu a resposta na página. Após recarregar, consulta e baixa única. Repetição 200, divergência 409, B 404 e escrita 403, sem sessão 401. Um aceite, um pedido e uma chave. Contagens de C1/C2 preservadas, zero pagamentos e fabricação, sem requisições externas observadas. K restaurado em 3311.
 - 297 testes locais aprovados, ESLint e TypeScript aprovados. Revisão independente motivou trava antecipada do catálogo, preservação do comprovante e tratamento do reenvio. Concorrência MySQL da CI ainda não executada. Aguardar publicação autorizada, CI e D1. Sem aceite formal ou 04B.
+
+## 2026-12-29 · V2.14.2 · Encerramento de 04A
+
+- [PR 13](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/13) sob D1. Merge f5e67ecd81347127ab399727b1cc08cc1bea5e94 de 61dd8d5 e 88c0236, ancestral fea8557 preservado. Árvore f98e29eac38fca8b02d46204d549f132fdd80a39, seis commits e 41 arquivos. Proteções mantidas.
+- [CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52633351919) e [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52635577912/job/162884389271) com 517/517 cada. No push, dois passos exclusivos de PR omitidos e nenhum teste ignorado. Inclui 16 contratos 04A, dois testes reais MySQL, K1/K2 (13/42), C1/C2 (21/9), compra suspensa e fronteiras financeiras. Build, inicialização e navegação pública aprovados.
+- Em tabelas isoladas, rollback deixou 0/0. Duas conexões com chave igual retornaram 201/200 e a divergência 409. Com chaves distintas, 201/409 devido à vaga única. Um pedido e uma tentativa por disputa. Códigos da persistência, sem HTTP concorrente. Falha durante commit simulada. Chromium e o primeiro pedido pertencem à prova local anterior. Nenhuma releitura local do banco.
+- Plano Mestre § 66.1. K2 e D4 satisfeitas, P1 aceita e depois P2 aceita. D4 encerrada no escopo experimental. Cronograma com 14/17 no piloto e 14/26 no total. Ver [limites de 04B](almanaque/08-JORNADAS-E-CONTRATOS.md#04b--condições-de-entrada).
