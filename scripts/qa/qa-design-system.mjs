@@ -118,7 +118,7 @@ async function inspect(browser, width) {
     await escape(menu);
     await page.locator('#breadcrumb-home').click();
     await main.locator('.ds-cover').waitFor();
-    await main.locator('a[href="#prova"]').click();
+    await main.getByRole('link', { name: 'Ver prova visual', exact: true }).click();
     await main.locator('a[href="#peca"]').click();
     await page.reload();
     await main.locator('#peca').waitFor();
