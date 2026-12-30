@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+import { recoveryDomain } from '../lib/impact-04b.mjs';
 import { getChangedFiles } from '../lib/pr-gate-context.mjs';
 
 const domains = [
+  recoveryDomain,
   {
     name: 'auth_rbac',
     patterns: [/^app\/api\/auth\//, /^context\/UserContext\.tsx$/, /^lib\/access-control\.ts$/, /^lib\/session-token\.ts$/],
