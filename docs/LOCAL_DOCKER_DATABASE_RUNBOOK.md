@@ -1,11 +1,16 @@
 # Operação local do UseRuah
 
-## Visual da direção · V2.14.3
+## Visual da direção · V2.14.4
 
 1. Abra o Docker Desktop local (desktop-linux). Na Área de Trabalho, **Iniciar UseRuah** abre o navegador depois da validação. Mantenha a janela ativa. Alternativa em `useruah-c1` no Windows com Node 24 e dependências já instaladas, `npm run dev:local` ou `npm run dev`.
-2. Use somente http://127.0.0.1:3311. Confira branch e SHA no terminal e SHA no cabeçalho. **Estado UseRuah** ou `npm run dev:status` diagnostica sem iniciar. A referência é o último `origin/main` local, sem sincronização. Exige main local igual à referência, main limpa ou `fix/local-development-bootstrap` descendente. Alterações locais nessa branch aparecem no terminal e não integram o SHA. Após troca de versão, pare e inicie de novo.
+2. Use somente http://127.0.0.1:3311. Confira branch e SHA no terminal e SHA no cabeçalho. **Estado UseRuah** ou `npm run dev:status` diagnostica sem iniciar. A referência é o último `origin/main` local, sem sincronização. Exige main local igual à referência e checkout limpo na main ou em `fix/local-development-bootstrap` descendente (prévia operacional). Pare antes de editar ou trocar de versão. O supervisor verifica branch, SHA e alterações detectáveis pelo Git a cada 5 segundos. Divergência ou falha de leitura aciona a parada controlada. Uma aba antiga pode continuar mostrando conteúdo em memória.
 3. Abra a vitrine, escolha cor e tamanho do produto sintético e veja o carrinho. **Codigo UseRuah** ou `npm run dev:code` em outro terminal emite um código de uso único por cinco minutos para Consumidor A. Não compartilhe. Saia ao terminar. A sessão, o carrinho e os códigos usam identificadores próprios. A oferta expira em 24 horas. Se vencida, solicite autorização para uma nova revisão sintética com `node scripts/db/k-offer.mjs base`. Nunca altere a anterior.
 4. **Parar UseRuah** ou `npm run dev:stop` encerra o Next gerenciado e só para o MySQL que iniciou se identidade, instante de partida e ausência de clientes conferirem. Se houver recusa, confira o motivo antes de repetir. Não mate processos por porta. Um banco já ativo permanece ativo.
+
+### Versão e transição
+- `npm run dev:remote` consulta somente o SHA da main em origin. Saída 0 indica igualdade com a main local, 1 indica diferença e 2 indica consulta inconclusiva. A consulta é opcional e independente da partida offline.
+- Após integração autorizada por D1, verificar árvore, ancestrais e CI da main. Parar o visual, conferir checkout limpo e disponibilidade da main nas worktrees. Atualizar as referências sob autorização, trocar manualmente para main e avançar somente por fast-forward até o SHA validado. Preservar a branch anterior. Conferir os quatro atalhos, versão no terminal, status e navegador. Se houver divergência, interromper e preservar referências e dados. A prévia da reconciliação visual exigirá uma janela própria após D1.
+- Em VISUAL_DB_START_UNCERTAIN, o banco pode estar ativo. Conferir identidade, instante de partida e clientes antes de qualquer ação. Não iniciar o contêiner por outro processo durante a partida ou parada. O bloqueio local coordena apenas processos participantes, e a inspeção Docker não é atômica com a operação.
 
 ### Fronteiras e recuperação
 - Reutiliza o contêiner C1 existente em 33317, MySQL 8.4.9, UUID e quatro migrações conferidos. O leitor visual só tem SELECT em schema_migrations e catalog_items de useruah_journey_disposable. Sem aceite, pedido, fabricação ou pagamento. D3 em 33316 tem catálogo vazio. Não usar 3306 ou a antiga aplicação em 3000 como alternativa.

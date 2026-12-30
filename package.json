@@ -48,6 +48,7 @@
     "d3:app-stop": "node scripts/db/d3.mjs app-stop",
     "dev": "node scripts/ops/dev-local.mjs start",
     "dev:local": "node scripts/ops/dev-local.mjs start",
+    "dev:remote": "node scripts/ops/dev-local.mjs remote",
     "dev:status": "node scripts/ops/dev-local.mjs status",
     "dev:stop": "node scripts/ops/dev-local.mjs stop",
     "dev:code": "node scripts/ops/dev-local.mjs code",

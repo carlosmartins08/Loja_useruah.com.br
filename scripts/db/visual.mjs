@@ -101,7 +101,11 @@ async function connect(action, branch) {
   try {
     const existing = create ? null : credentials(uuid);
     phase = 'START';
-    if (!running) startedAt = await server.start();
+    if (!running) {
+      const observedStart = await server.start();
+      check(observedStart, 'START_UNCERTAIN');
+      startedAt = observedStart;
+    }
     phase = 'HEALTH';
     const observed = await server.ready();
     check(running || (startedAt && startedAt===observed), 'START_CONFLICT');

@@ -20,7 +20,7 @@ Padronizar revisao de tela para evitar regressao visual, quebra funcional, falha
 ## Pilar 1 - Fidelidade Visual (Design QA)
 - [ ] Comparar tela lado a lado com referencia (Figma/Adobe XD ou baseline visual aprovado).
 - [ ] Validar tipografia, cores, espacamentos, bordas e hierarquia visual.
-- [ ] Validar em `mobile`, `tablet` e `desktop`.
+- [ ] Na reconciliação visual, comparar a referência e a implementação em 360, 390, 768, 1280 e 1440 px. Nas demais revisões, selecionar as larguras por impacto em `mobile`, `tablet` e `desktop`.
 - [ ] Verificar imagens e icones sem distorcao/blur (especialmente em alta densidade).
 - [ ] Garantir consistencia de header/footer nas rotas institucionais.
 - [ ] Confirmar que nao houve reintroducao de vocabulos visuais legados fora do sistema aprovado, como `lumina-*` ou `accent-blue`.
@@ -75,7 +75,8 @@ Padronizar revisao de tela para evitar regressao visual, quebra funcional, falha
   - `npm run qa:exceptions`
 
 ## Evidencia minima por revisao de tela
-- [ ] Registro curto do que foi validado (visual, funcional, acesso, a11y).
+- [ ] Aceite visual — identificar a referência e registrar diferenças, decisão e pendências. Para cada captura, informar versão, ambiente, rota, estado, perfil e largura. Na reconciliação, registrar a decisão da direção ou indicar que está pendente.
+- [ ] Aceite funcional — registrar fluxo, resultado esperado e observado, acesso e acessibilidade, com evidências e limites da validação.
 - [ ] Evidencia de comandos executados e status.
 - [ ] Indicar explicitamente qual documento foi a fonte de verdade da revisao.
 - [ ] Atualizacao de governanca quando houver mudanca estrutural:

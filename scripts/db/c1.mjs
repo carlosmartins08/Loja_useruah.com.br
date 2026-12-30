@@ -263,6 +263,18 @@ export async function waitForIdle(snapshot, sleep=wait) {
   throw new Error('C1: clientes ativos');
 }
 
+// A successful start alone does not prove which instance we may stop.
+export function observedVisualStart(start, snapshot) {
+  try {
+    start();
+    const state = snapshot();
+    return state.Running === true && typeof state.StartedAt === 'string' && Date.parse(state.StartedAt) > 0
+      ? state.StartedAt : null;
+  } catch {
+    return null;
+  }
+}
+
 // Visual mode needs only the existing host's public identity. Keep root and C1 credentials out of this path.
 export function visualHost(branch, allowSetup=false) {
   check(typeof branch === 'string' && branch.length > 0, 'branch');
@@ -290,8 +302,7 @@ export function visualHost(branch, allowSetup=false) {
     async start() {
       await free(port);
       check(!same().Running, 'inicio concorrente');
-      docker('start',c.Id);
-      return inspect('container',c.Id).State.StartedAt;
+      return observedVisualStart(()=>docker('start',c.Id), same);
     },
     async ready() {
       await healthy(c);

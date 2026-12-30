@@ -1,6 +1,6 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.14.3 · [visual local](LOCAL_DOCKER_DATABASE_RUNBOOK.md) em useruah-c1, sem integração remota. 04A encerrada.
+Revisão de 29/12/2026 · V2.14.4 · [consolidação operacional](LOCAL_DOCKER_DATABASE_RUNBOOK.md) em useruah-c1. Conferir integração no GitHub. 04A encerrada.
 Branch: `fix/local-development-bootstrap`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
@@ -8,7 +8,7 @@ Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Main f5e67ec, CI 52635577912 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Progresso de 14/17 no piloto e 14/26 no geral.
 
 ## Proximo passo exato
-Próxima etapa 04B. Aguardar decisão sobre recuperação sem chave e isolamento por execução, além de autorização para F1–F3. Preservar pedido, aceite e chave. Sem consulta ao banco local, serviços, compra pública, cobrança, fabricação ou contato externo.
+V2.14.4 · Conferir PR operacional, CI e D1 antes da segunda onda visual. Exigir prévia e aceite da direção antes da PR visual. Próxima etapa funcional 04B. Aguardar decisão sobre recuperação sem chave e isolamento por execução, além de autorização para F1–F3. Preservar pedido, aceite e chave. Sem consulta ao banco local, serviços, compra pública, cobrança, fabricação ou contato externo.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.

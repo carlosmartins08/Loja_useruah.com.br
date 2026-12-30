@@ -16,6 +16,8 @@
 
 ## Validacao
 
+- Se houver impacto na interface ou jornada, indicar as evidências e o resultado de cada aceite (visual e funcional) conforme `docs/FRONTEND_SCREEN_REVIEW_CHECKLIST.md`.
+
 - [ ] `npm run check`
 - [ ] `git diff --check`
 - [ ] Gate de dominio executado ou nao aplicavel (informar):

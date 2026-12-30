@@ -24,6 +24,10 @@ O [termo](../../lib/p04-terms.ts) é exclusivo da simulação. O [servidor](../.
 
 A [tentativa](../../lib/p04-attempt.ts) é salva antes do envio. Uma resposta incerta exige consulta pela mesma chave. Só oferecer reenvio idêntico após ausência confirmada. Conferir também o pedido por ID antes de descontar as quantidades. O carrinho grava o recibo junto da baixa, preserva acréscimos e mantém itens de origem incerta. Limites de armazenamento e recuperação na [operação](../LOCAL_DOCKER_DATABASE_RUNBOOK.md).
 
+## Reconciliação visual antes de 04B
+
+Compartilhar a apresentação sem substituir a grade de variantes, a sessão e a cotação experimentais. Preservar a separação entre navegação, identificação e capacidades de 04A. A referência de comparação está no [Almanaque 07](07-RECURSOS-VISUAIS.md).
+
 ## 04B · Condições de entrada
 
 A [prova de 04A](../EXECUTION_TRACKING.md) encerrou P1 e P2. F1 tem dependência satisfeita. F1–F3 exigem decisão sobre recuperação, isolamento e autorização operacional específica.

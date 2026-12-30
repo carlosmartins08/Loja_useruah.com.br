@@ -1,5 +1,11 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.4 · Onda operacional · 29/12/2026
+
+Em 3e12314, 25 PNG locais (3.007.506 bytes) com SHA-256 verificado em `.c2-evidence/v2144-reference/manifest.json`. Chromium pt-BR, escala 1, movimento reduzido. Início, vitrine, produto, lateral e carrinho de visitante em 360×800, 390×844, 768×1024, 1280×800 e 1440×960. Peça preta M na lateral e no carrinho, oferta sintética ativa. Manter até aceite e substituição comprovada. Capturas anteriores de C2 têm outro cabeçalho. A Home histórica requer reprodução identificada. Aceite estético pendente.
+
+Recusa real de checkout modificado com VERSION e comparação remota opcional alinhada em f5e67ec. Regressões locais de versão, leitura remota e partida incerta incluídas em test:visual. Conferir CI e D1 pelo HEAD da PR. Ver [runbook](LOCAL_DOCKER_DATABASE_RUNBOOK.md) para a transição.
+
 ## V2.14.3 · Operação local · 29/12/2026
 
 Base documental 7a44028 após main f5e67ec. A aplicação em 3000 executava 113dfcc, 40 commits atrás, com destino 3306 sem servidor. A correção do runtime já estava na base atual. Em D3, home e loja responderam 200, 500 durante a interrupção controlada e 200 após restauração sem reiniciar o Next. O perfil visual em useruah-c1 usa [operação própria](LOCAL_DOCKER_DATABASE_RUNBOOK.md) com leitor restrito. A parada recusada na preparação motivou rechecagem dos clientes antes de encerrar e manutenção do canal para nova tentativa.

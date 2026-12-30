@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { compileFunction } from 'node:vm';
 import ts from 'typescript';
-import { waitForIdle } from '../scripts/db/c1.mjs';
+import { observedVisualStart, waitForIdle } from '../scripts/db/c1.mjs';
 
 function compile(file) {
   const code = ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'), {
@@ -121,6 +121,29 @@ test('reader checks fail closed and undo only a start owned by this invocation',
     server.ready=()=>{throw Error('sensitive');};
     await assert.rejects(run('start'),{message:'VISUAL_DB_HEALTH_FAILED'});
     assert.equal(state.stops,running?0:4);
+    assert.deepEqual(state.admin,[]);
+  }
+});
+
+test('unverified start never authorizes health checks, setup or stop',async()=>{
+  const timestamp = '2026-12-29T12:00:00.123456789Z';
+  assert.equal(observedVisualStart(()=>{},()=>({Running:true,StartedAt:timestamp})),timestamp);
+  const noop = ()=>{};
+  const fail = ()=>{throw Error('sensitive');};
+  for (const [start,snapshot] of [
+    [fail,()=>({Running:true,StartedAt:timestamp})],
+    [noop,fail],
+    [noop,()=>({Running:false,StartedAt:timestamp})],
+    [noop,()=>({Running:true})],
+    [noop,()=>({Running:true,StartedAt:'invalid'})],
+    [noop,()=>({Running:true,StartedAt:'0001-01-01T00:00:00Z'})],
+  ]) {
+    const {state,server,run} = fixture();
+    state.stored=null;
+    server.start=()=>observedVisualStart(start,snapshot);
+    server.ready=()=>assert.fail('unexpected health check');
+    server.stop=()=>assert.fail('unexpected stop');
+    await assert.rejects(run('setup'),{message:'VISUAL_DB_START_UNCERTAIN'});
     assert.deepEqual(state.admin,[]);
   }
 });

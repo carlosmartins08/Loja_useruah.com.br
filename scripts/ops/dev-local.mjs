@@ -10,7 +10,8 @@ const home = 'http://127.0.0.1:3311';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const messages = {
   ROOT: 'Abra o atalho Iniciar UseRuah na pasta useruah-c1.',
-  VERSION: 'Versão divergente. Confira a branch, a base e as alterações antes de iniciar.',
+  VERSION: 'Versão divergente ou checkout alterado. Confira branch, base e arquivos antes de reiniciar.',
+  VISUAL_DB_START_UNCERTAIN: 'Partida do MySQL sem confirmação. Confira o contêiner C1 e a porta 33317 antes de repetir. Nenhuma parada automática.',
   ENV: 'Configuração herdada ou arquivo .env incompatível. Use um terminal limpo.',
   DEPS: 'Confira Node 24 e as dependências do lockfile. Nenhum pacote foi instalado.',
   DOCKER: 'Abra o Docker Desktop no contexto local desktop-linux e tente novamente.',
@@ -40,8 +41,40 @@ const read = file => JSON.parse(readFileSync(file,'utf8'));
 export function checkVersion({branch,head,base,remote,dirty,descendant}) {
   check(base===remote && /^[a-f0-9]{40}$/.test(base) && descendant &&
     ((branch==='main' && head===base) || branch==='fix/local-development-bootstrap'), 'VERSION');
-  check(!dirty || branch!=='main','VERSION');
+  check(!dirty && /^[a-f0-9]{40}$/.test(head),'VERSION');
 }
+// One local Git snapshot per interval, never one command per HTTP request.
+export function assertCheckout({head,branch}, snapshot) {
+  const lines=snapshot.split(/\r?\n/);
+  check(lines.includes('# branch.oid '+head) && lines.includes('# branch.head '+branch) &&
+    lines.every(line=>line.startsWith('# ')), 'VERSION');
+}
+function verifyCheckout(info) {
+  assertCheckout(info,git('--no-optional-locks','status','--porcelain=v2','--branch','--no-ahead-behind'));
+}
+
+export function remoteStatus(local, query) {
+  try {
+    const ref=query().trim().match(/^([a-f0-9]{40})\s+refs\/heads\/main$/);
+    if(ref)return ref[1]===local?'aligned':'different';
+  } catch { /* offline, timeout or missing authentication */ }
+  return 'unknown';
+}
+
+function diagnoseRemote() {
+  const local=git('rev-parse','main');
+  const state=remoteStatus(local,()=>execFileSync('git',['ls-remote','--exit-code','--heads','origin','refs/heads/main'],{
+    encoding:'utf8',windowsHide:true,timeout:12000,stdio:['ignore','pipe','pipe'],
+    env:{...process.env,GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'Never'},
+  }));
+  console.log('main local '+local+' • '+{
+    aligned:'igual à main remota.',
+    different:'diferente da main remota. Revise o histórico antes de atualizar.',
+    unknown:'não foi possível confirmar a main remota. Operação offline preservada.',
+  }[state]);
+  if(state!=='aligned')process.exitCode=state==='different'?1:2;
+}
+
 function version() {
   const branch=git('branch','--show-current'), head=git('rev-parse','HEAD');
   const base=git('rev-parse','main'), remote=git('rev-parse','origin/main');
@@ -49,7 +82,7 @@ function version() {
   let descendant=false;
   try { git('merge-base','--is-ancestor',base,head); descendant=true; } catch { /* reject below */ }
   checkVersion({branch,head,base,remote,dirty,descendant});
-  return {branch,head,dirty};
+  return {branch,head};
 }
 
 export function cleanEnvironment(env,files) {
@@ -61,7 +94,7 @@ export function cleanEnvironment(env,files) {
 function preflight() {
   const info=version();
   console.log('UseRuah visual • '+process.cwd()+'\n'+info.branch+' • '+info.head+
-    (info.dirty?' • trabalho local modificado':'')+'\nReferência origin/main local. Atualização remota não consultada.');
+    (info.branch==='main'?' • main local':' • prévia operacional')+'\nReferência origin/main local. Atualização remota não consultada.');
   cleanEnvironment(process.env,readdirSync('.'));
   try {
     const lock=read('package-lock.json').packages;
@@ -135,7 +168,7 @@ function show(offer,open) {
 }
 
 async function launch(pipe,info,db,open) {
-  let child,closed,stopping,ready=false,retiring=false;
+  let child,closed,stopping,monitor,ready=false,retiring=false;
   const server=createServer(socket=>{
     socket.setTimeout(65000,()=>socket.destroy());
     socket.on('error',()=>socket.destroy());
@@ -143,11 +176,12 @@ async function launch(pipe,info,db,open) {
       if (data.toString()==='stop\n' && (ready || retiring)) {
         try { await stop();socket.end('stopped'); }
         catch(error){report(error);socket.end('failed');}
-      } else socket.end(ready && !retiring ? info.head : 'busy');
+      } else socket.end(ready && !retiring ? info.branch+'@'+info.head : 'busy');
     });
   });
   function stop(){
     retiring=true;
+    clearInterval(monitor);
     return stopping??=Promise.resolve().then(async()=>{
         if(child?.pid && child.exitCode===null && !child.signalCode){
           // Only the still-live CLI created by this supervisor and its children.
@@ -178,7 +212,14 @@ async function launch(pipe,info,db,open) {
       try {
         const offer=await probe(info.head);
         check((await fetch(home,{redirect:'error',signal:AbortSignal.timeout(40000)})).ok,'APP');
-        check(version().head===info.head,'VERSION');
+        verifyCheckout(info);
+        monitor=setInterval(()=>{
+          try { verifyCheckout(info); }
+          catch {
+            report(Error('VERSION'));
+            stop().catch(report);
+          }
+        },5000);
         ready=true;
         show(offer,open);
         break;
@@ -195,8 +236,9 @@ async function launch(pipe,info,db,open) {
 }
 
 export async function main(action,open=false) {
-  check(['start','status','stop','code','setup'].includes(action),'COMMAND');
+  check(['start','status','stop','code','setup','remote'].includes(action),'COMMAND');
   privateRoot();
+  if(action==='remote')return diagnoseRemote();
   const pipe=channel();
   const current=await command(pipe,action==='stop'?'stop':'status');
   if(action==='stop'){
@@ -206,8 +248,9 @@ export async function main(action,open=false) {
   }
   const info=preflight();
   if(current){
-    check(current===info.head,current==='busy'?'PORT':'VERSION');
+    check(current===info.branch+'@'+info.head,current==='busy'?'PORT':'VERSION');
     const offer=await probe(info.head);
+    verifyCheckout(info);
     if(action==='code'){
       check(process.stdout.isTTY,'CODE');
       const {issueCode}=await import('../db/visual-code.mjs');

@@ -152,6 +152,10 @@ Regras reforcadas:
 - Tabelas e comparativos para tarefas operacionais.
 
 ## 14) Governanca (evitar retrabalho)
+Toda missão que altere interfaces, componentes, jornadas ou elementos de apresentação deve avaliar o impacto funcional e visual antes da mudança, consultar a referência aplicável e preservar a identidade da Use Ruah. Para simplificar uma solução existente, registre a justificativa, apresente evidências e valide a mudança proporcionalmente ao impacto.
+
+Registre os aceites visual e funcional separadamente conforme o [checklist de revisão de tela](FRONTEND_SCREEN_REVIEW_CHECKLIST.md). Testes funcionais não comprovam fidelidade visual. Na reconciliação visual, o aceite estético cabe à direção.
+
 Antes de subir PR de frontend:
 1. Validar este `DESIGN.md`.
 2. Validar `docs/BRAND_COLOR_SYSTEM.md`.

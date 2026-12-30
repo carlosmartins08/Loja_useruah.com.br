@@ -101,6 +101,8 @@ Padroes obrigatorios:
 - Componente novo de ecommerce sem mapear estados acima.
 
 ## 11) Checklist de PR
+Para os estados afetados na jornada de compra, registrar os aceites visual e funcional conforme o [checklist de revisão de tela](FRONTEND_SCREEN_REVIEW_CHECKLIST.md).
+
 1. PDP testada com produto completo e incompleto.
 2. Variacao indisponivel bloqueia compra de forma clara.
 3. Cart vazio e cart com itens estao consistentes.
