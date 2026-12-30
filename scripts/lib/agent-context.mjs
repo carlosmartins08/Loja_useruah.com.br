@@ -14,6 +14,7 @@ const AUTHORITY_DOCS = [
   'docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md',
   'docs/CHANGELOG_GOVERNANCE.md',
   'docs/ARCHITECTURE.md',
+  'docs/EXECUTION_OPERATING_TEMPLATE.md',
 ];
 
 const CANONICAL_COMMANDS = [
@@ -541,6 +542,8 @@ export function formatAgentBrief(plan) {
   }
 
   lines.push(
+    '',
+    'Agentes e subagentes devem aplicar docs/EXECUTION_OPERATING_TEMPLATE.md#armazenamento em toda missão. Reutilizar provas do Git, verificar recuperação dos dados persistentes e registrar o consumo sem descarte automático.',
     '',
     'Authority docs:',
     toBulletList(plan.authorityDocs),

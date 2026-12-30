@@ -16,7 +16,38 @@ Antes de provisionar ou interromper um serviço, o responsável pela infraestrut
 | Temporário reconstruível | Exigir origem reproduzível, ausência de uso e confirmação de que não contém prova exclusiva. |
 | Recurso pendente de identificação | Congelar até reconciliar proprietário e finalidade. |
 
-Para novos recursos usar preferencialmente `useruah-{ambiente}-{servico}-{identificador}` e labels `useruah.project`, `useruah.environment`, `useruah.stage`, `useruah.purpose`, `useruah.run`, `useruah.owner` (papel), `useruah.created` (UTC), `useruah.retention` e `useruah.disposal-condition`. Preservar nomes e labels legadas usados pelos scripts. Descarte exige lista nominal, responsável, autorização expressa e conferência posterior. Sem limpeza automática ou global.
+## Política de armazenamento por finalidade
+
+Aplica-se a todas as missões, inclusive as que não usam Docker. O [manual de execução](../EXECUTION_OPERATING_TEMPLATE.md#armazenamento) define responsáveis e registro. O [procedimento local](../LOCAL_DOCKER_DATABASE_RUNBOOK.md#manutenção-seletiva) orienta a manutenção. Esta seção é a fonte única de nomes, orçamentos e prazos.
+
+**Regra permanente.** Medir antes de criar. Reutilizar somente com origem, versão, isolamento e titularidade compatíveis. Preservar as provas e os dados únicos. Não duplicar uma árvore recuperável pelo Git. Fim de prazo, falta de espaço ou indicação de espaço recuperável pelo Docker apenas iniciam revisão. Nunca autorizam exclusão.
+
+### Nomes e identificação
+
+Para recursos novos usar `useruah-{ambiente}-{servico}-{identificador}` em minúsculas. Ambientes sugeridos `dev`, `qa`, `fin-test`, `hml`, `prod` e `restore`. Usar identificador estável para recurso reutilizável, SHA para build e UUID exclusivo para ensaio com escrita. Exemplo de prévia `useruah-dev-web-editorial`. Para arquivos de evidência novos usar `{missao}/{sha-ou-run}/{finalidade}-{dataUTC}.{ext}` no diretório privado já convencionado. Nunca incluir identidade de cliente, credencial ou conteúdo de pedido no nome.
+
+Preservar nomes, diretórios, labels e limites exigidos pelos scripts atuais. Não renomear recursos legados. Em novos recursos Docker registrar `useruah.project`, `useruah.environment`, `useruah.stage`, `useruah.purpose`, `useruah.run`, `useruah.owner` (papel), `useruah.created` (UTC), `useruah.retention` e `useruah.disposal-condition`. Se o recurso não aceitar labels, registrar o vínculo na evidência existente.
+
+### Orçamentos propostos à direção
+
+Valores de planejamento, sem alteração de cotas ou rotinas. MB e GB decimais. Prazos contam do aceite ou fim do uso, o que ocorrer por último. Limite menor já vigente prevalece. Os valores de desenvolvimento partem da [medição de V2.16](../EXECUTION_TRACKING.md#armazenamento-após-v216). Financeiro e homologação usam estimativas iniciais a recalibrar na primeira execução autorizada.
+
+| Finalidade | Limite sugerido | Reutilização e retenção | Para propor retirada |
+| --- | --- | --- | --- |
+| Código e branches | Zero cópias integrais de rotina. Uma área de escrita por frente independente | Reusar checkout limpo e compatível. Guardar SHA, base, árvore, diff e testes vinculados | Após integração conferir equivalência, commits locais, índice, alterações, ignorados e não rastreados. Preservar trabalho exclusivo mesmo em branch antiga |
+| Desenvolvimento e prévia | 1 GB de dependências por checkout e 1,5 GB por build de perfil. Uma prévia ativa | Reusar instalação local validada com mesmo lockfile, runtime, plataforma e perfil. Manter builds ativos e revisar inativos após 7 dias | Somente após confirmar fontes acessíveis e reconstrução. Sem compartilhar diretórios graváveis entre worktrees |
+| Evidência de QA e design | 100 MB por missão, incluindo capturas, vídeos e traces | Reusar a prova do mesmo SHA, seleção, ambiente e cenário. Revisar material bruto após 30 dias | Conservar prova mínima, comparação visual, falhas únicas e aceites enquanto sustentarem decisões. Remover só excedentes comprovados |
+| Exportações temporárias | 250 MB agregados por missão, revisão em 24 h | Uma exportação privada por origem e versão, acesso restrito | Destino validado, integridade conferida e nenhum consumidor. Dados únicos seguem recuperação própria |
+| MySQL de desenvolvimento | 500 MB por volume sintético, uma instância por perfil autorizado | Preservar C1/C2/K, primeiro pedido 04A e D3. Reusar apenas para a função prevista | Exigir substituto validado, recuperação e fim de dependências. Não converter C1 em banco de teste |
+| Ensaios isolados e CI | 500 MB por volume local novo, uma execução local ativa por finalidade. CI segue o limite do executor | Reusar imagem por digest e preparação. Estado de escrita exclusivo por execução. Revisão em 7 dias | Encerramento e prova independente preservada. O limite de oito execuções de 04B permanece. Manter o ciclo autorizado dos executores efêmeros |
+| Testes financeiros | 1 GB por ensaio completo, incluídos dados sintéticos e logs saneados. Um ensaio por meio de cada vez | Separar simulador e sandbox do provedor. Reusar contratos e fixtures, nunca IDs, eventos ou credenciais entre meios. Revisão em 30 dias | Após conciliação e prova de repetição, reversão e recuperação. Divergência impede baixa. D5 e autorização específica continuam necessárias |
+| Homologação | 5 GB por release isolada, uma candidata e uma referência de retorno | Reusar infraestrutura compatível com dados isolados. Revisar após 14 dias e fim da janela de retorno | Aceite, retorno testado e nenhuma ocorrência aberta. Não importar base real como atalho |
+| Histórico e recuperação | Zero nova cópia integral sem lacuna comprovada. Reservar espaço para o conjunto de recuperação e uma restauração isolada | Proteger original, DB1, DB2 e cadeia incremental necessária. Revisar trimestralmente, sem expiração automática | Somente após decisão de custódia e restauração independente de substituto com integridade comprovada |
+| Produção futura | Dimensionar por serviço antes da ativação. Dados atuais + crescimento projetado por 90 dias + logs e cópias retidos + espaço de restauração, com 30% de margem | Definir dono, perda máxima de dados (RPO), tempo de retorno (RTO), retenção por classe e ensaios de restauração. Revisão mensal | Respeitar obrigações aplicáveis, bloqueios de auditoria, incidentes e janela de retorno. Exigir mudança aprovada e restauração comprovada. Nenhum prazo local se aplica |
+
+Contabilizar cada artefato uma vez. Tetos agregados incluem suas parcelas. Contar imagens compartilhadas uma vez por identidade e não atribuir cache global ao projeto. Proposta de alerta em 80% do orçamento. Se a projeção ultrapassar o limite, replanejar somente a nova alocação ou justificar exceção com tamanho, prazo e responsável. Conferir capacidade do destino real, inclusive disco virtual e espaço de recuperação. Nunca interromper operação ativa ou truncar dados para cumprir meta.
+
+## Ambientes existentes
 
 O [perfil visual local](../LOCAL_DOCKER_DATABASE_RUNBOOK.md) em `useruah-c1` lê o catálogo sintético de C2 em 33317. A versão exibida em 3311 identifica o checkout iniciado. A referência oficial continua sendo a main integrada. A operação visual não reabre 04A.
 

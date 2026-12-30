@@ -1,5 +1,16 @@
 # Operação local do UseRuah
 
+## Manutenção seletiva
+
+Antes de planejar qualquer intervenção, aplicar a [política por finalidade](almanaque/06-INFRAESTRUTURA.md#política-de-armazenamento-por-finalidade). Respeitar a versão da aplicação e os registros do piloto. Não consultar tabelas, ler segredos, parar serviços ou criar cópias durante a triagem.
+
+1. Conferir contexto, checkout, estado Git, commits exclusivos e consumidores. Confrontar lockfile, perfis, portas, Compose e scripts com a última medição. Verificar somente diferenças. Registrar referência remota como local se não houver consulta atual ao GitHub.
+2. Usar metadados de `docker context show`, `docker system df -v`, contêineres inclusive parados, volumes e redes. Comparar IDs, labels, imagem, montagem e vínculos com o registro privado. Não imprimir variáveis de ambiente. Separar recursos de terceiros e desconhecidos. Verificar tamanho local e espaço livre no destino. Mudança de identidade suspende a ação afetada.
+3. Classificar o candidato. Para cache ou build, provar reconstrução e ausência de uso. Para dados, identificar a última recuperação válida, versão compatível, dependências de chaves e ponto de retorno. Verificar manifesto e integridade. Se houver lacuna, preservar somente o delta recuperável ou justificar cópia consistente independente, cifrada e com acesso restrito. Nunca copiar diretamente arquivos de um banco ativo. Exigir autorização para nova cópia ou ensaio de restauração. Restaurar em destino separado e validar conteúdo e consistência antes de considerar o original substituível.
+4. Em V2.15.3 avaliar somente E05 primeiro. Vincular o par contêiner e volume ao run, ao registro local e à prova parcial. E07 cobre o ensaio corrigido, sem substituir automaticamente o estado de E05. E08 permanece referência independente. Não manipular o contador de execuções. Nenhum outro recurso entra por associação.
+5. Antes de baixa, apresentar nome, ID, ambiente, tamanho, dependências, risco, prova preservada, recuperação e economia estimada por objeto. Exigir parecer independente e autorização expressa nominal. Revalidar identidade e uso imediatamente antes. Proibir limpeza global, seleção por padrão ou exclusão em cascata. Na divergência, parar e preservar.
+6. Após intervenção autorizada, comparar inventário, espaço efetivamente recuperado, referências e saúde dos consumidores com o estado inicial. Distinguir tamanho lógico de espaço devolvido ao host. Em falha interromper a sequência, recuperar pelo procedimento aprovado e registrar o resultado em [evidências](EXECUTION_TRACKING.md).
+
 ## Visual da direção · V2.14.4
 
 1. Abra o Docker Desktop local (desktop-linux). Na Área de Trabalho, **Iniciar UseRuah** abre o navegador depois da validação. Mantenha a janela ativa. Alternativa em `useruah-c1` no Windows com Node 24 e dependências já instaladas, `npm run dev:local` ou `npm run dev`.

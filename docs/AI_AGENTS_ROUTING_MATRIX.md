@@ -10,7 +10,7 @@ Data de revisao: 2026-12-30
 Traduzir a estrutura operacional de agentes deste projeto para uso real, sem criar duplicidade de autoridade e sem ignorar a frente ativa.
 
 ## Regra central
-O coordenador inclui a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em toda delegação. Cada subagente devolve o registro dos artefatos ou confirma que não criou temporários.
+O coordenador inclui a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em toda delegação. A regra acompanha também subdelegações, desde desenvolvimento até testes financeiros, homologação e produção. Coordenação distribui um orçamento comum. Infraestrutura valida capacidade e reuso. O responsável pelos dados verifica recuperação independente. Cada subagente registra o delta de artefatos ou confirma que não criou temporários. Revisão independente verifica provas e limites antes de propor baixa. Nenhum agente recebe autorização implícita de exclusão.
 Agente nao e enfeite de governanca.
 Agente existe para assumir responsabilidade clara em uma fase clara, com entrada, saida, limite e escalonamento definidos.
 

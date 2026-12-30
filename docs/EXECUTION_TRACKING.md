@@ -1,5 +1,16 @@
 # Registro de evidências e ponte para o histórico
 
+## Armazenamento após V2.16
+
+30/12/2026 · Reconciliação por metadados antes da manutenção. Sem baixa, backup, acesso a tabelas ou intervenção nos serviços.
+
+- GitHub e C1 em main bba2685. D3 em feat/editorial-storefront 5a605dc com três commits além da main, incluindo c759496 e e66f2ee. Onda 2B em 0807f8f com seis exclusivos e cinco da main ausentes. As duas referências de trabalho não foram resolvidas no GitHub. Preservar ambas localmente. 70 worktrees registradas, sem inferir o estado das demais.
+- Entre main e 5a605dc, cinco novos scripts npm, sem mudança de dependências, lockfile, Compose, Dockerfile ou workflows. Mesmo blob de lockfile em C1 e D3 (1c0e33d). D3 com Next 15.5.19, React 19.2.7 e sharp 0.34.5 transitivo. Validar disponibilidade de sharp antes de reconstruir a prévia.
+- Desktop Linux local, 11 contêineres, 12 volumes e três redes do projeto compatíveis com a medição privada de 04B. Nenhum recurso Docker novo identificado para V2.16. Imagem mysql:8.4.9 1487abffa4fa compartilhada, cerca de 812 MB. C1 saudável em 33317, aplicação em 3311 e prévia local em 3312. D3, DB2 e oito ensaios parados. Preservar a porta 3000 alheia à prévia.
+- Volumes em MB decimais aproximados. Original sem contêiner 269,7, DB2 256,3, D3 209,8, C1 228,5 e oito de 207,1 cada. Total de 2.621,1 MB. E05 (55066333b9ab) permanece candidato condicional. E07 e E08 protegidos. Referência privada em D3 `.tmp-browser-shots/pilot04b/manutencao-152.md`. Cache global de 48,55 GB sem atribuição ao projeto.
+- Tamanho lógico em MB. D3 com .next 1.086,3, .next-editorial 606,9, .next-ds 113,5, .next-c2 124,0 e node_modules 690,3. Capturas 42,6 incluindo 8,4 editoriais. C1 com .next 798,5 e node_modules 690,3. Disco C com cerca de 1,47 TB livres, sem inferir capacidade interna do Docker. Não somar caches e volumes como economia.
+- [Política](almanaque/06-INFRAESTRUTURA.md#política-de-armazenamento-por-finalidade) transversal. Limites e prazos propostos aguardam deliberação. [Manutenção](LOCAL_DOCKER_DATABASE_RUNBOOK.md#manutenção-seletiva) condicionada à autorização nominal. V2.16 segue em avaliação visual.
+
 ## V2.15.2 — Encerramento experimental de 04B em 30/12/2026
 
 A [PR 16](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/16) integrou os cinco commits sob D1 na main `bba2685f6220619d67cc66882225ff31043c52b0`. Pais `591dca34e1e27d17927c6705f1402c9eb1fd223f` e `41c108499afacb747d90fb47ffe12ac325348a52`. A árvore `e48531ff6044e9d4e9f54367ccfb57e11cfb3069` coincide com a candidata e a simulação 7a7c557. Rulesets 30169264 e 30286240 preservados.

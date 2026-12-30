@@ -9,12 +9,14 @@ Executar com foco, sem tarefa incompleta, sem conflito entre documentacao e codi
 
 ## Armazenamento
 
-Em cada missão, o responsável e os subagentes registram na entrega os temporários criados, a finalidade, o tamanho quando mensurável, a retenção necessária e a condição objetiva de descarte. Antes de copiar, verificar se há backup equivalente íntegro e recuperável. Evitar cópias integrais e justificar as necessárias. Consolidar oportunidades de recuperação de espaço após o aceite e encaminhar exclusões para manutenção autorizada.
+Em toda missão, inclusive sem Docker, aplicar a [política por finalidade](almanaque/06-INFRAESTRUTURA.md#política-de-armazenamento-por-finalidade). Os valores propostos orientam o planejamento até deliberação da direção. Restrições vigentes continuam válidas.
 
-- Patrimônio histórico exclusivo permanece preservado até decisão expressa. Manter backups de recuperação até haver substituto com restauração comprovada e prazo cumprido.
-- Reter evidências técnicas enquanto sustentarem decisões ou auditorias. Exportações temporárias podem ser candidatas após validação do destino e fim do uso.
-- Caches reconstruíveis e dependências reinstaláveis podem ser avaliados após confirmar reconstrução, lockfile, disponibilidade das fontes e ausência de uso ativo.
-- Para worktrees e branches encerradas, comprovar integração ou preservação de todo trabalho exclusivo, inclusive arquivos locais. Recursos Docker descartáveis exigem identidade, isolamento, fim de uso e confirmação de ausência de dados únicos. Nunca presumir que um volume histórico é descartável.
+1. **Entrada.** Coordenação confere a última medição e reconcilia mudanças de branch, dependências, serviços, dados e capacidade. Identifica o recurso reutilizável e estima o crescimento líquido, sem criar cópia de rotina.
+2. **Delegação.** Informar a cada agente e subagente ambiente, finalidade, identificador, responsável, limite compartilhado, retenção e ação permitida. Uma pessoa consolida o consumo. O orçamento não se multiplica pelo número de agentes.
+3. **Preservação.** Se o commit for recuperável e a evidência válida, referenciar SHA, árvore e prova. Não gerar ZIP, clone, bundle ou backup integral por missão. Verificar separadamente trabalho não publicado, arquivos fora do Git e alterações locais. Se faltar cobertura, justificar a preservação mínima necessária e verificar integridade. Git não recupera volumes, uploads, estado privado ou chaves. Seguir o [procedimento de recuperação](LOCAL_DOCKER_DATABASE_RUNBOOK.md#manutenção-seletiva) para dados persistentes.
+4. **Saída.** Cada participante devolve “sem artefatos novos” ou informa finalidade, ambiente, nome ou ID, papel responsável, tamanho anterior e atual ou motivo da incerteza, origem reutilizada, retenção, prova de recuperação e condição de descarte. Consolidar diferenças na entrega. Atualizar [evidências](EXECUTION_TRACKING.md) apenas para mudança relevante. Não duplicar inventários ou expor segredos.
+5. **Manutenção.** Separar economia potencial de economia medida. Encaminhar candidatos para revisão independente e autorização nominal. Não excluir, interromper ambientes ou reduzir retenção por iniciativa própria.
+
 
 ## Como usar
 1. Escolher 1 dominio ativo da semana (WIP 1), conforme `docs/PLANO_MESTRE_CONTINUIDADE_TECNICA.md`, `docs/PHASE_DOMAIN_IMPLEMENTATION_MATRIX.md` e `docs/DOCS_CLASSIFICATION.md`.
