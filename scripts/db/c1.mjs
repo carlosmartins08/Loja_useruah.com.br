@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, realpathSync, lstatSync, unlinkSync, openSync, closeSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -360,13 +361,10 @@ export async function verifiedC2Host(cart = false, p04 = false) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(e=>{
-  if (/^c1_check_failed [A-Z_0-9a-z]+ qa-c1.mjs:\d+$/.test(e.stderr?.trim())) console.error(e.stderr.trim());
-  if (e.stderr && e.message.startsWith('Command failed: docker compose ')) {
-    console.error(String(e.stderr).replace(/[a-f0-9]{32,}/gi,'[redacted]').slice(-450));
-  }
+  process.exitCode=1;
+  const storage = storageErrorCode(e);
+  if (storage) return console.error(storage);
   const line = e.stack?.match(/c1\.mjs:\d+/)?.[0] ?? 'controle';
-  if(/^STORAGE_[A-Z_]+$/.test(e.message))console.error(e.message);
   console.error(e.message.startsWith('C1: ') || /^c1_[a-z_]+(:[a-z0-9_]+)?$/.test(e.message)
     ? e.message : 'C1: falha '+(e.code??e.status??'interna')+' em '+line);
-  process.exitCode=1;
 });

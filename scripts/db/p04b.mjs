@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { compileFunction } from 'node:vm';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import mysql from 'mysql2/promise';
 import ts from 'typescript';
 import * as fixture from '../../lib/c2-catalog-fixture.mjs';
@@ -224,7 +225,7 @@ async function main([action,run,...rest]){
   throw Error('04B_ACTION');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main(process.argv.slice(2)).catch(e=>{
-  console.error(/^04B_|^P04_|^STORAGE_[A-Z_]+$/.test(e.message)?e.message:e.code??e.status??'failed',e.stack?.match(/p04b.mjs:\d+/)?.[0],
-    String(e.stderr??'').match(/ERROR \d+.*?at line \d+|port is already allocated|Mounts denied/)?.[0]??'');
+  const known=/^(?:04B|P04)_[A-Z0-9_]{1,48}$/;
+  console.error(storageErrorCode(e) ?? (known.test(e.message) ? e.message : '04B_CHECK_FAILED'));
   process.exitCode=1;
 });

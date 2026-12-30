@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import mysql from 'mysql2/promise';
@@ -100,9 +101,9 @@ async function run() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(error => {
-  const code = /^(P04|STORAGE)_[A-Z_]+$/.test(error.message) ? error.message :
+  const code = storageErrorCode(error) ?? (/^P04_[A-Z_]+$/.test(error.message) ? error.message :
     /^C[12]: /.test(error.message) ? error.message.slice(0,2)+'_CHECK_FAILED' :
-    /^(ER_[A-Z_]+|ECONNREFUSED|ETIMEDOUT|ENOENT|EACCES)$/.test(error.code) ? error.code : 'P04_CHECK_FAILED';
+    /^(ER_[A-Z_]+|ECONNREFUSED|ETIMEDOUT|ENOENT|EACCES)$/.test(error.code) ? error.code : 'P04_CHECK_FAILED');
   console.error(code);
   process.exitCode = 1;
 });

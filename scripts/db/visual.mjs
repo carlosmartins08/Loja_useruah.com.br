@@ -1,6 +1,7 @@
 import { closeSync, existsSync, lstatSync, renameSync, openSync, readFileSync, unlinkSync } from 'node:fs';
 import mysql from 'mysql2/promise';
 import { withStorage } from '../lib/storage-reservation.mjs';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import { visualHost } from './c1.mjs';
 
 const database = 'useruah_journey_disposable';
@@ -154,7 +155,8 @@ export async function visualDatabase(action, branch) {
   }
   catch (error) {
     if (error instanceof VisualError) throw error;
-    if (/^STORAGE_[A-Z_]+$/.test(error.message)) throw error;
+    const storage = storageErrorCode(error);
+    if (storage) throw Error(storage);
     throw new VisualError('VISUAL_DB_CHECK_FAILED');
   }
 }

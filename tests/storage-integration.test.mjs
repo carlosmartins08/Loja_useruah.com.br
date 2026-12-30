@@ -43,7 +43,7 @@ test('aggregate threshold and pre-existing excess are checked before side effect
 
 test('Compose labels, digests and admission hooks stay aligned with both launchers',()=>{
   for (const [role,file] of [['c1','c1'],['d3','dev']]) {
-    const yaml=readFileSync('docker-compose.'+file+'.yml','utf8').replaceAll('\\r\\n','\\n');
+    const yaml=readFileSync('docker-compose.'+file+'.yml','utf8').replaceAll('\r\n','\n');
     const source=readFileSync('scripts/db/'+role+'.mjs','utf8');
     assert.ok(source.includes(createHash('sha256').update(yaml).digest('hex')));
     for(const name of ['project','environment','stage','purpose','run','owner','created','retention','disposal-condition'])

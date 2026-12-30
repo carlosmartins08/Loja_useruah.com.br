@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import { randomBytes, createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, realpathSync, lstatSync, unlinkSync, openSync, closeSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -230,7 +231,8 @@ async function run(){
   finally {closeSync(lock);unlinkSync(name);}
 }
 run().catch(e=>{
-  if(/^STORAGE_[A-Z_]+$/.test(e.message))console.error(e.message);
-  console.error(e.message.startsWith('D3: ') || /^d3_[a-z_]+(:[a-z0-9_]+)?$/.test(e.message)?e.message:'D3: falha '+(e.code??e.status??'interna')+' em '+(e.stack?.split('\n').find(s=>s.includes('d3.mjs:'))?.match(/d3\.mjs:\d+/)?.[0]??action));
   process.exitCode=1;
+  const storage = storageErrorCode(e);
+  if (storage) return console.error(storage);
+  console.error(e.message.startsWith('D3: ') || /^d3_[a-z_]+(:[a-z0-9_]+)?$/.test(e.message)?e.message:'D3: falha '+(e.code??e.status??'interna')+' em '+(e.stack?.split('\n').find(s=>s.includes('d3.mjs:'))?.match(/d3\.mjs:\d+/)?.[0]??action));
 });

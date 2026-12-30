@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import mysql from 'mysql2/promise';
@@ -112,7 +113,7 @@ export function launchLocal(env, action='app') {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(error=>{
-  console.error((/^C[12]: /.test(error.message) || /^STORAGE_[A-Z_]+$/.test(error.message)) ? error.message : 'C2: falha '+(error.code??error.status??'interna')+
-    ' em '+(error.stack?.match(/c2\.mjs:\d+/)?.[0]??'controle'));
+  console.error(storageErrorCode(error) ?? (/^C[12]: /.test(error.message) ? error.message : 'C2: falha '+(error.code??error.status??'interna')+
+    ' em '+(error.stack?.match(/c2\.mjs:\d+/)?.[0]??'controle')));
   process.exitCode=1;
 });
