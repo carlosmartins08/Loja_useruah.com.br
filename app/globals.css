@@ -29,6 +29,7 @@
 
   --motion-fast: 160ms;
   --motion-base: 240ms;
+  --motion-overlay: 320ms;
   --motion-slow: 400ms;
   --motion-glacial: 700ms;
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);

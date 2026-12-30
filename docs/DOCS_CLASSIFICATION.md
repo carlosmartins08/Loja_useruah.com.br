@@ -88,6 +88,7 @@ Os grupos seguintes complementam os referenciais ativos. Guias locais explicam a
 #### Governança e consulta local
 - `README.md`
 - `.github/PULL_REQUEST_TEMPLATE.md`
+- `app/design-system/fonts/README.md` — procedência, licenças e hashes dos arquivos tipográficos locais.
 - `config/README.md`
 - `context/README.md`
 - `data/README.md`
