@@ -31,7 +31,7 @@ A galeria usa o mesmo projeto Next da loja. Durante a revisão, mantenha a main 
 
 O [inicializador](../scripts/ops/dev-design-system.mjs) usa o cache `.next-ds`. A cada cinco segundos verifica branch e SHA nos dois modos e exige árvore limpa no modo de revisão. Em caso de parada, confira `git status --short --branch` e o terminal antes de reiniciar. Uma aba aberta pode conservar a imagem anterior. Pare a prévia antes de trocar de commit ou executar o build na mesma pasta.
 
-Após a integração desta versão na main e a atualização da instalação diária, o perfil visual de `npm run dev:local` também habilita `/design-system` em 3311. A prévia separada não atualiza a main. Consulte os [limites da simulação](almanaque/08-JORNADAS-E-CONTRATOS.md).
+Desde a PR 15, o perfil visual de `npm run dev:local` também habilita `/design-system` em 3311. A prévia separada não atualiza a main. Consulte os [limites da simulação](almanaque/08-JORNADAS-E-CONTRATOS.md).
 
 ## Histórico técnico de D3
 

@@ -1,5 +1,15 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.5.2 · Onda 2A encerrada em 30/12/2026
+
+D1 · [PR 15](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/15), nove commits. Main 591dca34e1e27d17927c6705f1402c9eb1fd223f, pais 824a012 e 47c363a, árvore c439704ab33447e5814d5a5ffba8b0c663498355 idêntica à composição e1e143e. Proteções mantidas. [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52730734078/job/163199330330) e CI 52729244158 da PR com 548/548. Na main, 47 resultados Node, incluindo 18 visuais, 12 de design e 2 de 04A em MySQL descartável. Check, build 94/94 e navegação aprovados. Produção recusa a galeria por contrato testado e prova HTTP anterior da mesma árvore. A CI não navega pela galeria.
+
+C1 em 3311 após fast-forward. Edge em 360, 390, 768, 1280 e 1440 px por 844, sem excesso horizontal no documento em /, /design-system, /shop, /product/fixture-shirt e /cart, todas com SHA 591dca34. Primeiro fieldset ou botão de main na peça perto de 568 px a 390. GET de /checkout, /category/test e /api/orders recusados com 403. Prévia 3312 encerrada pelo launcher. Sem renovação de oferta ou novo pedido local.
+
+Plano Mestre § 66.2 e roteiros reconciliados. Cronograma inalterado. Fundamentos aceitos, comparação renderizada com Lumina e aceite das páginas e fotos pendentes. Aguardar autorização para [2B](almanaque/07-RECURSOS-VISUAIS.md). Preservar este fechamento no histórico da próxima branch. Não iniciar F1–F3.
+
+Armazenamento · manter registro e matriz como continuidade. Acréscimo aproximado de 6,4 kB de texto no Git e 280 bytes nos roteiros. O adendo § 66.2 acompanha a retenção do Plano Mestre. Conservar até substituição validada. Preservar manifestos e 13 imagens verificadas até aceite e substituição conferida. Builds e caches .next são regeneráveis apenas em manutenção autorizada com serviços parados. Manter backups, ZIP e dados históricos protegidos. Sem limpeza local.
+
 ## V2.14.5 · Complemento de qualidade visual · 30/12/2026
 
 Diretriz da direção registrada em [DESIGN §14](DESIGN.md), com [inventário](almanaque/07-RECURSOS-VISUAIS.md) e [critério comparativo](FRONTEND_SCREEN_REVIEW_CHECKLIST.md). As cinco capturas de `c7fdd7018cf7a5edac16010f5c7855362953d108` conferem com o manifesto. São da prova integrada, com a seção 15 ativa. A comparação renderizada com o original e a recuperação das páginas continuam pendentes.

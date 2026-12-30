@@ -109,6 +109,8 @@ Padroes obrigatorios:
 - Componente novo de ecommerce sem mapear estados acima.
 
 ## 11) Checklist de PR
+
+Testar os consumidores fora de .ur-design. No checkout suspenso, FormControls apresenta contraste calculado de 2,52:1 nos rótulos sobre branco e 2,46:1 no texto branco sobre dourado em hover. Exigir contraste mínimo de 4,5:1 para texto comum antes da ativação. Validar os estados inacessíveis em contexto autorizado, mantendo o bloqueio comercial.
 Para os estados afetados na jornada de compra, registrar os aceites visual e funcional conforme o [checklist de revisão de tela](FRONTEND_SCREEN_REVIEW_CHECKLIST.md).
 
 1. PDP testada com produto completo e incompleto.

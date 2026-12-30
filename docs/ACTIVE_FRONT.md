@@ -1,14 +1,14 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.14.5 · Onda 2A local. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
-Branch: `feat/living-design-system`
+Revisão de 30/12/2026 · V2.14.5.2 · Onda 2A encerrada. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
+Branch: `docs/close-wave2a-591dca3`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Onda 1 integrada na PR 14, main 824a012, CI 52650394483 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Onda 2A implementada localmente, sem integração. Progresso de 14/17 no piloto e 14/26 no geral.
+Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Onda 1 integrada na PR 14, main 824a012, CI 52650394483 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Onda 2A encerrada na PR 15, main 591dca3, CI 52730734078 aprovada. Progresso de 14/17 no piloto e 14/26 no geral.
 
 ## Proximo passo exato
-V2.14.5 · Avaliar a prévia local em http://127.0.0.1:3312/design-system#prova. Aguardar aceite estético da direção e autorização de publicação. Aceite fotográfico depende de material autorizado. Preservar D1. Depois V2.14.6 · Onda 2B — recuperação e unificação do frontend aprovado, com prévia e aceite estético da direção. V2.15 · F1, F2 e F3 — conclusão do piloto experimental (04B). Aguardar decisão sobre recuperação sem chave e isolamento por execução, além de autorização para F1–F3. Preservar pedido, aceite e chave. Sem consulta ao banco local, serviços, compra pública, cobrança, fabricação ou contato externo.
+Aguardar autorização expressa da direção para V2.14.6. Preservar o commit documental local de docs/close-wave2a-591dca3 por ancestralidade. Usar a matriz do Almanaque 07. Fundamentos e composição aceitos. Páginas e fotos pendentes. Preservar D1. V2.14.6 · Onda 2B — recuperação e unificação do frontend aprovado, com prévia e aceite estético da direção. V2.15 · F1, F2 e F3 — conclusão do piloto experimental (04B). Aguardar decisão sobre recuperação sem chave e isolamento por execução, além de autorização para F1–F3. Preservar pedido, aceite e chave. Sem consulta ao banco local, serviços, compra pública, cobrança, fabricação ou contato externo.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.
