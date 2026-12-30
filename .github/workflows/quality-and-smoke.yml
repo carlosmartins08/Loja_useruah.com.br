@@ -199,6 +199,9 @@ jobs:
       - name: Cart Storage Tests
         run: npm run test:cart-storage
 
+      - name: Storage governance (synthetic, no Docker access)
+        run: npm run test:storage-governance
+
       - name: MySQL Runtime Tests
         run: npm run test:mysql-runtime
 
