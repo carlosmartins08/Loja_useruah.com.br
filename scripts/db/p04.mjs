@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import mysql from 'mysql2/promise';
@@ -20,7 +21,7 @@ function check(condition, code) {
   if (!condition) throw Error('P04_'+code);
 }
 
-export function provision({ admin, uuid, random, save, names, expected }, destination = stateFile) {
+export function provision({ admin, uuid, random, save, names, expected }, destination = stateFile, stage) {
   check(!existsSync(destination) && !admin(
     "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='"+database+"';"+
     "SELECT User FROM mysql.user WHERE User='"+user+"';"), 'TARGET_EXISTS');
@@ -34,6 +35,7 @@ export function provision({ admin, uuid, random, save, names, expected }, destin
   });
   check(ddl.length === 7, 'DDL_INVALID');
   const state = { uuid, app:random(), session:random() };
+  stage?.('schema');
   save(destination, JSON.stringify(state));
   admin('CREATE DATABASE '+database+' CHARACTER SET utf8mb4;\nUSE '+database+';\n'+ddl.join(';\n')+';\n'+
     "CREATE USER '"+user+"'@'%' IDENTIFIED BY '"+state.app+"';\n"+grants.join(';\n')+';');
@@ -70,7 +72,12 @@ async function run() {
   const server = await verifiedC2Host(true, true);
   const { proof, state:cart } = await verifyC2(server);
   if (action==='restore') return launchC2(server, proof, cart, true, 'app');
-  if (action==='provision') provision(server);
+  if(action==='provision') {
+    const {withStorage}=await import('../lib/storage-reservation.mjs');
+    await withStorage('c1',false,({stage})=>{
+      return provision(server,undefined,stage);
+    });
+  }
   check(existsSync(stateFile), 'PROVISION_REQUIRED');
   const state = JSON.parse(readFileSync(stateFile,'utf8'));
   check(state.uuid===server.uuid && [state.app,state.session].every(key=>typeof key==='string' &&
@@ -94,9 +101,9 @@ async function run() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(error => {
-  const code = /^P04_[A-Z_]+$/.test(error.message) ? error.message :
+  const code = storageErrorCode(error) ?? (/^P04_[A-Z_]+$/.test(error.message) ? error.message :
     /^C[12]: /.test(error.message) ? error.message.slice(0,2)+'_CHECK_FAILED' :
-    /^(ER_[A-Z_]+|ECONNREFUSED|ETIMEDOUT|ENOENT|EACCES)$/.test(error.code) ? error.code : 'P04_CHECK_FAILED';
+    /^(ER_[A-Z_]+|ECONNREFUSED|ETIMEDOUT|ENOENT|EACCES)$/.test(error.code) ? error.code : 'P04_CHECK_FAILED');
   console.error(code);
   process.exitCode = 1;
 });

@@ -1,5 +1,7 @@
 # AI Agents Routing Matrix
 
+Para encerrar pilotos, QA confronta cada critério com a [prova](EXECUTION_TRACKING.md), distinguindo simulações, navegador e MySQL. Revisão independente contesta o aceite. Coordenação confere D1 e CI da main antes de registrar as dependências em ordem. Validar a retomada sem histórico de conversa. Para as [entregas restantes](almanaque/08-JORNADAS-E-CONTRATOS.md#continuidade-após-o-piloto), conferir a decisão e o ambiente autorizados antes de acionar integrações.
+
 Em tarefas Docker, infraestrutura confere identidade, retenção, capacidade e recuperação antes de interromper ou criar recursos. A revisão independente confere a lista nominal e a autorização antes de qualquer descarte. Aplicar a [política de armazenamento](almanaque/06-INFRAESTRUTURA.md#retenção-docker).
 
 Data de revisao: 2026-12-30
@@ -8,7 +10,7 @@ Data de revisao: 2026-12-30
 Traduzir a estrutura operacional de agentes deste projeto para uso real, sem criar duplicidade de autoridade e sem ignorar a frente ativa.
 
 ## Regra central
-O coordenador inclui a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em toda delegação. Cada subagente devolve o registro dos artefatos ou confirma que não criou temporários.
+O coordenador inclui a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em toda delegação. A regra acompanha também subdelegações, desde desenvolvimento até testes financeiros, homologação e produção. Coordenação distribui um orçamento comum. Infraestrutura valida capacidade e reuso. O responsável pelos dados verifica recuperação independente. Cada subagente registra o delta de artefatos ou confirma que não criou temporários. Revisão independente verifica provas e limites antes de propor baixa. Nenhum agente recebe autorização implícita de exclusão. Reusar áreas compatíveis e distribuir arquivos entre responsáveis. Subagentes não criam worktrees por conta própria. Consultar o inventário existente antes de repetir medições. Divergência de identidade ou orçamento bloqueia apenas a ação dependente.
 Agente nao e enfeite de governanca.
 Agente existe para assumir responsabilidade clara em uma fase clara, com entrada, saida, limite e escalonamento definidos.
 

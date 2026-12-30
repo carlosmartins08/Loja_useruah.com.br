@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { compileFunction } from 'node:vm';
 import ts from 'typescript';
 import { observedVisualStart, waitForIdle } from '../scripts/db/c1.mjs';
+import { storageErrorCode } from '../scripts/lib/storage-errors.mjs';
 
 function compile(file) {
   const code = ts.transpileModule(readFileSync(new URL(file,import.meta.url),'utf8'), {
@@ -63,8 +64,17 @@ function fixture(running=false) {
         state.stored=state.pending;
         delete state.pending;
       },
-      existsSync:path=>!!(path.endsWith('pending.json')?state.pending:state.stored),
+      existsSync:path=>path!=='.c1-control.lock' && !!(path.endsWith('pending.json')?state.pending:state.stored),
       readFileSync:path=>JSON.stringify(path.endsWith('pending.json')?state.pending:state.stored)},
+    '../lib/storage-errors.mjs':{storageErrorCode},
+    '../lib/storage-reservation.mjs':{async withStorage(purpose,create,operation){
+      if(state.refusal) throw Object.assign(Error(state.refusal),{stderr:'private'});
+      assert.equal(purpose,'c1');
+      assert.equal(create,false);
+      const result=await operation({stage:phase=>{state.phase=phase;}});
+      if(state.failedReconciliation) throw Error('STORAGE_RECONCILE');
+      return result;
+    }},
     './c1.mjs':{visualHost(actual){ assert.equal(actual,branch); return server; }},
     'mysql2/promise':{createConnection(options){
       assert.equal(options.user,user);
@@ -233,4 +243,27 @@ test('completed state never authorizes recreation or grant repair',async()=>{
   state.stored.reader='f'.repeat(64);
   await assert.rejects(run('setup'),/READER_FAILED/);
   assert.deepEqual(state.admin,[]);
+});
+
+test('failed storage reconciliation stops only a visual server started for setup',async()=>{
+  for(const running of [true,false]){
+    const {state,run}=fixture(running);
+    state.stored=null;
+    state.failedReconciliation=true;
+    await assert.rejects(run('setup'),/STORAGE_RECONCILE/);
+    assert.equal(state.phase,'reader');
+    assert.equal(state.stops,running?0:1);
+  }
+});
+
+test('visual setup preserves allowed storage codes without leaking provider diagnostics', async () => {
+  for (const refusal of ['STORAGE_04B_LIMIT_CAPACITY_UNKNOWN', 'STORAGE_04B_ACTIVE\nprivate']) {
+    const {state,run}=fixture();
+    state.stored=null;
+    state.refusal=refusal;
+    await assert.rejects(run('setup'), error =>
+      error.message === (refusal.includes('\n') ? 'STORAGE_INVALID' : refusal) && !error.stderr);
+    assert.equal(state.starts,0);
+    assert.deepEqual(state.admin,[]);
+  }
 });

@@ -19,6 +19,10 @@
     }
   },
   "scripts": {
+    "storage:status": "node scripts/ops/storage.mjs status",
+    "storage:inventory": "node scripts/ops/storage.mjs inventory",
+    "storage:check": "node scripts/ops/storage.mjs check",
+    "test:storage-governance": "node --test tests/storage-*.test.mjs",
     "c2:provision": "node scripts/db/c2.mjs provision",
     "c2:status": "node scripts/db/c2.mjs status",
     "c2:app": "node scripts/db/c2.mjs app",

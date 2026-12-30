@@ -1,5 +1,81 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.15.3.2 · Separação da governança de armazenamento
+
+A branch local `fix/storage-governance-21532` conserva o fechamento de 04B em `c759496`, base comum com `feat/editorial-storefront` em `c78c776`. A prévia `e66f2ee` e sua documentação `5a605dc` ficam em D3. Preservar essa referência e a Onda 2B em `0807f8f`.
+
+| Origem em D3 | Reaplicação local | Escopo |
+| --- | --- | --- |
+| `5f8ab78` | `8aaeb33` | Política e continuidade |
+| `5124458` | `0990239` | Recursos residentes e capacidade |
+| `c22ce91` | `94cb180` | Admissão e interrupções |
+| `47b5e93` | `05d9582` | Inventário e regressão |
+| `c78c776` | `9ab2857` | Registro de governança |
+
+**Conferência da reaplicação.** Os intervalos `5a605dc..c78c776` e `c759496..9ab2857` apresentam os mesmos 32 caminhos e as mesmas linhas adicionadas e removidas, na mesma ordem. O contexto em `package.json` e neste registro difere por causa da base editorial. Essa comparação termina em `9ab2857`. Conferir separadamente os ajustes posteriores, os testes e a revisão do SHA candidato.
+
+**Correções.** Sete consumidores reconhecem os códigos de armazenamento com dígitos e rejeitam conteúdo desconhecido. A validação de Compose normaliza CRLF como os provisionadores. A [autorização 04B](LOCAL_DOCKER_DATABASE_RUNBOOK.md#autorização-local-04b) exige revisão, árvore, operação e ambiente dedicados. As provas locais desta mudança são sintéticas. Uma aprovação da CI não libera ensaios reais ou integração.
+
+**Limite da evidência.** As seções V2.15.3.1 e “Armazenamento após V2.16” abaixo retratam a execução original em D3. Os tamanhos, as 70 áreas, as portas e os resultados dos testes pertencem àquela medição. Preservar o inventário privado e os trabalhos locais de campanha e suporte. A separação não autoriza baixa, novo provisionamento, publicação ou avanço do cronograma.
+
+**Retomada da vitrine.** Se a governança for integrada, partir da main então validada. Comparar os dois commits editoriais com essa base e portar apenas as diferenças necessárias após autorização. Reconciliar scripts, documentação e controles de capacidade sem duplicar os cinco commits da tabela. Manter D3 intacta até conferir a recuperação da prévia e obter aceite visual separado.
+
+## V2.15.3.1 · Governança efetiva de armazenamento · 30/12/2026
+
+A direção aprovou os [limites iniciais](almanaque/06-INFRAESTRUTURA.md#orçamentos-iniciais-aprovados-em-v21531) e teto agregado local de 6 GB. Preservada a cadeia 5f8ab78 → 5124458 (controle) → c22ce91 (lançadores) → 47b5e93 (inventário e regressão). Sem integração remota. V2.16 aguarda aceite visual. Onda 2B em 0807f8f. Piloto 17/17, geral 17/26, sem alteração de cronograma ou autorização financeira.
+
+**Evidência privada.** Em useruah-d3, `.tmp-browser-shots/pilot04b/inventario-21531.json`, 548.296 bytes, SHA-256 `e65f383280e59564453f90b3ab826db52b635f61c283dee53727d8d0ea729b11`. Foto em 47b5e93 antes do commit documental. Preservar até substituição validada. Leitura das 70 áreas sem alteração das originais. 2 operacionais, 2 pendentes e 66 históricas. Zero candidatas a retirada integral. Nas 67 auditorias há 65 árvores distintas e 221 commits exclusivos distintos em relação à main, sem equivalência integral identificada por git cherry. Isso não exclui aproveitamento seletivo de código. Os pares 269818b e 917f619 compartilham HEAD dentro de cada par, sem comprovar equivalência de dados locais.
+
+Campanha em 269818b com 11 modificados e dois não rastreados, suporte em 7aba6d7 com nove e dois. Manifesto privado UseRuah-preservacao-20261128-155956-392491 conferido com o acompanhante, 24 fontes e dez artefatos conferidos por SHA-256. Sem prova de restauração ou cobertura integral de ignorados. Sem nova cópia. O vínculo de node_modules de audit/nonfinancial-integration depende da raiz histórica, contado uma vez. Sem autorização para compartilhar ou retirar essa instalação.
+
+**Consumo.** 8.129.545.458 bytes lógicos incluindo 2.050.611.487 nas auditorias, dos quais 1.032.835.692 em builds e 600.509.342 em evidências. Não somar subconjuntos. Sem medição física global. Docker com 27 recursos, 3.432.600.006 bytes estimados, 57,21% do teto. Oito ensaios parados e zero vagas. Sem divergências detectadas no inventário, D3 legado parcial sem ID local de contêiner. Diagnóstico de criação 04B recusado por limite e capacidade virtual desconhecida. Não iniciar janela. As duas provas abaixo de cache foram medidas por atributos de alocação NTFS, sem hardlinks identificados.
+
+### Proposta nominal de manutenção sem autorização de baixa
+
+| Recurso e proprietário funcional | Finalidade, dependências e uso | Tamanho e economia potencial | Recuperação, risco e condição |
+| --- | --- | --- | --- |
+| E05 · QA 04B · contêiner e volume `useruah-04b-a2d4c17a-afc8-47cd-9fa3-0ac991785e38`, contêiner `55066333b9abcf64a3c52fb31976c4f69dc31119396c26586bfef2beb81ccd73` | Prova parcial de recuperação. Registro privado, MySQL 8.4.9 e evidências E07/E08. Encerramento confirmado 30/12/2026 12h55 UTC | Volume estimado em 207,1 MB. Camada gravável 0 B. Retorno físico ao host indeterminado | Alto. E07 cobre o cenário corrigido, sem restaurar E05. Exigir recuperação independente comprovada, conferência do run e consumidores, revisão e autorização nominal. Preservar demais volumes |
+| `useruah-d3/.next-ds` · Design System | Build temporário. Depende de fontes, perfil e lockfile. Uso exato desconhecido, última modificação 30/12/2026 10h08 UTC | 113.496.718 B lógicos, 113.646.832 B alocados | Moderado. Identificar SHA produtor e provar reconstrução. Preservar evidências e confirmar inatividade por sete dias antes de revisão |
+| `useruah-d3/.next-c2` · Engenharia do piloto | Build experimental usado por mais de um fluxo. Uso exato desconhecido, última modificação 30/12/2026 13h00 UTC | 123.994.752 B lógicos, 124.207.176 B alocados | Moderado. Confirmar consumidores C2/K/04A/04B encerrados, versão e reconstrução segura sem tocar no pedido. Mesmas condições de retenção |
+
+Todos dependem de autorização nominal posterior. Até 444,6 MB lógicos sob avaliação. Zero bytes liberados. A alocação medida não garante espaço devolvido. Excluídos os builds ativos, recursos de terceiros, demais volumes e as áreas Git completas.
+
+**Validação local.** 31 testes de armazenamento, concorrência real entre dois processos sintéticos, recusa de permissões, falhas intermediárias, travas residuais, reconciliação e inventário. Compose validado por config com parâmetros fictícios. Passaram pré-integração local com impacto 04B, contratos 04A/B, C1/C2, perfil visual, MySQL runtime, agentes, fronteira financeira e editorial. Revisão independente levou ao cruzamento de labels, proteção de caminhos, consumo único da medição e recuperação do leitor visual se a reconciliação falhar. Sem criar infraestrutura, restaurar bancos, exercer DDL, interromper o diário, recompilar a prévia ou executar CI remota. Ver [procedimento](LOCAL_DOCKER_DATABASE_RUNBOOK.md#admissão-de-armazenamento-v21531).
+
+## Armazenamento após V2.16
+
+30/12/2026 · Reconciliação por metadados antes da manutenção. Sem baixa, backup, acesso a tabelas ou intervenção nos serviços.
+
+- GitHub e C1 em main bba2685. D3 em feat/editorial-storefront 5a605dc com três commits além da main, incluindo c759496 e e66f2ee. Onda 2B em 0807f8f com seis exclusivos e cinco da main ausentes. As duas referências de trabalho não foram resolvidas no GitHub. Preservar ambas localmente. 70 worktrees registradas, sem inferir o estado das demais.
+- Entre main e 5a605dc, cinco novos scripts npm, sem mudança de dependências, lockfile, Compose, Dockerfile ou workflows. Mesmo blob de lockfile em C1 e D3 (1c0e33d). D3 com Next 15.5.19, React 19.2.7 e sharp 0.34.5 transitivo. Validar disponibilidade de sharp antes de reconstruir a prévia.
+- Desktop Linux local, 11 contêineres, 12 volumes e três redes do projeto compatíveis com a medição privada de 04B. Nenhum recurso Docker novo identificado para V2.16. Imagem mysql:8.4.9 1487abffa4fa compartilhada, cerca de 812 MB. C1 saudável em 33317, aplicação em 3311 e prévia local em 3312. D3, DB2 e oito ensaios parados. Preservar a porta 3000 alheia à prévia.
+- Volumes em MB decimais aproximados. Original sem contêiner 269,7, DB2 256,3, D3 209,8, C1 228,5 e oito de 207,1 cada. Total de 2.621,1 MB. E05 (55066333b9ab) permanece candidato condicional. E07 e E08 protegidos. Referência privada em D3 `.tmp-browser-shots/pilot04b/manutencao-152.md`. Cache global de 48,55 GB sem atribuição ao projeto.
+- Tamanho lógico em MB. D3 com .next 1.086,3, .next-editorial 606,9, .next-ds 113,5, .next-c2 124,0 e node_modules 690,3. Capturas 42,6 incluindo 8,4 editoriais. C1 com .next 798,5 e node_modules 690,3. Disco C com cerca de 1,47 TB livres, sem inferir capacidade interna do Docker. Não somar caches e volumes como economia.
+- [Política](almanaque/06-INFRAESTRUTURA.md#política-de-armazenamento-por-finalidade) transversal. Limites e prazos propostos aguardam deliberação. [Manutenção](LOCAL_DOCKER_DATABASE_RUNBOOK.md#manutenção-seletiva) condicionada à autorização nominal. V2.16 segue em avaliação visual.
+
+## V2.15.2 — Encerramento experimental de 04B em 30/12/2026
+
+A [PR 16](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/16) integrou os cinco commits sob D1 na main `bba2685f6220619d67cc66882225ff31043c52b0`. Pais `591dca34e1e27d17927c6705f1402c9eb1fd223f` e `41c108499afacb747d90fb47ffe12ac325348a52`. A árvore `e48531ff6044e9d4e9f54367ccfb57e11cfb3069` coincide com a candidata e a simulação 7a7c557. Rulesets 30169264 e 30286240 preservados.
+
+[CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52762168359) e [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52766781126/job/163321078394) com 559/559 cada. A PR validou papéis e impacto, o push executou check diretamente. Ambos cobriram os 11 testes 04B, os dois casos MySQL de 04A, compilação, inicialização, rotas e atualização da vitrine. Nenhum desses jobs repete F3. As referências E01–E08 correspondem ao quadro experimental de V2.15 abaixo. Nenhum novo pedido, aceite ou acesso ao esquema histórico.
+
+### Aceite sequencial da Missão III A
+
+| Entrega e critério original | Implementação e testes | Evidência, limite e resultado |
+| --- | --- | --- |
+| F1 após P2. Do cadastro à consulta, conferir variantes, quantidades e total antes de pagar | `scripts/db/p04b.mjs`, KIdentity, KProvider, Simulation e `lib/p04-orders.ts`. Testes p04-terms, p04-contract e 04b-orders | E01 e E08. Preparação sintética por código conforme escopo V2.15, autenticação e jornada no navegador. Sem prova de cadastro administrativo por tela. Aceite D4 v1.0, pedido persistido e recibo congelado consultado pelo titular, sem etapa financeira. Concluída e aceita. |
+| F2 após F1. Simular perda de resposta, reenvio e mudança de estoque. Reabrir, consultar e excluir duplicidade e produção | `lib/k-quote.ts`, `lib/p04-attempt.ts`, `lib/p04-store.ts`. Testes p04-store, p04-mysql, 04b-cart e 04b-orders | E01 duplo clique. E02 muda o estoque booleano de v3 para falso, sem alterar quantidade física. Preço, indisponibilidade e expiração recusados. Rollback real. E03–E04 comprovam sobreposição HTTP. E06 simula confirmação perdida após commit real. E07 substitui a prova parcial E05 e preserva adições. Sem segunda gravação ou fabricação. Concluída e aceita. |
+| F3 após F2. Versão, roteiro, pedido, duas linhas e uma gravação sem cobrança nem envio | [Roteiro](LOCAL_DOCKER_DATABASE_RUNBOOK.md#04b--piloto-isolado), `scripts/qa/qa-p04b.mjs`, 04b-runtime e 04b-orders | E08 independente em 295ae4b e E07 complementar. Usar execução e UUID da tabela abaixo, pois o ID do pedido é fixo. Preta M e Areia M, uma por SKU, R$ 20,00 mais R$ 1,00 de frete, R$ 21,00 em cinco dias simulados. Um aceite, um pedido e uma chave em E08. Sem efeito comercial observado. Nova reprodução bloqueada pelo teto e pela branch. Concluída e aceita. |
+
+### Aprendizados e limites
+
+- E01, E07 e 04b-orders. Reautenticar pelo titular sem depender de armazenamento local. Preservar os dados congelados e recusar outra conta sem revelar existência. Uma falha do servidor não comprova ausência do pedido.
+- E02–E06, p04-mysql e p04-attempt. Distinguir rollback de resultado incerto, reconciliar pela chave e pelo titular antes de repetir. Separar disputa HTTP da concorrência SQL e perda simulada de uma queda real.
+- E07 e 04b-cart. Uma baixa exige revisão comprovada sob trava. Preservar a intenção posterior e não baixar com base apenas na consulta pela conta.
+- E08 e 04b-runtime. Contexto de navegador novo, execução e servidor identificados. Aplicar a [retenção Docker](almanaque/06-INFRAESTRUTURA.md#retenção-docker) para evitar duplicação. A [operação](LOCAL_DOCKER_DATABASE_RUNBOOK.md#04b--piloto-isolado) mantém o bloqueio da nona execução.
+
+Coordenação D1 e validação dos logs pelo agente principal. arquitetura151 confirmou preparação e estoque, qa152 reconciliou critérios, seg152 verificou isolamento, infra152 reconfirmou recursos, cron152 reconciliou os arquivos externos e revisor152 emitiu parecer favorável. retoma152 recuperou a base, os aceites, as decisões e os limites pelas fontes locais sem histórico da conversa. Aceite restrito ao piloto. Próxima decisão em [frente ativa](ACTIVE_FRONT.md).
+
 ## V2.15.1 · 04B em revisão · 30/12/2026
 
 Base 591dca3, ancestral e9555d7, implementação 295ae4b e registro aaeb0cb preservados. A autorização desta etapa cobre o workflow. O mapeamento anterior só exigia a base estática. Agora `experimental_orders_04b` exige também `test:04b`. A pré-integração local executa a suíte se afetada e a PR exige o resultado efetivo do passo obrigatório após 04A. Nove contratos originais e duas regressões de impacto passaram localmente. Os 343 anteriores são referência histórica. Os ensaios E01–E08 abaixo permanecem locais. A CI testa contratos e provas MySQL próprias, sem abrir a janela F3.

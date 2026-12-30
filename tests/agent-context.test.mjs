@@ -32,6 +32,16 @@ function assertRouteSummary(fixtureRoot, requestText, route) {
   });
 }
 
+test('storage handoff applies to new routes and previously generated briefs', () => {
+  const route = buildAgentRoute(root, 'Retomar a missão atual');
+  assert.ok(route.authorityDocs.includes('docs/EXECUTION_OPERATING_TEMPLATE.md'));
+  for (const plan of [route, { authorityDocs: [] }]) {
+    const brief = formatAgentBrief(plan);
+    assert.match(brief, /Agentes e subagentes.*EXECUTION_OPERATING_TEMPLATE\.md#armazenamento/);
+    assert.match(brief, /dados persistentes.*sem descarte automático/);
+  }
+});
+
 test('routes critical-flow audit as read-only request without hiding active-front constraint', () => {
   const route = buildAgentRoute(
     root,

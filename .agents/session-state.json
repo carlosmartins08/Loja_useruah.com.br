@@ -1,9 +1,9 @@
 {
   "reviewedAt": "2026-12-30",
-  "branch": "feat/04b-pilot-recovery",
+  "branch": "fix/storage-governance-21532",
   "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
-  "objective": "Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Onda 1 integrada na PR 14, main 824a012, CI 52650394483 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Onda 2A encerrada na PR 15, main 591dca3, CI 52730734078 aprovada. Progresso de 14/17 no piloto e 14/26 no geral. V2.15.1 · F1–F3 em revisão em feat/04b-pilot-recovery sobre e9555d7. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.",
+  "objective": "V2.15.3.2. Separar e validar governança local de armazenamento. Missão I e Missão II encerradas. Missão III A encerrada em 04B. F1, F2 e F3 aceitas na PR 16, main bba2685, CI 52766781126 com 559/559. Piloto experimental 17/17 e geral 17/26 (65,38%). Nove entregas restantes. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.",
   "activeFront": "FRONT_MISSION_I_CONTINUITY",
   "resumeTrigger": {
     "entrypoint": "docs/NEXT_SESSION_TRIGGER.md",
@@ -68,7 +68,7 @@
     "2026-10-30: Loja — filtro de segmento preserva categoria e Footer usa Linha autoral/segment=Customizada; Acessorios foi validado por codepoints como correto. npm run check PASS, git diff --check PASS; sem testes ou runtime.",
     "Trinta recortes nao financeiros estao em cadeia local limpa audit/nonfinancial-registration-export-scope ate 383d3bf. O commit 404aa2f sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium e fallback storage; 383d3bf remove limite 40 indevido do CSV de cadastros e explicita que criticos/contagens da tela sao da pagina carregada. Teste de handler 8/8, check, UTF-8, diff, Chromium com API simulada e revisoes independentes passaram. Main continua misto com 319 caminhos pendentes alem desta documentacao; nao stagear em massa. Nenhum push, PR, CI remoto ou staging; cookie e store reais nao foram provados. Termos versionados aprovados ainda nao existem. Proximo passo: revisar a cadeia limpa para integracao/PR e buscar somente lacunas nao financeiras novas com evidencia. Filtro critico global/exportacao integral, corrida de PATCH de papel com cookie de logout, janela civil de campanha, reabertura de ticket, banco e pagamentos ficam na fase final."
   ],
-  "lastStep": "V2.15.1 · contratos 04B no workflow e política Docker registrada. Ver matriz em docs/EXECUTION_TRACKING.md e procedimento em docs/LOCAL_DOCKER_DATABASE_RUNBOOK.md. Ambiente diário restaurado.",
+  "lastStep": "V2.15.2. Encerramento experimental de 04B. Ver docs/EXECUTION_TRACKING.md, Plano Mestre § 66.3 e Almanaque 08. Perfil diário em useruah-c1 na main integrada.",
   "blocked": false,
   "blockers": [],
   "externalDependencies": [
@@ -138,7 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "Conferir PR única da 04B, SHA, árvore, revisão e CI em EXECUTION_TRACKING e GitHub. Aguardar autorização administrativa D1 antes de integrar. Limite local de oito execuções atingido. Sem novo ensaio, acesso ao pedido histórico, início de M1 ou outra frente. D5–D8 dependem de decisões próprias. V2.14.6.1 suspensa. Preservar a Onda 2B em feat/wave2b-storefront, HEAD 0807f8f e comparativo local. Aceite visual e fotografia pendentes."
+    "Conferir PR de fix/storage-governance-21532, CI e revisão no HEAD antes de D1. Sem merge automático. Preservar D3 editorial c78c776 e o fechamento c759496. Consultar docs/EXECUTION_TRACKING.md para reconciliação seletiva. Avaliar E05 somente sob autorização nominal. Oito execuções residentes, E07 e E08 protegidas. Próxima entrega funcional M1 (Missão IV A) aguarda D5 e autorização financeira específica. D6–D8 independentes. Sem novos ensaios, acesso histórico, pagamento, produção ou compra pública. Onda 2B suspensa em feat/wave2b-storefront, HEAD 0807f8f. Retomar Lumina somente em missão própria."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",

@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { storageErrorCode } from '../lib/storage-errors.mjs';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
@@ -27,11 +28,13 @@ const messages = {
 };
 function check(ok, reason) { if (!ok) throw Error(reason); }
 function report(error) {
+  process.exitCode = 1;
+  const storage = storageErrorCode(error);
+  if (storage) return console.error(storage);
   const code = Object.hasOwn(messages,error?.message) || /^VISUAL_DB_[A-Z_]+$/.test(error?.message)
     ? error.message : 'APP';
   console.error('UseRuah [' + code + '] ' + (messages[code] ??
     'Confira o contêiner C1, a porta 33317 e o acesso do leitor no runbook. Não use a porta 3306.'));
-  process.exitCode = 1;
 }
 const run = (cmd, args) => execFileSync(cmd,args,{encoding:'utf8',windowsHide:true,
   stdio:['ignore','pipe','pipe'],timeout:12000}).trim();
@@ -259,9 +262,11 @@ export async function main(action,open=false) {
     return true;
   }
   check(action!=='code','CODE');
-  const test=createServer();
-  await listen(test,{host:'127.0.0.1',port:3311});
-  await new Promise(done=>test.close(done));
+  if(action!=='status'){
+    const test=createServer();
+    await listen(test,{host:'127.0.0.1',port:3311});
+    await new Promise(done=>test.close(done));
+  }
   const {visualDatabase}=await import('../db/visual.mjs');
   if(action==='start')check(pipe,'VISUAL_DB_SETUP_REQUIRED');
   const db=await visualDatabase(action,info.branch);

@@ -1,21 +1,21 @@
 # Active Front
 
-Revisão de 30/12/2026 · V2.15.1 · 04B em revisão. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
-Branch: `feat/04b-pilot-recovery`
+Revisão de 30/12/2026 · V2.15.3.2 · 04B aceita no piloto. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
+Branch: `fix/storage-governance-21532`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Onda 1 integrada na PR 14, main 824a012, CI 52650394483 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Onda 2A encerrada na PR 15, main 591dca3, CI 52730734078 aprovada. Progresso de 14/17 no piloto e 14/26 no geral. V2.15.1 · F1–F3 em revisão em feat/04b-pilot-recovery sobre e9555d7. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.
+V2.15.3.2. Separar a governança de armazenamento da prévia editorial. Missão I e Missão II encerradas. Missão III A encerrada em 04B. F1, F2 e F3 aceitas na PR 16, main bba2685, CI 52766781126 com 559/559. Piloto experimental 17/17 e geral 17/26 (65,38%). Nove entregas restantes. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.
 
 ## Proximo passo exato
-Conferir PR única da 04B, SHA, árvore, revisão e CI em EXECUTION_TRACKING e GitHub. Aguardar autorização administrativa D1 antes de integrar. Limite local de oito execuções atingido. Sem novo ensaio, acesso ao pedido histórico, início de M1 ou outra frente. D5–D8 dependem de decisões próprias. V2.14.6.1 suspensa. Preservar a Onda 2B em feat/wave2b-storefront, HEAD 0807f8f e comparativo local. Aceite visual e fotografia pendentes.
+Conferir a [separação](EXECUTION_TRACKING.md#v21532--separação-da-governança-de-armazenamento) em `fix/storage-governance-21532` e validar o SHA candidato antes de propor integração. Preservar a prévia V2.16 em D3. A manutenção de E05 exige autorização nominal. Preservar E07 e E08. Próxima entrega funcional M1 (Missão IV A) aguarda D5 e autorização financeira específica. D6–D8 independentes. Sem novos ensaios, acesso histórico, pagamento, produção ou compra pública. Onda 2B suspensa em feat/wave2b-storefront, HEAD 0807f8f. Retomar Lumina somente em missão própria.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.
 - A1–A3, B1–B2 e DB1–DB3 encerradas. DB4 confirmada por comparação estática. Ver [evidências](EXECUTION_TRACKING.md) e [fontes do cronograma](almanaque/README.md).
 - D1 exige PR atualizada, CI obrigatória, revisão independente por agentes e integração administrativa autorizada por SHA.
 - Ver [Plano Mestre](https://docs.google.com/document/d/1k37cB12LRz_FMrZv2GDHK-IjpzOIX_SN9HHY1Z6XWbs/edit) §§ 60.3–60.5. GATE-05 encerrado conceitualmente. GATE-06 e GATE-07 pendentes. O identificador de continuidade preserva o roteamento. Exceção C1 encerrada. C2 aceita conforme § 64.2. Exceção de carrinho encerrada no § 65.1. G1 e GATE-10 pendentes. GATE-11 obrigatório e aberto.
-- Compras públicas bloqueadas. D3 comprovada no [ambiente isolado](LOCAL_DOCKER_DATABASE_RUNBOOK.md), conforme Plano Mestre § 62. C2 compartilha a instância C1 com base, usuário e controle próprios conforme § 64. D4 restrita ao piloto experimental, sem aceite comercial. Ver [entrada de 04B](almanaque/08-JORNADAS-E-CONTRATOS.md#04b--condições-de-entrada). Preservar volume histórico e aplicação paralela.
+- Compras públicas bloqueadas. D3 comprovada no [ambiente isolado](LOCAL_DOCKER_DATABASE_RUNBOOK.md), conforme Plano Mestre § 62. C2 compartilha a instância C1 com base, usuário e controle próprios conforme § 64. D4 restrita ao piloto experimental, sem aceite comercial. Ver [jornada de 04B](almanaque/08-JORNADAS-E-CONTRATOS.md#04b--condições-de-entrada). Preservar volume histórico e aplicação paralela.
 - Não retomar auditorias encerradas sem evidência nova. Conferir o [gatilho de retomada](NEXT_SESSION_TRIGGER.md).
 
 ## Histórico até novembro de 2026

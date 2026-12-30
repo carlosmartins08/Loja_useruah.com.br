@@ -35,6 +35,10 @@ function runNpmScript(scriptName) {
 
 runNpmScript('check');
 runNpmScript('pr:gate');
+if (process.env.GITHUB_ACTIONS !== 'true' && getChangedFiles().some(file =>
+  /^(scripts\/(lib\/storage-|ops\/storage)|tests\/storage-|docker-compose\.(c1|dev)|scripts\/db\/(c1|d3|c2|p04|visual))/.test(file))) {
+  runNpmScript('test:storage-governance');
+}
 if (getChangedFiles().some((file) => recoveryDomain.patterns.some((pattern) => pattern.test(file)))) {
   if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_EVENT_NAME === 'pull_request') {
     if (process.env.RECOVERY_04B_OUTCOME !== 'success') {

@@ -6,6 +6,15 @@ services:
     container_name: useruah_d3_mysql
     restart: "no"
     labels:
+      useruah.project: useruah
+      useruah.environment: dev
+      useruah.stage: d3
+      useruah.purpose: d3
+      useruah.run: "${STORAGE_RUN:?storage reservation required}"
+      useruah.owner: infra
+      useruah.created: "${STORAGE_CREATED:?creation time required}"
+      useruah.retention: protected
+      useruah.disposal-condition: consumers-retired-and-recovery
       useruah.d3: "${D3_OWNER:?Use npm run d3:up}"
     environment:
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/d3_root
@@ -32,4 +41,14 @@ volumes:
     name: useruah_d3_mysql_data
 networks:
   isolated:
+    labels:
+      useruah.project: useruah
+      useruah.environment: dev
+      useruah.stage: d3
+      useruah.purpose: d3
+      useruah.run: "${STORAGE_RUN:?storage reservation required}"
+      useruah.owner: infra
+      useruah.created: "${STORAGE_CREATED:?creation time required}"
+      useruah.retention: protected
+      useruah.disposal-condition: consumers-retired-and-recovery
     driver: bridge
