@@ -50,7 +50,7 @@ function environment(server, state, role) {
   return {...server.privateEnv, USERUAH_C2:'1', USERUAH_C2_UUID:server.uuid, PAYMENT_PERSISTENCE:'mysql',
     DATABASE_URL:'mysql://'+user(role)+':'+state[role]+'@'+server.host+':'+server.port+'/'+database};
 }
-async function provision(server) {
+async function provision(server,stage) {
   const { admin, random, save, exec, uuid, expected, names } = server;
   check(!existsSync(localState) &&
     !admin("SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='useruah_journey_disposable';"+
@@ -61,6 +61,7 @@ async function provision(server) {
   const plan = JSON.parse(exec(process.execPath,[...args,'--plan'],env));
   check(plan.migrations.length===4 && plan.migrations.every((m,i)=>m.checksum===expected[i] &&
     names[i].endsWith('/'+m.name)), 'plano divergente');
+  stage('schema');
   save(localState,JSON.stringify(state));
   admin('CREATE DATABASE useruah_journey_disposable CHARACTER SET utf8mb4;');
   createAccount(server,state,'migrator');
@@ -73,7 +74,12 @@ async function run() {
   check(process.argv.length===3 && ['status','provision','app','qa'].includes(action),'acao invalida');
   const cart = process.argv[2]?.startsWith('k-');
   const server = await verifiedC2Host(cart);
-  if(action==='provision') await provision(server);
+  if(action==='provision') {
+    const {withStorage}=await import('../lib/storage-reservation.mjs');
+    await withStorage('c1',false,({stage})=>{
+      return provision(server,stage);
+    });
+  }
   const { proof, state } = await verifyC2(server);
   launchC2(server, proof, state, cart, action);
 }
@@ -106,7 +112,7 @@ export function launchLocal(env, action='app') {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(error=>{
-  console.error(/^C[12]: /.test(error.message) ? error.message : 'C2: falha '+(error.code??error.status??'interna')+
+  console.error((/^C[12]: /.test(error.message) || /^STORAGE_[A-Z_]+$/.test(error.message)) ? error.message : 'C2: falha '+(error.code??error.status??'interna')+
     ' em '+(error.stack?.match(/c2\.mjs:\d+/)?.[0]??'controle'));
   process.exitCode=1;
 });

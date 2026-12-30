@@ -44,7 +44,7 @@ function preflight(branch = 'feat/c1-isolated-synthetic-catalog') {
     !process.env.PAYMENT_PERSISTENCE && !['APP_ENV','NODE_ENV','APP_ENVIRONMENT','DEPLOY_ENV','VERCEL_ENV'].some(k=>
       /^(prod|production|hml|homolog|homologacao|staging|stage|preview)$/i.test(process.env[k]?.trim()??'')), 'remova configurações herdadas');
   check(docker('context','inspect','--format','{{.Endpoints.docker.Host}}').startsWith('npipe:////./pipe/'), 'Docker local obrigatório');
-  check(sha(read(compose).replaceAll('\r\n','\n')) === 'a38b2a99e34a0c87c18cb6aad4be61079029fc7c68b4eb0b818c32aad48287f9', 'Compose divergente');
+  check(sha(read(compose).replaceAll('\r\n','\n')) === '80190346520ea2ec4d7912a417490feb5f45dfd9580dcef27c6938605b63dbec', 'Compose divergente');
   names.forEach((n,i) => check(sha(readFileSync('infra/mysql/'+n)) === expected[i], 'SQL divergente '+n));
 }
 function free(p) {
@@ -87,22 +87,24 @@ function identify(state) {
     network.Driver==='bridge' && Object.keys(network.Containers??{}).every(id=>id===c.Id),'rede compartilhada');
   return c;
 }
-async function provision() {
+async function provision(storage) {
   await free(port);
   check(!docker('ps','-a','--format','{{.Names}}').split(/\r?\n/).includes(container) &&
     !docker('volume','ls','-q').split(/\r?\n/).includes(volume) &&
     !docker('network','ls','--format','{{.Name}}').split(/\r?\n/).includes('useruah_c1_isolated') &&
     !docker('ps','-aq','--filter','label=com.docker.compose.project=useruah_c1'), 'colisão de recursos');
+  storage.stage('local');
   mkdirSync('.c1',{mode:0o700});
   const sid = exec('whoami',['/user','/fo','csv','/nh']).match(/S-1-[\d-]+/)[0];
   exec('icacls',['.c1','/inheritance:r','/grant:r','*'+sid+':(OI)(CI)F']);
   save('.c1/root',random());
   const owner=random();
   save('.c1/state.json',JSON.stringify({owner,root,reader:random(),writer:random(),migrator:random()}));
-  docker('volume','create','--label','useruah.c1='+owner,volume);
+  storage.stage('volume');
+  docker('volume','create',...storage.labels.args,'--label','useruah.c1='+owner,volume);
   check(inspect('volume',volume).Labels?.['useruah.c1']===owner,'volume sem identificação');
 }
-async function createContainer(state) {
+async function createContainer(state,storage) {
   const {owner}=state;
   await free(port);
   const v=inspect('volume',volume);
@@ -110,7 +112,8 @@ async function createContainer(state) {
     !docker('ps','-aq','--filter','volume='+volume) &&
     !docker('ps','-aq','--filter','label=com.docker.compose.project=useruah_c1') &&
     !docker('ps','-a','--format','{{.Names}}').split(/\r?\n/).includes(container), 'reserva C1 divergente');
-  exec('docker',['compose','--project-name','useruah_c1','-f',compose,'create','--no-recreate','mysql'],{...privateEnv,C1_OWNER:owner});
+  storage.stage('container');
+  exec('docker',['compose','--project-name','useruah_c1','-f',compose,'create','--no-recreate','mysql'],{...privateEnv,...storage.labels.compose,C1_OWNER:owner});
   const c = inspect('container',container);
   check(c.Config.Labels['useruah.c1']===owner,'contêiner sem identificação');
   save('.c1/container',c.Id);
@@ -203,15 +206,16 @@ async function healthy(c) {
   throw new Error('C1: healthcheck expirou');
 }
 
-async function control() {
+async function control(storage) {
   const initial = !existsSync('.c1');
   if(initial) {
     check(action==='up','prepare com c1:up');
-    await provision();
+    await provision(storage);
   }
   const state = loadState();
-  if(action==='up' && !existsSync('.c1/container') && !existsSync('.c1/uuid')) await createContainer(state);
+  if(action==='up' && !existsSync('.c1/container') && !existsSync('.c1/uuid')) await createContainer(state,storage);
   const c = identify(state);
+  storage?.stage('initialization');
   if(!c.State.Running) {
     check(action==='up','MySQL C1 parado');
     await free(port);
@@ -243,9 +247,18 @@ async function control() {
 async function run() {
   check(process.argv.length===3 && ['up','status','restart','verify','seed','stress'].includes(action),'ação inválida');
   preflight();
+  if(action==='status') {
+    check(!existsSync('.c1-control.lock'),'operação em andamento');
+    return control();
+  }
   const name = '.c1-control.lock';
   const lock = openSync(name,'wx',0o600);
-  try {await control();}
+  try {
+    if ((action==='up' && !existsSync('.c1/ready')) || ['restart','seed','stress'].includes(action)) {
+      const {withStorage}=await import('../lib/storage-reservation.mjs');
+      await withStorage('c1', !existsSync('.c1'), control);
+    } else await control();
+  }
   finally {closeSync(lock);unlinkSync(name);}
 }
 
@@ -352,6 +365,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(String(e.stderr).replace(/[a-f0-9]{32,}/gi,'[redacted]').slice(-450));
   }
   const line = e.stack?.match(/c1\.mjs:\d+/)?.[0] ?? 'controle';
+  if(/^STORAGE_[A-Z_]+$/.test(e.message))console.error(e.message);
   console.error(e.message.startsWith('C1: ') || /^c1_[a-z_]+(:[a-z0-9_]+)?$/.test(e.message)
     ? e.message : 'C1: falha '+(e.code??e.status??'interna')+' em '+line);
   process.exitCode=1;

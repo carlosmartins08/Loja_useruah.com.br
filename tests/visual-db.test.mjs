@@ -63,8 +63,15 @@ function fixture(running=false) {
         state.stored=state.pending;
         delete state.pending;
       },
-      existsSync:path=>!!(path.endsWith('pending.json')?state.pending:state.stored),
+      existsSync:path=>path!=='.c1-control.lock' && !!(path.endsWith('pending.json')?state.pending:state.stored),
       readFileSync:path=>JSON.stringify(path.endsWith('pending.json')?state.pending:state.stored)},
+    '../lib/storage-reservation.mjs':{async withStorage(purpose,create,operation){
+      assert.equal(purpose,'c1');
+      assert.equal(create,false);
+      const result=await operation({stage:phase=>{state.phase=phase;}});
+      if(state.failedReconciliation) throw Error('STORAGE_RECONCILE');
+      return result;
+    }},
     './c1.mjs':{visualHost(actual){ assert.equal(actual,branch); return server; }},
     'mysql2/promise':{createConnection(options){
       assert.equal(options.user,user);
@@ -233,4 +240,15 @@ test('completed state never authorizes recreation or grant repair',async()=>{
   state.stored.reader='f'.repeat(64);
   await assert.rejects(run('setup'),/READER_FAILED/);
   assert.deepEqual(state.admin,[]);
+});
+
+test('failed storage reconciliation stops only a visual server started for setup',async()=>{
+  for(const running of [true,false]){
+    const {state,run}=fixture(running);
+    state.stored=null;
+    state.failedReconciliation=true;
+    await assert.rejects(run('setup'),/STORAGE_RECONCILE/);
+    assert.equal(state.phase,'reader');
+    assert.equal(state.stops,running?0:1);
+  }
 });

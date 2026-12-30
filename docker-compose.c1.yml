@@ -6,6 +6,15 @@ services:
     container_name: useruah_c1_mysql
     restart: "no"
     labels:
+      useruah.project: useruah
+      useruah.environment: dev
+      useruah.stage: c1
+      useruah.purpose: c1
+      useruah.run: "${STORAGE_RUN:?storage reservation required}"
+      useruah.owner: infra
+      useruah.created: "${STORAGE_CREATED:?creation time required}"
+      useruah.retention: protected
+      useruah.disposal-condition: replacement-and-recovery
       useruah.c1: "${C1_OWNER:?Use npm run c1:up}"
     environment:
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/c1_root
@@ -32,6 +41,16 @@ volumes:
     name: useruah_c1_mysql_data
 networks:
   isolated:
+    labels:
+      useruah.project: useruah
+      useruah.environment: dev
+      useruah.stage: c1
+      useruah.purpose: c1
+      useruah.run: "${STORAGE_RUN:?storage reservation required}"
+      useruah.owner: infra
+      useruah.created: "${STORAGE_CREATED:?creation time required}"
+      useruah.retention: protected
+      useruah.disposal-condition: replacement-and-recovery
     driver: bridge
     ipam:
       config:

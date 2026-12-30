@@ -41,7 +41,7 @@ function preflight() {
     !process.env.PAYMENT_PERSISTENCE && !['APP_ENV','NODE_ENV','APP_ENVIRONMENT','DEPLOY_ENV','VERCEL_ENV'].some(k=>
       /^(prod|production|hml|homolog|homologacao|staging|stage|preview)$/i.test(process.env[k]?.trim()??'')), 'remova configurações herdadas');
   check(docker('context','inspect','--format','{{.Endpoints.docker.Host}}').startsWith('npipe:////./pipe/'), 'Docker local obrigatório');
-  check(sha(read(compose).replaceAll('\r\n','\n')) === 'b9c36369dfaed1f76868fc40aff5393f46ed199ee4e51359b359db211572f986', 'Compose divergente');
+  check(sha(read(compose).replaceAll('\r\n','\n')) === 'c2b903da6d9086436998f9a520b6af641995ba8b0ec060a28a4925a3c899224b', 'Compose divergente');
   names.forEach((n,i) => check(sha(readFileSync('infra/mysql/'+n)) === expected[i], 'SQL divergente '+n));
 }
 function free(p) {
@@ -63,6 +63,7 @@ function identify(state) {
   check(v.Name===volume && v.Driver==='local' && !Object.keys(v.Options??{}).length && v.Labels?.['useruah.d3']===state.owner, 'volume incorreto');
   const c = inspect('container',container);
   const labels=c.Config.Labels, bindings=c.HostConfig.PortBindings['3306/tcp'];
+  check(!existsSync('.d3/container') || c.Id === read('.d3/container'),'identidade local divergente');
   check(c.Name==='/'+container && c.Image===image && labels['useruah.d3']===state.owner &&
     labels['com.docker.compose.project']==='useruah_d3' && labels['com.docker.compose.service']==='mysql' &&
     c.Config.Env.includes('MYSQL_DATABASE='+database) && c.Mounts.length===2 &&
@@ -73,21 +74,25 @@ function identify(state) {
   check(docker('ps','-a','--filter','volume='+volume,'--format','{{.Names}}')===container,'volume compartilhado');
   return c;
 }
-async function provision() {
+async function provision(storage) {
   await free(port); await free(3310);
   check(!docker('ps','-a','--format','{{.Names}}').split(/\r?\n/).includes(container) &&
     !docker('volume','ls','-q').split(/\r?\n/).includes(volume) &&
     !docker('network','ls','--format','{{.Name}}').split(/\r?\n/).includes('useruah_d3_isolated') &&
     !docker('ps','-aq','--filter','label=com.docker.compose.project=useruah_d3'), 'colisão de recursos');
+  storage.stage('local');
   mkdirSync('.d3',{mode:0o700});
   const sid = exec('whoami',['/user','/fo','csv','/nh']).match(/S-1-[\d-]+/)[0];
   exec('icacls',['.d3','/inheritance:r','/grant:r','*'+sid+':(OI)(CI)F']);
   save('.d3/root',random());
   const owner=random();
   save('.d3/state.json',JSON.stringify({owner,root,app:random(),migrator:random()}));
-  docker('volume','create','--label','useruah.d3='+owner,volume);
+  storage.stage('volume');
+  docker('volume','create',...storage.labels.args,'--label','useruah.d3='+owner,volume);
   check(inspect('volume',volume).Labels?.['useruah.d3']===owner,'volume sem identificação');
-  exec('docker',['compose','--project-name','useruah_d3','-f',compose,'create','--no-recreate','mysql'],{...privateEnv,D3_OWNER:owner});
+  storage.stage('container');
+  exec('docker',['compose','--project-name','useruah_d3','-f',compose,'create','--no-recreate','mysql'],{...privateEnv,...storage.labels.compose,D3_OWNER:owner});
+  save('.d3/container',identify({owner}).Id);
 }
 function admin(id,sql) {
   return exec('docker',['exec','-i',id,'sh','-c','MYSQL_PWD="$(cat /run/secrets/d3_root)" exec mysql --protocol=socket -uroot -BN useruah_d3_disposable'], privateEnv,sql+'\n');
@@ -176,15 +181,16 @@ async function launch(state){
   }
   console.log('http://127.0.0.1:3310 PID',active().pid);
 }
-async function control(){
+async function control(storage){
   check(['up','status','app','restart','stop','db-stop','db-start','app-stop'].includes(action),'ação inválida');
 
   if(!existsSync('.d3')){
     check(action==='up','prepare com d3:up');
-    await provision();
+    await provision(storage);
   }
   const state=loadState();
   const c=identify(state);
+  storage?.stage('initialization');
   if(['stop','restart','app-stop'].includes(action))await stopApp();
   if(action==='app-stop')return;
   if(['stop','db-stop','restart'].includes(action)){
@@ -199,7 +205,7 @@ async function control(){
   }
   await healthy(c);
   check(identify(state).Id===c.Id,'contêiner substituído');
-  mkdirSync('.d3/tmp',{recursive:true});
+  if(action!=='status')mkdirSync('.d3/tmp',{recursive:true});
   if(action==='up' && !active()){
     await prepare(state,c);
   }
@@ -209,12 +215,22 @@ async function control(){
 }
 async function run(){
   preflight();
+  if(action==='status') {
+    check(!existsSync('.d3-control.lock'),'operação em andamento');
+    return control();
+  }
   const name='.d3-control.lock';
   const lock=openSync(name,'wx',0o600);
-  try {await control();}
+  try {
+    if (['up','restart'].includes(action)) {
+      const {withStorage}=await import('../lib/storage-reservation.mjs');
+      await withStorage('d3', !existsSync('.d3'), control);
+    } else await control();
+  }
   finally {closeSync(lock);unlinkSync(name);}
 }
 run().catch(e=>{
+  if(/^STORAGE_[A-Z_]+$/.test(e.message))console.error(e.message);
   console.error(e.message.startsWith('D3: ') || /^d3_[a-z_]+(:[a-z0-9_]+)?$/.test(e.message)?e.message:'D3: falha '+(e.code??e.status??'interna')+' em '+(e.stack?.split('\n').find(s=>s.includes('d3.mjs:'))?.match(/d3\.mjs:\d+/)?.[0]??action));
   process.exitCode=1;
 });

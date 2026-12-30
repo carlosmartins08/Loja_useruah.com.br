@@ -31,6 +31,8 @@ function guard(){
   exec('git',['merge-base','--is-ancestor','e9555d77bd1fbd095360cb8e85e2313a57e86bb8','HEAD']);
   check(docker('info','--format','{{.OSType}}')==='linux' &&
     docker('image','inspect','mysql:8.4.9','--format','{{.Id}}')===image,'IMAGE');
+}
+function prepareRoot(){
   if(!existsSync('.c1'))mkdirSync('.c1');
   dir('.c1');
   if(!existsSync(root))mkdirSync(root);
@@ -85,25 +87,31 @@ async function seed(db){
   const [result]=await db.execute("UPDATE catalog_items SET publication_status='published',published_at=UTC_TIMESTAMP(3),publication_reason='synthetic_04b' WHERE catalog_item_id=? AND publication_status='draft'",[draft.catalogItemId]);
   check(result.affectedRows===1,'PUBLISH');
 }
-async function start(){
-  guard();
+async function start({run,labels,stage}){
   await free(port);
-  check(readdirSync(root).length<8 && !docker('ps','--filter','label='+label,'-q'),'BUDGET');
+  check(!docker('ps','--filter','label='+label,'-q'),'BUDGET');
   const sql=names.map((f,i)=>{
     const data=readFileSync('infra/mysql/'+f,'utf8');
     check(digest(data)===expected[i],'SQL');return data.trim();
   });
-  const run=randomUUID(), name='useruah-04b-'+run,path=root+'/'+run;
+  stage('local');
+  prepareRoot();
+  const name='useruah-04b-'+run,path=root+'/'+run;
   mkdirSync(path);
   console.log('04B run',run);
   save(path+'/root',secret());
   check(!docker('volume','ls','--format','{{.Name}}').split(/\r?\n/).includes(name),'VOLUME');
-  docker('volume','create','--label',label+'='+run,name);
-  const id=docker('run','-d','--pull=never','--name',name,'--label',label+'='+run,
+  stage('volume');
+  docker('volume','create',...labels.args,'--label',label+'='+run,name);
+  const owned=JSON.parse(docker('volume','inspect',name))[0];
+  check(owned.Labels?.[label]===run && owned.Driver==='local' && !Object.keys(owned.Options??{}).length,'VOLUME_OWNER');
+  stage('container');
+  const id=docker('run','-d','--pull=never',...labels.args,'--name',name,'--label',label+'='+run,
     '-p',host+':'+port+':3306','--mount','type=volume,src='+name+',dst=/var/lib/mysql',
     '--mount','type=bind,src='+resolve(path,'root')+',dst=/run/secrets/pilot,readonly',
     '-e','MYSQL_ROOT_PASSWORD_FILE=/run/secrets/pilot',image,'--skip-log-bin','--mysqlx=OFF');
   save(path+'/container.json',JSON.stringify(id));
+  stage('initialization');
   const {admin}=identify(run);
   let identity;
   for(let i=0;i<75;i++){
@@ -201,7 +209,11 @@ export async function launch(run){
   }};
 }
 async function main([action,run,...rest]){
-  if(action==='new'&&!run)return start();
+  if(action==='new' && run===undefined && !rest.length){
+    guard();
+    const {withStorage}=await import('../lib/storage-reservation.mjs');
+    return withStorage('04b',true,start);
+  }
   check(run&&rest.length===0,'ACTION');
   guard();
   if(action==='stop'){
@@ -212,7 +224,7 @@ async function main([action,run,...rest]){
   throw Error('04B_ACTION');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main(process.argv.slice(2)).catch(e=>{
-  console.error(/^04B_|^P04_/.test(e.message)?e.message:e.code??e.status??'failed',e.stack?.match(/p04b.mjs:\d+/)?.[0],
+  console.error(/^04B_|^P04_|^STORAGE_[A-Z_]+$/.test(e.message)?e.message:e.code??e.status??'failed',e.stack?.match(/p04b.mjs:\d+/)?.[0],
     String(e.stderr??'').match(/ERROR \d+.*?at line \d+|port is already allocated|Mounts denied/)?.[0]??'');
   process.exitCode=1;
 });

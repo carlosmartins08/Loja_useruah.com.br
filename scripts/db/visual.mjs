@@ -1,5 +1,6 @@
 import { closeSync, existsSync, lstatSync, renameSync, openSync, readFileSync, unlinkSync } from 'node:fs';
 import mysql from 'mysql2/promise';
+import { withStorage } from '../lib/storage-reservation.mjs';
 import { visualHost } from './c1.mjs';
 
 const database = 'useruah_journey_disposable';
@@ -17,12 +18,13 @@ function check(ok, reason) {
 }
 
 // Only pending state may authorize repair. A completed reader is never recreated or re-granted.
-async function setup(server) {
+async function setup(server, stage) {
   const { uuid, random, save } = server;
   const resume = existsSync(pending);
   const state = resume ? credentials(uuid,pending) : {uuid,reader:random(),session:random()};
   const hosts = server.setup("SELECT Host FROM mysql.user WHERE User='"+user+"';");
   check(!hosts || (resume && hosts==='%'), 'ACCOUNT_EXISTS');
+  stage('reader');
   if (!resume) save(pending,JSON.stringify(state));
   if (!hosts) server.setup("CREATE USER '"+user+"'@'%' IDENTIFIED BY '"+state.reader+"';");
   // USAGE alone cannot open the database. Authenticate without a default schema first.
@@ -76,7 +78,7 @@ async function exclusive(operation) {
   finally { closeSync(fd); unlinkSync(lock); }
 }
 
-async function connect(action, branch) {
+async function connect(action, branch, stage) {
   let server;
   try { server = visualHost(branch,action==='setup'); }
   catch { throw new VisualError('VISUAL_DB_HOST_INVALID'); }
@@ -97,11 +99,13 @@ async function connect(action, branch) {
   };
   if (!running && action==='status') return {env:null,started:false,containerId,uuid,stop};
   const create = action==='setup' && !existsSync(file);
+  check(!create || stage,'SETUP_REQUIRED');
   let phase = 'STATE';
   try {
     const existing = create ? null : credentials(uuid);
     phase = 'START';
     if (!running) {
+      if (create) stage('starting');
       const observedStart = await server.start();
       check(observedStart, 'START_UNCERTAIN');
       startedAt = observedStart;
@@ -110,7 +114,7 @@ async function connect(action, branch) {
     const observed = await server.ready();
     check(running || (startedAt && startedAt===observed), 'START_CONFLICT');
     phase = 'SETUP';
-    const state = existing ?? await setup(server);
+    const state = existing ?? await setup(server,stage);
     phase = 'READER';
     await verify(server,state.reader);
     if (create) {
@@ -128,9 +132,29 @@ async function connect(action, branch) {
 
 export async function visualDatabase(action, branch) {
   check(['start','status','setup'].includes(action), 'ACTION_INVALID');
-  try { return await exclusive(() => connect(action, branch)); }
+  try {
+    if (action==='status') {
+      check(!existsSync(lock),'BUSY');
+      return await connect(action,branch);
+    }
+    if (action==='setup' && !existsSync(file)) {
+      let opened;
+      try {
+        return await withStorage('c1',false,async ({stage})=>{
+          opened = await exclusive(() => connect(action,branch,stage));
+          return opened;
+        });
+      } catch (error) {
+        // Reconciliation may fail after connect succeeds. Stop only our own start.
+        await opened?.stop();
+        throw error;
+      }
+    }
+    return await exclusive(() => connect(action, branch));
+  }
   catch (error) {
     if (error instanceof VisualError) throw error;
+    if (/^STORAGE_[A-Z_]+$/.test(error.message)) throw error;
     throw new VisualError('VISUAL_DB_CHECK_FAILED');
   }
 }

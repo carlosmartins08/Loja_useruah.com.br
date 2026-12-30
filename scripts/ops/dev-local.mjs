@@ -27,6 +27,7 @@ const messages = {
 };
 function check(ok, reason) { if (!ok) throw Error(reason); }
 function report(error) {
+  if (/^STORAGE_[A-Z_]+$/.test(error?.message)) console.error(error.message);
   const code = Object.hasOwn(messages,error?.message) || /^VISUAL_DB_[A-Z_]+$/.test(error?.message)
     ? error.message : 'APP';
   console.error('UseRuah [' + code + '] ' + (messages[code] ??
@@ -259,9 +260,11 @@ export async function main(action,open=false) {
     return true;
   }
   check(action!=='code','CODE');
-  const test=createServer();
-  await listen(test,{host:'127.0.0.1',port:3311});
-  await new Promise(done=>test.close(done));
+  if(action!=='status'){
+    const test=createServer();
+    await listen(test,{host:'127.0.0.1',port:3311});
+    await new Promise(done=>test.close(done));
+  }
   const {visualDatabase}=await import('../db/visual.mjs');
   if(action==='start')check(pipe,'VISUAL_DB_SETUP_REQUIRED');
   const db=await visualDatabase(action,info.branch);
