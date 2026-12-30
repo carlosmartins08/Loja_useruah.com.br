@@ -40,7 +40,7 @@ A direção suspendeu V2.14.6.1 durante V2.15. Preservar a candidata local 0807f
 
 ## 04B · Condições de entrada
 
-A [prova de 04A](../EXECUTION_TRACKING.md) encerrou P1 e P2. F1 tem dependência satisfeita. V2.15 autorizou consulta pelo titular e isolamento por execução na prova local. Nova janela depende de autorização. Ver [evidências](../EXECUTION_TRACKING.md).
+A [prova de 04A](../EXECUTION_TRACKING.md) encerrou P1 e P2. A PR 16 encerrou F1, F2 e F3 no piloto. As condições abaixo preservam os critérios utilizados. V2.15 autorizou consulta pelo titular e isolamento por execução na prova local. Nova janela depende de autorização. Ver [evidências](../EXECUTION_TRACKING.md).
 
 - F1. Reutilizar ShopPageView e ProductCard na vitrine, ProductPageView e ExperimentalSelector na escolha, KProvider e CartDrawer até o carrinho. KIdentity identifica, KCart apresenta a cotação e Simulation coleta o aceite e confirma. Facilitar a volta ao carrinho pela vitrine. Rever variantes, medidas, prazo e total antes da confirmação. O frete entra uma vez. Simulation apresenta o recibo congelado pelo servidor e a consulta pela conta. Não reconstruir condições pela cotação atual.
 - F2. Perder a resposta pode deixar um pedido confirmado. Rollback comprovado desfaz as duas escritas. Um commit incerto exige consulta pela chave e pelo titular antes de qualquer repetição. Repetir a tentativa confirmada recupera o registro imutável mesmo com oferta vencida. Uma tentativa nova exige oferta vigente. Sem a chave local, [consultar pela conta](../API_CONTRACTS.md#04b--recuperação-pelo-titular) sem baixar o carrinho. Com chave e revisão comprovadas, aplicar a baixa uma vez sob trava. Preservar adições posteriores ou todos os itens se a sequência de mudanças for ambígua.
@@ -109,3 +109,27 @@ Se uma chamada chegar diretamente à API, ausência de ator leva a `401` e papel
 O [teste da guarda](../../tests/product-purchase-readiness.test.mjs) verifica o retorno do helper e a posição da verificação no código. O [teste do POST](../../tests/order-purchase-guard.test.mjs) executa a rota com dependências isoladas e verifica as três recusas antes da leitura do corpo. Para demonstrar uma compra positiva, ainda é preciso rastrear combinações distintas até os IDs recebidos pelo servidor e comprovar a criação em ambiente autorizado. Cobrir também combinação inexistente, ambígua e esgotada. Consulte a [leitura de maturidade](09-MATRIZ-DE-MATURIDADE.md) antes de planejar essa execução.
 
 [Índice](README.md) · [Próximo capítulo](09-MATRIZ-DE-MATURIDADE.md)
+
+## Continuidade após o piloto
+
+A sequência e os critérios vêm das linhas 23–31 de Entregas no [acervo oficial](README.md). Os caminhos abaixo indicam pontos de reuso a confrontar com cada contrato, sem atestar homologação. Não há autorização para iniciar estas entregas.
+
+| ID e dependência | Objetivo, contrato e reuso disponível | Prova existente, lacuna e critério de aceite |
+| --- | --- | --- |
+| M1 após F3 e D5 | Vincular pedido ao meio de teste. Examinar `app/api/payments/checkout`, payment-service e AdminPaymentConnectorsPage | financial-gate-boundary e qa-payments-2-1-readiness não comprovam vínculo. Com fase financeira autorizada, obter IDs sanitizados do ambiente de teste, sem credenciais reais. |
+| M2 após M1 | Conferir retornos. Reutilizar payments/webhook, provider-webhook-event-store, payment-approved-outbox-store e refund-store | qa-payments-exceptions e qa-payment-approved-decoupling são referências. Provar aprovação, recusa, cancelamento, duplicata, resposta perdida, conciliação e restituição sem duplicar pedido, cobrança ou produção. |
+| N1 após M2 e D6 | Confrontar produto, variante e SKU com grade recebida. Aproveitar validação de ofertas e supplier-provider | product-variant-resolution e product-offer-validation cobrem lógica local. Falta validar grade do fornecedor e recusar ausência, ambiguidade e divergência. |
+| N2 após N1 | Exercitar canal de testes do fornecedor com supplier-production-dispatch, supplier-dispatch-store e adaptador aplicável | dimona-client e admin-dimona-test-handler não homologam fornecedor. Comprovar itens, retorno e repetição única no canal autorizado, sem fabricação. |
+| O1 após N2 e D7 | Operação por papel. Reaproveitar AdminOrdersPage, support/orders, tickets e production-jobs | access-control-policies, ticket-reply-handler e production-job-detail-handler. Demonstrar consulta própria, localização administrativa, atendimento e fornecedor restrito aos itens correspondentes. |
+| O2 após O1 | Ensaiar recuperação descartável com runbook, migrações e histórico de versões | mysql-runtime e restauração DB2 não cobrem o futuro pedido ponta a ponta. Restaurar cópia autorizada, conferir pedido, histórico e retorno à versão anterior. |
+| R1 após O2 | Corrigir falhas prioritárias nos módulos atingidos | Selecionar regressões pelo impacto e repetir os mesmos cenários do piloto, documentando resultado e risco residual. |
+| R2 após R1 | Consolidar provas em EXECUTION_TRACKING e cruzar com contratos, cronograma e Plano Mestre | CI e ensaios são insumos. Exigir catálogo real, frete, termos, acessos, custos, integrações, recuperação, operação e suporte, com responsáveis e restrições. |
+| R3 após R2 e D8 | Deliberar abertura ou adiamento com a direção | Conferir as provas R2 e registrar responsável, condição e próxima data. Publicar depende de autorização separada. |
+
+Agrupar em três partes conforme o roteiro. Missão IV A (M1–M2), III B (N1–O2) e IV B (R1–R3). Preservar a sequência dos aceites. Dentro de cada parte, preparar casos sintéticos e revisar segurança em paralelo à verificação de contratos. Ensaios externos exigem ambientes e autorizações próprios. Nenhuma simulação substitui prova externa, direitos de impressão, aprovação jurídica, fiscal ou econômica.
+
+| Parte | Trabalho paralelo possível após autorização | Ponto de sincronização |
+| --- | --- | --- |
+| IV A | Em M1, confrontar o contrato do pedido experimental com o checkout e preparar exemplos sanitizados dos retornos de M2. Em M2, revisar devoluções e idempotência separadamente. | Não ligar a vaga de 04B diretamente ao checkout comercial. Provar primeiro o vínculo no ambiente autorizado por D5 e só então processar retornos. |
+| III B | Em N1, revisar a grade e o contrato do fornecedor em paralelo. Em N2, preparar cenários de acesso de O1. Durante O1, planejar a restauração de O2. | D6 e grade válidas antes do canal de testes. D7 e N2 antes da operação. O2 depende de dados de O1, janela e ambiente descartável próprios. |
+| IV B | Em R1, separar correções independentes por domínio e organizar as evidências de R2. Em R2, confrontar em paralelo indicadores técnicos, custos, direitos e atendimento. | Regressão integrada antes de fechar R2. R3 é uma decisão única da direção sujeita a D8. |

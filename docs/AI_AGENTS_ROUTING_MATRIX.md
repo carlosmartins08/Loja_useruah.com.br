@@ -1,5 +1,7 @@
 # AI Agents Routing Matrix
 
+Para encerrar pilotos, QA confronta cada critério com a [prova](EXECUTION_TRACKING.md), distinguindo simulações, navegador e MySQL. Revisão independente contesta o aceite. Coordenação confere D1 e CI da main antes de registrar as dependências em ordem. Validar a retomada sem histórico de conversa. Para as [entregas restantes](almanaque/08-JORNADAS-E-CONTRATOS.md#continuidade-após-o-piloto), conferir a decisão e o ambiente autorizados antes de acionar integrações.
+
 Em tarefas Docker, infraestrutura confere identidade, retenção, capacidade e recuperação antes de interromper ou criar recursos. A revisão independente confere a lista nominal e a autorização antes de qualquer descarte. Aplicar a [política de armazenamento](almanaque/06-INFRAESTRUTURA.md#retenção-docker).
 
 Data de revisao: 2026-12-30

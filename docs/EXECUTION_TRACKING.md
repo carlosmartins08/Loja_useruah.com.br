@@ -1,5 +1,28 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.15.2 — Encerramento experimental de 04B em 30/12/2026
+
+A [PR 16](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/16) integrou os cinco commits sob D1 na main `bba2685f6220619d67cc66882225ff31043c52b0`. Pais `591dca34e1e27d17927c6705f1402c9eb1fd223f` e `41c108499afacb747d90fb47ffe12ac325348a52`. A árvore `e48531ff6044e9d4e9f54367ccfb57e11cfb3069` coincide com a candidata e a simulação 7a7c557. Rulesets 30169264 e 30286240 preservados.
+
+[CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52762168359) e [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52766781126/job/163321078394) com 559/559 cada. A PR validou papéis e impacto, o push executou check diretamente. Ambos cobriram os 11 testes 04B, os dois casos MySQL de 04A, compilação, inicialização, rotas e atualização da vitrine. Nenhum desses jobs repete F3. As referências E01–E08 correspondem ao quadro experimental de V2.15 abaixo. Nenhum novo pedido, aceite ou acesso ao esquema histórico.
+
+### Aceite sequencial da Missão III A
+
+| Entrega e critério original | Implementação e testes | Evidência, limite e resultado |
+| --- | --- | --- |
+| F1 após P2. Do cadastro à consulta, conferir variantes, quantidades e total antes de pagar | `scripts/db/p04b.mjs`, KIdentity, KProvider, Simulation e `lib/p04-orders.ts`. Testes p04-terms, p04-contract e 04b-orders | E01 e E08. Preparação sintética por código conforme escopo V2.15, autenticação e jornada no navegador. Sem prova de cadastro administrativo por tela. Aceite D4 v1.0, pedido persistido e recibo congelado consultado pelo titular, sem etapa financeira. Concluída e aceita. |
+| F2 após F1. Simular perda de resposta, reenvio e mudança de estoque. Reabrir, consultar e excluir duplicidade e produção | `lib/k-quote.ts`, `lib/p04-attempt.ts`, `lib/p04-store.ts`. Testes p04-store, p04-mysql, 04b-cart e 04b-orders | E01 duplo clique. E02 muda o estoque booleano de v3 para falso, sem alterar quantidade física. Preço, indisponibilidade e expiração recusados. Rollback real. E03–E04 comprovam sobreposição HTTP. E06 simula confirmação perdida após commit real. E07 substitui a prova parcial E05 e preserva adições. Sem segunda gravação ou fabricação. Concluída e aceita. |
+| F3 após F2. Versão, roteiro, pedido, duas linhas e uma gravação sem cobrança nem envio | [Roteiro](LOCAL_DOCKER_DATABASE_RUNBOOK.md#04b--piloto-isolado), `scripts/qa/qa-p04b.mjs`, 04b-runtime e 04b-orders | E08 independente em 295ae4b e E07 complementar. Usar execução e UUID da tabela abaixo, pois o ID do pedido é fixo. Preta M e Areia M, uma por SKU, R$ 20,00 mais R$ 1,00 de frete, R$ 21,00 em cinco dias simulados. Um aceite, um pedido e uma chave em E08. Sem efeito comercial observado. Nova reprodução bloqueada pelo teto e pela branch. Concluída e aceita. |
+
+### Aprendizados e limites
+
+- E01, E07 e 04b-orders. Reautenticar pelo titular sem depender de armazenamento local. Preservar os dados congelados e recusar outra conta sem revelar existência. Uma falha do servidor não comprova ausência do pedido.
+- E02–E06, p04-mysql e p04-attempt. Distinguir rollback de resultado incerto, reconciliar pela chave e pelo titular antes de repetir. Separar disputa HTTP da concorrência SQL e perda simulada de uma queda real.
+- E07 e 04b-cart. Uma baixa exige revisão comprovada sob trava. Preservar a intenção posterior e não baixar com base apenas na consulta pela conta.
+- E08 e 04b-runtime. Contexto de navegador novo, execução e servidor identificados. Aplicar a [retenção Docker](almanaque/06-INFRAESTRUTURA.md#retenção-docker) para evitar duplicação. A [operação](LOCAL_DOCKER_DATABASE_RUNBOOK.md#04b--piloto-isolado) mantém o bloqueio da nona execução.
+
+Coordenação D1 e validação dos logs pelo agente principal. arquitetura151 confirmou preparação e estoque, qa152 reconciliou critérios, seg152 verificou isolamento, infra152 reconfirmou recursos, cron152 reconciliou os arquivos externos e revisor152 emitiu parecer favorável. retoma152 recuperou a base, os aceites, as decisões e os limites pelas fontes locais sem histórico da conversa. Aceite restrito ao piloto. Próxima decisão em [frente ativa](ACTIVE_FRONT.md).
+
 ## V2.15.1 · 04B em revisão · 30/12/2026
 
 Base 591dca3, ancestral e9555d7, implementação 295ae4b e registro aaeb0cb preservados. A autorização desta etapa cobre o workflow. O mapeamento anterior só exigia a base estática. Agora `experimental_orders_04b` exige também `test:04b`. A pré-integração local executa a suíte se afetada e a PR exige o resultado efetivo do passo obrigatório após 04A. Nove contratos originais e duas regressões de impacto passaram localmente. Os 343 anteriores são referência histórica. Os ensaios E01–E08 abaixo permanecem locais. A CI testa contratos e provas MySQL próprias, sem abrir a janela F3.

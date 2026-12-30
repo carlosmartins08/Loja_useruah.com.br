@@ -154,7 +154,7 @@ Uma nova janela exige autorização. Nunca sobrepor os processos de 3311. Após 
 
 ### 04B · Piloto isolado
 
-**Janela fechada em V2.15.1. Não interromper o ambiente diário.** O procedimento abaixo é histórico. Oito entradas em `.c1/04b` esgotam o limite de `new` em `scripts/db/p04b.mjs`. Parar contêineres mantém os registros. A trava da branch também impede reprodução direta na main após integração. Não apagar registros, elevar o teto ou reutilizar instâncias. E08 é a referência independente de F3. Preservar também E07 para perda de resposta.
+**04B aceita em V2.15.2. Janela fechada. Não interromper o ambiente diário.** Após a PR 16, C1 voltou com o supervisor em 3311 e o mesmo MySQL visual em 33317. Verificar origin/main antes da transição, pois um fetch prévio pode adiantar a referência e fazer status recusar a versão antiga. Usar apenas a parada gerenciada após confirmar a identidade. Oferta vencida ou ausente não deve ser renovada automaticamente. A proposta V2.15.3 limita a primeira avaliação a E05, cerca de 207,1 MB, mediante autorização específica e recuperação verificável. Referência local em D3, `.tmp-browser-shots/pilot04b/manutencao-152.md`. O procedimento abaixo é histórico. Oito entradas em `.c1/04b` esgotam o limite de `new` em `scripts/db/p04b.mjs`. Parar contêineres mantém os registros. A trava da branch também impede reprodução direta na main após integração. Não apagar registros, elevar o teto ou reutilizar instâncias. E08 é a referência independente de F3. Preservar também E07 para perda de resposta.
 
 Proposta para futura janela, ainda sem implementação ou autorização, conforme [retenção](almanaque/06-INFRAESTRUTURA.md#retenção-docker) e [execuções nominais](EXECUTION_TRACKING.md).
 
