@@ -26,6 +26,7 @@ const catalog = load('lib/c2-catalog', {
   '@/lib/c2-catalog-fixture.mjs': fixture, '@/lib/product-variant-resolution': { resolveProductVariant },
 });
 const quote = load('lib/k-quote', {
+  './pilot-store': { pilotStore() { throw Error('unexpected filesystem access'); } },
   './c2-catalog': catalog, './product-offer-validation': { validateProductOfferSelection },
   './c2-catalog-fixture.mjs': fixture,
 });

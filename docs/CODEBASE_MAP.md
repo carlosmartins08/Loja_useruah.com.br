@@ -79,6 +79,8 @@ Se uma mudanca precisar de autoridade de negocio, ela nao deve nascer em `hooks/
 
 ## Mapa por dominio
 
+Para o [recibo experimental 04B](API_CONTRACTS.md#04b--recuperação-pelo-titular), seguir `app/api/experimental/session/orders/route.ts` → `lib/p04-orders.ts` → `lib/p04-store.ts`. A classificação para pré-integração fica em `scripts/lib/impact-04b.mjs`.
+
 ### Core de navegacao e shell da aplicacao
 - App shell:
   - `app/layout.tsx`

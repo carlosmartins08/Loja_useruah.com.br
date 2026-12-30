@@ -13,6 +13,8 @@ Este documento define como desenhar e como validar o frontend antes de publicar.
 
 ### Reconciliação visual · V2.14.5
 
+A direção aceitou a composição e os seis refinamentos como fundamentos na PR 15. A [matriz de recuperação](almanaque/07-RECURSOS-VISUAIS.md) orienta a avaliação por página. Reservar Instrument Serif e Inter para a composição editorial e JetBrains Mono para amostras técnicas isoladas, até duas famílias por composição. O aceite de páginas e fotografias permanece separado.
+
 A rota local `/design-system` reúne exemplos dos componentes do produto. As escolhas tipográficas e os estilos de demonstração ficam sob `.ur-design`. A loja mantém seus estilos globais. Uma mudança em componente compartilhado exige revisão também nas rotas que o consomem.
 
 Da [referência preservada](almanaque/07-RECURSOS-VISUAIS.md), aproveitar o espaço em branco, a composição fotográfica assimétrica, o contraste entre título editorial e ação direta e o dourado pontual. Adaptar a escala para leitura no celular. Preservar os contratos atuais de navegação, acessibilidade e compra.

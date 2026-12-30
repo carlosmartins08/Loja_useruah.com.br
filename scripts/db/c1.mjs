@@ -35,6 +35,7 @@ const expected = [
 ];
 const names = ['init/001_payments.sql','migrations/002_distribution_authority.sql',
   'migrations/003_order_creation_idempotency.sql','migrations/004_payment_approved_outbox.sql'];
+export { image, names, expected, privateEnv };
 function preflight(branch = 'feat/c1-isolated-synthetic-catalog') {
   check(lstatSync('.git').isFile() && exec('git',['branch','--show-current']) === branch, 'use a worktree C1');
   check(!readdirSync('.').some(n => /^\.env($|\.)/i.test(n) && n !== '.env.example'), 'arquivo de ambiente indevido');

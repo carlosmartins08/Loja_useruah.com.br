@@ -91,7 +91,7 @@ export default async function RootLayout({
             {!experimental && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || ''} />}
           </Suspense>
           <UserProvider>
-            <Provider {...(cart && process.env.USERUAH_04A === '1' ? { simulation: true } : {})}>
+            <Provider {...(cart && process.env.USERUAH_04A === '1' ? { simulation: true, recovery: process.env.USERUAH_04B === '1' } : {})}>
               <StyleGuideProvider>
                 <PageTransition>
                   <div className="mobile-app-shell">

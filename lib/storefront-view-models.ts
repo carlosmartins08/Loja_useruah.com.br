@@ -6,7 +6,7 @@ export interface ExperimentalGrid {
   catalogItemId: string;
   nowMs: number;
   variants: readonly (VariantDefinition & {
-    color: string; size: string; image: string; expiresAtMs: number; unitPriceCents: number;
+    color: string; size: string; image: string; expiresAtMs: number; unitPriceCents: number; measurementCm?: number;
   })[];
 }
 

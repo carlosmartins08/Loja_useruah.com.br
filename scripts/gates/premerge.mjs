@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { recoveryDomain } from '../lib/impact-04b.mjs';
+import { getChangedFiles } from '../lib/pr-gate-context.mjs';
 import { spawnSync } from 'node:child_process';
 
 const npmCliPath = process.env.npm_execpath;
@@ -33,4 +35,14 @@ function runNpmScript(scriptName) {
 
 runNpmScript('check');
 runNpmScript('pr:gate');
+if (getChangedFiles().some((file) => recoveryDomain.patterns.some((pattern) => pattern.test(file)))) {
+  if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_EVENT_NAME === 'pull_request') {
+    if (process.env.RECOVERY_04B_OUTCOME !== 'success') {
+      throw new Error('Required test:04b step did not succeed.');
+    }
+    completedChecks.push('test:04b');
+  } else {
+    runNpmScript('test:04b');
+  }
+}
 runNpmScript('pr:impact');

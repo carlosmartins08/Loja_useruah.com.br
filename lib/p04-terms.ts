@@ -16,7 +16,7 @@ export const term = Object.freeze({ type: 'consumer_experimental', version: 'v1.
 
 type Owner = 'A' | 'B';
 type Db = Pick<Pool, 'execute'>;
-const idFor = (owner: Owner) => digest(['04a', owner, term.type, term.version].join(':'));
+export const idFor = (owner: Owner) => digest(['04a', owner, term.type, term.version].join(':'));
 
 export async function readAcceptance(db: Db, owner: Owner) {
   const acceptanceId = idFor(owner);

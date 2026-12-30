@@ -17,16 +17,20 @@ const orders = 'useruah_04a_disposable.orders';
 const attempts = 'useruah_04a_disposable.order_creation_idempotency';
 const amount = (cents: number) => Math.floor(cents / 100) + '.' + String(cents % 100).padStart(2,'0');
 
-export async function lookup(db: Executor, owner: string, by: 'key'|'id', value: string) {
+export async function lookup(db: Executor, owner: string, ...filter: [] | ['key'|'id', string]) {
+  // A missing link on the session lookup is corruption, not an empty order history.
+  const [by] = filter;
+  const join = by ? 'JOIN' : 'LEFT JOIN';
   const [rows] = await db.execute<RowDataPacket[]>(
     `SELECT o.order_id, o.items_json, o.total_amount, i.payload_hash
-     FROM ${orders} o JOIN ${attempts} i ON i.order_id=o.order_id AND i.customer_id=o.customer_id
+     FROM ${orders} o ${join} ${attempts} i ON i.order_id=o.order_id AND i.customer_id=o.customer_id
      WHERE o.customer_id=? AND ${by === 'key' ? 'i.idempotency_key' : 'o.order_id'}=?`,
-    [owner, value]);
+    [owner, filter.length ? filter[1] : slot]);
   if (!rows.length) return null;
   const row = rows[0];
   const order = typeof row.items_json === 'string' ? JSON.parse(row.items_json) : row.items_json;
-  if (order.orderId !== slot || order.orderId !== row.order_id || order.owner !== owner ||
+  if (rows.length !== 1 || typeof row.payload_hash !== 'string' || !/^[a-f0-9]{64}$/.test(row.payload_hash) ||
+      order.orderId !== slot || order.orderId !== row.order_id || order.owner !== owner ||
       order.schema !== 'experimental_order.v1' || !Array.isArray(order.lines) ||
       !Number.isSafeInteger(order.totalCents) || amount(order.totalCents) !== String(row.total_amount)) {
     throw Error('invalid_experimental_record');

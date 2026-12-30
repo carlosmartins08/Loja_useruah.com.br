@@ -217,6 +217,10 @@ jobs:
       - name: Experimental order 04A contracts
         run: npm run test:04a
 
+      - name: Experimental order 04B recovery contracts
+        id: recovery04b
+        run: npm run test:04b
+
       - name: Local visual environment safeguards
         run: npm run test:visual
 
@@ -225,6 +229,8 @@ jobs:
 
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
+        env:
+          RECOVERY_04B_OUTCOME: ${{ steps.recovery04b.outcome }}
         run: npm run pr:premerge
 
       - name: Push Quality Checks

@@ -23,6 +23,24 @@ Conferência de 30/12/2026 em memória, sem executar o ZIP. Tanto em `824a012` q
 | Financeiro | `/account/wallet` | Aguardar a frente financeira e suas autorizações. |
 | Operação | `/admin`, `/admin/eliv`, `/admin/production` | Revisar por papel na frente operacional. O último caminho redireciona para `/production` conforme [rotas](../ROUTES.md). Preservar o destino canônico. |
 
+## Matriz de recuperação da Onda 2B · diagnóstico de 30/12/2026
+
+Base 591dca3. As diferenças com Lumina abaixo resultam da leitura do ZIP e dos consumidores ativos. O [ensaio no Edge](../EXECUTION_TRACKING.md) mediu apenas a versão integrada. O original e a recuperação ainda precisam de comparação renderizada. Manter os grupos e dependências das 23 páginas do mapa acima.
+
+| Ordem e rota | Diferença observada e reuso | Recursos e dependências | Risco e prova de aceite |
+| --- | --- | --- | --- |
+| 1 · Todas, app/layout.tsx | O perfil visual monta a marca com link, três links de navegação e SHA. Lumina usa navegação editorial. Compor Header, BottomNav e Footer uma vez, por perfil. | Marca autorizada, mapa de destinos permitidos e contador do KProvider. | Evitar menu duplicado e contador legado vazio. Conferir teclado, toque, foco, aviso e SHA em todas as rotas. |
+| 1 · / | app/page.tsx reduz a abertura a texto e ProductCard. Recuperar a grade 8/4 do Hero existente. | Retrato 3:4, paisagem 16:10 ou 16:9 e detalhe quadrado distintos. | Evitar CTA sem destino e promessas comerciais. Peça e ação legíveis no celular, movimento reduzível. |
+| 2 · /shop e /category/[slug] | ShopPageView limita a coluna a max-w-sm. Lumina distribui destaques e grade 1/2/3. Compor ProductCard e DesignCommerce.Card com a grade da categoria. | Capa editorial e cartão 3:4. Uma peça sintética no ensaio. Categoria fora da lista de 3311, manter 403. | Não multiplicar o item para preencher espaço. Conferir filtros vindos da URL, vazio e rascunho oculto. Categoria requer perfil autorizado para aceite. |
+| 3 · /product/fixture-shirt | ProductPageView limita a imagem móvel a 190 px na grade experimental. Recuperar peça quadrada e detalhe 4:5 com ProductMediaGallery, ExperimentalSelector e VariantControls. | Frente, costas, textura e estampa por cor, mapeadas à variante correta. | Não repetir a mesma foto como nova vista. Comparar distância até a escolha no celular. Conferir seleção, preço único, motivo de indisponibilidade, SKU secundário e bloqueio de compra. |
+| 4 · CartDrawer e /cart | KCart em painel e coluna única. Adaptar o resumo fixo de Lumina com QuantityControls e CartSummary. | Miniatura da variante, cotação K e sessão vigente. | Totais idênticos nos dois contextos, quantidade preservada e foco devolvido ao fechar. Não criar outro provider. |
+| 5 · Identificação em /cart | KIdentity pertence ao ensaio. O login público do ZIP tem outro contrato. | Mensagens de teste, sessão e estados de erro. | Preservar visitante, isolar contas e explicar expiração. Não expor códigos. |
+| 6 · /checkout e /success | A grade de 12 colunas tem equivalente em CheckoutPageView. Preparar hierarquia de FormControls e resumo para 04B. | Decisões sobre recuperação e isolamento, autorização própria de F1–F3. | Preservar 403 no perfil visual e suspensão pública. Validar contraste fora da galeria e distinguir simulação de recibo comercial. |
+
+Antes da implementação, confirmar autorização da direção e selecionar material com origem, titular, licença, finalidade de exibição e recortes documentados. Separar permissão de impressão. Reutilizar primeiro o acervo autorizado. Se faltar fotografia, identificar a ilustração provisória e manter o aceite fotográfico pendente. Evitar repetição entre Hero, vitrine e detalhe.
+
+Para cada superfície acessível, comparar original, base e proposta lado a lado a 360, 390, 768, 1280 e 1440 px, com altura, zoom, estado e conteúdo comparáveis. Registrar diferenças intencionais e limites de acesso. Conferir cortes, dobra, rolagem, fontes, contraste, foco, movimento reduzido e continuidade entre rotas. Comparar peso de imagens e fontes, LCP e CLS nas mesmas condições. Reservar dimensões e adiar mídia fora da dobra. Aplicar o [checklist](../FRONTEND_SCREEN_REVIEW_CHECKLIST.md) antes do aceite da direção.
+
 Os dois componentes sem caminho correspondente, `SmartSearch` e `VirtualAssistant`, permanecem fora do produto público conforme [regras de IA](../AI_RULES.md). Não restaurar integrações por semelhança visual.
 
 Para avaliar a composição completa, confirmar autoria, licença e cortes de um retrato 3:4 com a peça, uma cena horizontal de uso em 16:10 e 16:9, um detalhe quadrado e vistas de produto por cor para cartão 3:4, galeria e miniatura. Reutilizar o mesmo original quando o recorte preservar a informação. O ZIP não contém as fotos remotas. Não importar imagens provisórias nem adquirir ou gerar material antes de conferir o acervo autorizado. Consultar [DESIGN §14](../DESIGN.md) para o critério de aceite.

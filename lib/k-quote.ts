@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { pilotStore } from './pilot-store';
 import type { CatalogItemRecord } from './catalog-item-store';
 import type { ExperimentalGrid } from './storefront-view-models';
 import { variants as fixtureVariants } from './c2-catalog-fixture.mjs';
@@ -24,7 +25,7 @@ export type KQuote = {
 type Revision = { index: number; scenario: string; issuedAtMs: number; expiresAtMs: number };
 
 export function currentKRevision(now = Date.now()): Revision | null {
-  const dir = join(process.cwd(), '.c2-store', 'k-offers');
+  const dir = join(pilotStore(), 'k-offers');
   if (!existsSync(dir)) return null;
   const index = readdirSync(dir).length;
   if (!index) return null;

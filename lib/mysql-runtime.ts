@@ -196,12 +196,19 @@ export function isC2Database() {
       throw new MysqlRuntimeError('VISUAL_CONFIGURATION_INVALID');
     }
   }
+  const pilot = process.env.USERUAH_04B === '1';
+  if (process.env.USERUAH_04B !== undefined || process.env.USERUAH_04B_RUN !== undefined || candidate?.port === 33318) {
+    if (!pilot || process.env.USERUAH_04A !== '1' || candidate?.port !== 33318 ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(process.env.USERUAH_04B_RUN ?? '')) {
+      throw new MysqlRuntimeError('P04B_CONFIGURATION_INVALID');
+    }
+  }
   const p04 = process.env.USERUAH_04A === '1';
   if (process.env.USERUAH_04A !== undefined || candidate?.user.toLowerCase().startsWith('useruah_04a_') ||
       candidate?.database.toLowerCase() === 'useruah_04a_disposable') {
     if (!p04 || process.env.USERUAH_K !== '1' || process.env.USERUAH_C2 !== '1' ||
         process.env.RBAC_ACTIVE !== 'true' || process.env.ALLOW_HEADER_ACTOR_FALLBACK !== 'false' ||
-        !/^mysql:\/\/useruah_04a_app:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
+        !/^mysql:\/\/useruah_04a_app:[a-f0-9]{64}@127\.0\.0\.1:3331[78]\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
       throw new MysqlRuntimeError('P04_CONFIGURATION_INVALID');
     }
   }
@@ -297,7 +304,23 @@ async function closePool(pool: Pool) {
   }
 }
 
-function guardPool(pool: Pool, uuid: string | null, c2: boolean, user: string): RuntimePool {
+async function validatePilotGrants(connection: PoolConnection) {
+  const account = ' TO `useruah_04a_app`@`%`';
+  const expected = [
+    'GRANT USAGE ON *.*',
+    ...['orders', 'terms_acceptances', 'order_creation_idempotency'].map(
+      table => 'GRANT SELECT, INSERT ON `useruah_04a_disposable`.`' + table + '`'),
+    ...['catalog_items', 'schema_migrations'].map(
+      table => 'GRANT SELECT ON `useruah_journey_disposable`.`' + table + '`'),
+  ];
+  const [rows] = await connection.query<RowDataPacket[]>('SHOW GRANTS');
+  const grants = rows.map(row => Object.values(row)[0]);
+  if (grants.length !== expected.length || !expected.every(grant => grants.includes(grant + account))) {
+    throw new MysqlRuntimeError('P04B_GRANTS_INVALID');
+  }
+}
+
+function guardPool(pool: Pool, uuid: string | null, c2: boolean, user: string, pilot: boolean): RuntimePool {
   const ms = uuid ? 5000 : 30000;
 
   let retired = false;
@@ -377,6 +400,7 @@ function guardPool(pool: Pool, uuid: string | null, c2: boolean, user: string): 
           throw new MysqlRuntimeError(c2 ? 'C2_IDENTITY_INVALID' : 'D3_IDENTITY_INVALID');
         }
       }
+      if (pilot) await validatePilotGrants(guarded);
       return guarded;
     } catch (error) {
       return fail(error);
@@ -418,7 +442,7 @@ async function initialize(config: NonNullable<ReturnType<typeof parseDatabaseUrl
     });
     let readOnly = true;
     try {
-      const runtime = guardPool(pool, uuid, c2, config.user);
+      const runtime = guardPool(pool, uuid, c2, config.user, config.port === 33318);
       const connection = await runtime.getConnection();
       try {
         if (uuid) {
@@ -454,7 +478,7 @@ export async function getMysqlPool() {
   const config = parseDatabaseUrl();
   if (!config) throw new Error('mysql_database_url_invalid');
   const uuid = isolatedIdentity();
-  const fingerprint = createHash('sha256').update(JSON.stringify([config, uuid])).digest('hex');
+  const fingerprint = createHash('sha256').update(JSON.stringify([config, uuid, process.env.USERUAH_04B_RUN])).digest('hex');
   if (target && target !== fingerprint) throw new MysqlRuntimeError('TARGET_CHANGED');
   target = fingerprint;
   if (ready) return ready;

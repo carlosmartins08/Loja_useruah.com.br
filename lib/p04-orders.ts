@@ -1,41 +1,78 @@
 import { mkdir, open, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { readCatalogItemMysqlStrict } from './catalog-item-store';
-import { catalogItemId } from './c2-catalog-fixture.mjs';
+import { catalogItemId, variants } from './c2-catalog-fixture.mjs';
+import { pilotStore } from './pilot-store';
 import { currentKRevision } from './k-quote';
 import { getMysqlPool } from './mysql-runtime';
 import { readJsonRequest } from './json-request';
 import { withP04Session } from './p04-session';
-import { readAcceptance, term } from './p04-terms';
+import { idFor, readAcceptance, term } from './p04-terms';
 import { freezeSelection, requestHash, uuid, validInput } from './p04-contract';
 import { lookup, place, Refusal } from './p04-store';
 
 function fail(status:number,error:string) { return Response.json({error},{status}); }
+const cents = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const timestamp = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value))
+  && new Date(value).toISOString() === value;
+
 function receipt(order: Record<string,unknown>, status=200) {
   const { orderId,confirmedAt,version,subtotalCents,shippingCents,totalCents,days } = order;
+  const acceptance = order.acceptance as Record<string, unknown> | undefined;
+  if (typeof order.cartRevision !== 'string' || !uuid.test(order.cartRevision) ||
+      !timestamp(confirmedAt) || typeof version !== 'string' || !version ||
+      order.owner !== 'A' || !acceptance || acceptance.acceptanceId !== idFor(order.owner) ||
+      !timestamp(acceptance.acceptedAt) || acceptance.type !== term.type ||
+      acceptance.version !== term.version || acceptance.contentId !== term.contentId ||
+      order.currency !== 'BRL' || !Number.isSafeInteger(days) || Number(days) <= 0 ||
+      !cents(subtotalCents) || !cents(shippingCents) || !cents(totalCents) ||
+      subtotalCents + shippingCents !== totalCents || !Array.isArray(order.lines) || order.lines.length !== 2) {
+    throw Error('invalid_experimental_receipt');
+  }
   const lines = (order.lines as Record<string,unknown>[]).map(
     ({sku,variantId,name,color,size,quantity,unitCents,totalCents}) =>
       ({sku,variantId,name,color,size,quantity,unitCents,totalCents}));
-  return Response.json({ orderId,confirmedAt,version,subtotalCents,shippingCents,totalCents,days,
+  for (const line of lines) {
+    const variant = variants.find(v => v.variantId === line.variantId && v.sku === line.sku && v.sizeId === 'M');
+    if (!variant || line.size !== variant.sizeId || line.color !== (variant.colorId === 'black' ? 'Preta' : 'Areia') ||
+        typeof line.name !== 'string' || !line.name.trim() || line.quantity !== 1 ||
+        !cents(line.unitCents) || line.unitCents !== line.totalCents) throw Error('invalid_experimental_line');
+  }
+  if (lines[0].sku === lines[1].sku || lines.reduce((sum, line) => sum + Number(line.totalCents), 0) !== subtotalCents) {
+    throw Error('invalid_experimental_subtotal');
+  }
+  return Response.json({ orderId,confirmedAt,version,termsVersion:acceptance.version,subtotalCents,shippingCents,totalCents,days,
     lines, currency:'BRL', experimental:true },{status});
 }
 
-export function findOrder(request: Request, by:'key'|'id', value:string) {
+export function findOwnOrder(request: Request) {
+  return findOrder(request);
+}
+
+export function findOrder(request: Request, ...filter: [] | ['key'|'id', string]) {
   return withP04Session(request,async (owner, verify) => {
-    if (!uuid.test(value)) return fail(404,'not_found');
+    if (!filter.length && process.env.USERUAH_04B !== '1') return fail(404,'not_found');
+    if (filter.length && !uuid.test(filter[1])) return fail(404,'not_found');
     const db = await getMysqlPool();
     if (!db) throw Error('missing_pool');
-    const found = await lookup(db,owner,by,value);
+    const found = await lookup(db,owner,...filter);
     await verify();
-    return found ? receipt(found.order) : fail(404,'not_found');
+    if (!found) return fail(404,'not_found');
+    const revision = request.headers.get('x-cart-revision');
+    if (filter[0] === 'key' && revision !== null && revision !== found.order.cartRevision) {
+      return fail(409,'attempt_conflict');
+    }
+    return receipt(found.order);
   });
 }
 
 // The revision lives outside MySQL. Cooperating CLI writers use the same exclusive file.
 // A crashed holder requires inspection, never automatic deletion by a different request.
 async function withOffer<T>(run:()=>Promise<T>) {
-  await mkdir(join(process.cwd(),'.c2-store'),{recursive:true,mode:0o700});
-  const path = join(process.cwd(),'.c2-store','p04-offer.lock');
+  const directory = pilotStore();
+  await mkdir(directory,{recursive:true,mode:0o700});
+  const path = join(directory,'p04-offer.lock');
   let handle;
   for (let i=0; ; i++) {
     try { handle = await open(path,'wx',0o600); break; }
