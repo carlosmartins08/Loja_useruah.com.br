@@ -6,7 +6,8 @@ export const lifetimeSeconds = 1800;
 type Identity = { owner: 'A' | 'B'; expiresAt: number };
 
 const isolated = process.env.USERUAH_04A === '1';
-export const sessionCookie = isolated ? 'ruah_p04_session' : 'ruah_k_session';
+const visual = process.env.USERUAH_VISUAL === '1';
+export const sessionCookie = isolated ? 'ruah_p04_session' : visual ? 'ruah_visual_session' : 'ruah_k_session';
 
 export function tokenFrom(request: Request) {
   const values = (request.headers.get('cookie') ?? '').split(/;\s*/).filter(v => v.startsWith(sessionCookie + '='));
@@ -47,7 +48,7 @@ export async function withSessionLock<T>(token: string, run: () => Promise<T>): 
 }
 
 function record(kind: 'code' | 'session', id: string) {
-  return join(process.cwd(), '.c1', (isolated ? 'p04-' : 'k-') + kind + '-' + id);
+  return join(process.cwd(), '.c1', (isolated ? 'p04-' : visual ? 'visual-' : 'k-') + kind + '-' + id);
 }
 
 async function active(file: string, consume = false): Promise<Identity | null> {
@@ -71,7 +72,7 @@ async function active(file: string, consume = false): Promise<Identity | null> {
 
 function sign(id: string, identity: Identity) {
   return createHmac('sha256', process.env.AUTH_SESSION_SECRET!)
-    .update(`ruah:${isolated ? 'p04' : 'k2'}:session:v1:${id}:${identity.owner}:${identity.expiresAt}`).digest('hex');
+    .update(`ruah:${isolated ? 'p04' : visual ? 'visual' : 'k2'}:session:v1:${id}:${identity.owner}:${identity.expiresAt}`).digest('hex');
 }
 
 export async function preview(code: string) {

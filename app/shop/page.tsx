@@ -1,3 +1,4 @@
+import { catalogFailure, CatalogUnavailable } from '@/components/shop/VisualCatalog';
 import { ShopPageView } from '@/components/shop/ShopPageView';
 import { getPublishedShopProducts } from '@/lib/shop-products';
 import { createPublicPageMetadata } from '@/lib/seo/metadata';
@@ -16,9 +17,9 @@ export default async function ShopPage(props: {
   const searchParams = (await props.searchParams) ?? {};
   const rawCampaignId = searchParams.campaignId;
   const campaignId = Array.isArray(rawCampaignId) ? rawCampaignId[0] : rawCampaignId;
-  const { products, campaignContext, campaignSummary, storefrontState, message, requestedCampaignId } = await getPublishedShopProducts({
-    campaignId,
-  });
+  const catalog = await getPublishedShopProducts({ campaignId }).catch(catalogFailure);
+  if (!catalog) return <CatalogUnavailable />;
+  const { products, campaignContext, campaignSummary, storefrontState, message, requestedCampaignId } = catalog;
 
   return (
     <ShopPageView

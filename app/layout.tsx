@@ -1,4 +1,5 @@
-﻿import type { Metadata, Viewport } from 'next';
+import { isVisualRuntime } from '@/components/shop/VisualCatalog';
+import type { Metadata, Viewport } from 'next';
 import { DEFAULT_OPEN_GRAPH_IMAGE } from '@/lib/seo/metadata';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -72,6 +73,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const cart = isKRuntime();
+  const visual = isVisualRuntime();
+  const sha = visual ? process.env.USERUAH_VISUAL_SHA : undefined;
   const Provider = cart ? KProvider : CartProvider;
   const experimental = process.env.USERUAH_C2 === '1';
   return (
@@ -86,7 +89,25 @@ export default function RootLayout({
               <StyleGuideProvider>
                 <PageTransition>
                   <div className="mobile-app-shell">
-                    {experimental && (
+                    {visual && (
+                      <header className="border-b border-ruah-100 bg-white text-ruah-950">
+                        <div className="section-container flex flex-wrap items-center justify-between gap-3 py-3">
+                          <Link href="/" aria-label="UseRuah · Início">
+                            <Image src="/brand/SVG/logo-wordmark-dark.svg" width={96} height={40} alt="UseRuah" />
+                          </Link>
+                          <nav aria-label="Loja experimental" className="flex gap-4 text-sm underline underline-offset-4">
+                            <Link className="py-3" href="/">Início</Link>
+                            <Link className="py-3" href="/shop">Vitrine</Link>
+                            <Link className="py-3" href="/cart">Carrinho</Link>
+                          </nav>
+                        </div>
+                        <p className="bg-ruah-950 px-4 py-2 text-center text-xs text-white">
+                          Ambiente de testes · Visual local · Commit{' '}
+                          <code className="break-all">{sha && /^[a-f0-9]{40}$/.test(sha) ? sha : 'indisponível'}</code>
+                        </p>
+                      </header>
+                    )}
+                    {experimental && !visual && (
                       <header className="border-b border-ruah-100 bg-white">
                         <div className="section-container flex items-center justify-between py-4">
                           <Link href="/shop" aria-label="UseRuah · Voltar à vitrine">

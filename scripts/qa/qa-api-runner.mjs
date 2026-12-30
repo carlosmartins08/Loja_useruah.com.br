@@ -442,7 +442,7 @@ async function main() {
 
     const startArgs = effectiveServerMode === 'start' ? ['start', '-p', String(PORT)] : ['dev', '-p', String(PORT)];
     const startQaServer = () =>
-      IS_CODEX_WINDOWS_SANDBOX
+      effectiveServerMode !== 'start' || IS_CODEX_WINDOWS_SANDBOX
         ? spawnNext(startArgs, effectiveEnv)
         : spawnNpm(['run', ...startArgs.slice(0, 1), '--', ...startArgs.slice(1)], effectiveEnv);
     const restartQaServer = async () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CartContext } from './CartContext';
-import { reserveGuest, recoverKCart, readKCart, saveKCart, type KCart, type KLine } from '@/lib/k-storage';
+import { kNamespace, reserveGuest, recoverKCart, readKCart, saveKCart, type KCart, type KLine } from '@/lib/k-storage';
 import type { KProductIdentity, KQuote } from '@/lib/k-quote';
 
 type Command = { kind: 'refresh' } | { kind: 'confirm' } |
@@ -93,7 +93,7 @@ function compose(lines: KLine[], action: Command) {
 
 type Identity = { owner: 'A' | 'B' | null; expiresAt: number | null; limit?: Deadline };
 type Transition = {kind: 'login'; code: string} | {kind: 'logout'};
-const channelName = 'ruah-k:identity:v1';
+const channelName = kNamespace + 'identity:v1';
 
 async function session(change?: Transition, reserve = false): Promise<Identity> {
   const start = startClock();
@@ -352,7 +352,7 @@ export function KProvider({ children, simulation }: { children: ReactNode; simul
     if (channel) channel.onmessage = event => { if (event.data !== tab) invalidate(); };
     const changed = (event: StorageEvent) => {
       if (event.key === channelName) return invalidate();
-      if (!event.key || event.key.startsWith('ruah-k:')) reload();
+      if (!event.key || event.key.startsWith(kNamespace)) reload();
     };
     const resume = () => {
       if (document.visibilityState !== 'hidden') reload();

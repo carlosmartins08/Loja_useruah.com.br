@@ -3,8 +3,9 @@ import { mergeCartLines, parseCartStorageSnapshot } from './cart-storage';
 export type KLine = { variantId: string; sku: string; quantity: number };
 export type KCart = { lines: KLine[]; quote: unknown; revision: string };
 
-export const K_GUEST_KEY = 'ruah-k:guest:v1';
-const lockName = 'ruah-k:cart:v1';
+export const kNamespace = process.env.NEXT_PUBLIC_USERUAH_VISUAL === '1' ? 'ruah-visual:' : 'ruah-k:';
+export const K_GUEST_KEY = kNamespace + 'guest:v1';
+const lockName = kNamespace + 'cart:v1';
 const emptyRevision = 'empty';
 
 type Owner = 'A' | 'B';
@@ -124,7 +125,7 @@ async function exclusive<T>(change: () => T): Promise<T> {
 function keyFor(owner: string | null) {
   if (owner === null) return K_GUEST_KEY;
   if (owner !== 'A' && owner !== 'B') throw new Error('K_OWNER_INVALID');
-  return 'ruah-k:user:' + owner + ':v1';
+  return kNamespace + 'user:' + owner + ':v1';
 }
 
 function cart(row: Stored | null): KCart {
