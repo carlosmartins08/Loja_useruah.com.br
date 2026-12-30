@@ -1,4 +1,5 @@
 import { Gift } from 'lucide-react';
+import { ActionButton, TextField } from '@/components/shared/FormControls';
 
 interface CheckoutStepOneSectionProps {
   isActive: boolean;
@@ -77,34 +78,20 @@ export function CheckoutStepOneSection({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-ruah-950 font-bold">
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">CEP</label>
-            <input type="text" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" value={shippingAddress.cep} onChange={(event) => onShippingAddressChange('cep', event.target.value)} className="bg-ruah-50 border border-ruah-100 rounded-xl px-6 py-4 text-xs focus:border-accent-gold outline-none transition-all" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">Destinatário</label>
-            <input type="text" autoComplete="name" placeholder="Nome de quem recebe" value={shippingAddress.recipientName} onChange={(event) => onShippingAddressChange('recipientName', event.target.value)} className="bg-ruah-50 border border-ruah-100 rounded-xl px-6 py-4 text-xs focus:border-accent-gold outline-none transition-all" />
-          </div>
-          <div className="flex flex-col gap-2 md:col-span-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">Rua</label>
-            <input type="text" autoComplete="address-line1" placeholder="Rua/Avenida" value={shippingAddress.street} onChange={(event) => onShippingAddressChange('street', event.target.value)} className="bg-ruah-50 border border-ruah-100 rounded-xl px-6 py-4 text-xs focus:border-accent-gold outline-none transition-all" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">Número</label>
-            <input type="text" placeholder="123" value={shippingAddress.number} onChange={(event) => onShippingAddressChange('number', event.target.value)} className="bg-ruah-50 border border-ruah-100 rounded-xl px-6 py-4 text-xs focus:border-accent-gold outline-none transition-all" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">Cidade</label>
-            <input type="text" autoComplete="address-level2" placeholder="Cidade" value={shippingAddress.city} onChange={(event) => onShippingAddressChange('city', event.target.value)} className="bg-ruah-50 border border-ruah-100 rounded-xl px-6 py-4 text-xs focus:border-accent-gold outline-none transition-all" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">Estado</label>
-            <input type="text" autoComplete="address-level1" placeholder="SP" value={shippingAddress.state} onChange={(event) => onShippingAddressChange('state', event.target.value)} className="bg-ruah-50 border border-ruah-100 rounded-xl px-6 py-4 text-xs focus:border-accent-gold outline-none transition-all" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.12em] text-ruah-400">País</label>
-            <input type="text" placeholder="BR" value={shippingAddress.country} onChange={(event) => onShippingAddressChange('country', event.target.value)} className="bg-ruah-50 border border-ruah-100 rounded-xl px-6 py-4 text-xs focus:border-accent-gold outline-none transition-all" />
-          </div>
+          <TextField label="CEP" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000"
+            value={shippingAddress.cep} onChange={(event) => onShippingAddressChange('cep', event.target.value)} />
+          <TextField label="Destinatário" autoComplete="name" placeholder="Nome de quem recebe"
+            value={shippingAddress.recipientName} onChange={(event) => onShippingAddressChange('recipientName', event.target.value)} />
+          <TextField label="Rua" wrapperClassName="flex flex-col gap-2 md:col-span-2" autoComplete="address-line1" placeholder="Rua/Avenida"
+            value={shippingAddress.street} onChange={(event) => onShippingAddressChange('street', event.target.value)} />
+          <TextField label="Número" placeholder="123"
+            value={shippingAddress.number} onChange={(event) => onShippingAddressChange('number', event.target.value)} />
+          <TextField label="Cidade" autoComplete="address-level2" placeholder="Cidade"
+            value={shippingAddress.city} onChange={(event) => onShippingAddressChange('city', event.target.value)} />
+          <TextField label="Estado" autoComplete="address-level1" placeholder="SP"
+            value={shippingAddress.state} onChange={(event) => onShippingAddressChange('state', event.target.value)} />
+          <TextField label="País" placeholder="BR"
+            value={shippingAddress.country} onChange={(event) => onShippingAddressChange('country', event.target.value)} />
         </div>
       </div>
 
@@ -139,9 +126,7 @@ export function CheckoutStepOneSection({
         )}
       </div>
 
-      <button type="button" onClick={onContinue} className="bg-ruah-950 text-white py-6 rounded-2xl font-bold uppercase text-xs tracking-[0.1em] hover:bg-accent-gold transition-all shadow-fancy">
-        Ir para Pagamento Seguro
-      </button>
+      <ActionButton onClick={onContinue}>Ir para Pagamento Seguro</ActionButton>
     </div>
   );
 }
