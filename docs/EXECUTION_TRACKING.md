@@ -1,5 +1,27 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.15.3.1 · Governança efetiva de armazenamento · 30/12/2026
+
+A direção aprovou os [limites iniciais](almanaque/06-INFRAESTRUTURA.md#orçamentos-iniciais-aprovados-em-v21531) e teto agregado local de 6 GB. Preservada a cadeia 5f8ab78 → 5124458 (controle) → c22ce91 (lançadores) → 47b5e93 (inventário e regressão). Sem integração remota. V2.16 aguarda aceite visual. Onda 2B em 0807f8f. Piloto 17/17, geral 17/26, sem alteração de cronograma ou autorização financeira.
+
+**Evidência privada.** Em useruah-d3, `.tmp-browser-shots/pilot04b/inventario-21531.json`, 548.296 bytes, SHA-256 `e65f383280e59564453f90b3ab826db52b635f61c283dee53727d8d0ea729b11`. Foto em 47b5e93 antes do commit documental. Preservar até substituição validada. Leitura das 70 áreas sem alteração das originais. 2 operacionais, 2 pendentes e 66 históricas. Zero candidatas a retirada integral. Nas 67 auditorias há 65 árvores distintas e 221 commits exclusivos distintos em relação à main, sem equivalência integral identificada por git cherry. Isso não exclui aproveitamento seletivo de código. Os pares 269818b e 917f619 compartilham HEAD dentro de cada par, sem comprovar equivalência de dados locais.
+
+Campanha em 269818b com 11 modificados e dois não rastreados, suporte em 7aba6d7 com nove e dois. Manifesto privado UseRuah-preservacao-20261128-155956-392491 conferido com o acompanhante, 24 fontes e dez artefatos conferidos por SHA-256. Sem prova de restauração ou cobertura integral de ignorados. Sem nova cópia. O vínculo de node_modules de audit/nonfinancial-integration depende da raiz histórica, contado uma vez. Sem autorização para compartilhar ou retirar essa instalação.
+
+**Consumo.** 8.129.545.458 bytes lógicos incluindo 2.050.611.487 nas auditorias, dos quais 1.032.835.692 em builds e 600.509.342 em evidências. Não somar subconjuntos. Sem medição física global. Docker com 27 recursos, 3.432.600.006 bytes estimados, 57,21% do teto. Oito ensaios parados e zero vagas. Sem divergências detectadas no inventário, D3 legado parcial sem ID local de contêiner. Diagnóstico de criação 04B recusado por limite e capacidade virtual desconhecida. Não iniciar janela. As duas provas abaixo de cache foram medidas por atributos de alocação NTFS, sem hardlinks identificados.
+
+### Proposta nominal de manutenção sem autorização de baixa
+
+| Recurso e proprietário funcional | Finalidade, dependências e uso | Tamanho e economia potencial | Recuperação, risco e condição |
+| --- | --- | --- | --- |
+| E05 · QA 04B · contêiner e volume `useruah-04b-a2d4c17a-afc8-47cd-9fa3-0ac991785e38`, contêiner `55066333b9abcf64a3c52fb31976c4f69dc31119396c26586bfef2beb81ccd73` | Prova parcial de recuperação. Registro privado, MySQL 8.4.9 e evidências E07/E08. Encerramento confirmado 30/12/2026 12h55 UTC | Volume estimado em 207,1 MB. Camada gravável 0 B. Retorno físico ao host indeterminado | Alto. E07 cobre o cenário corrigido, sem restaurar E05. Exigir recuperação independente comprovada, conferência do run e consumidores, revisão e autorização nominal. Preservar demais volumes |
+| `useruah-d3/.next-ds` · Design System | Build temporário. Depende de fontes, perfil e lockfile. Uso exato desconhecido, última modificação 30/12/2026 10h08 UTC | 113.496.718 B lógicos, 113.646.832 B alocados | Moderado. Identificar SHA produtor e provar reconstrução. Preservar evidências e confirmar inatividade por sete dias antes de revisão |
+| `useruah-d3/.next-c2` · Engenharia do piloto | Build experimental usado por mais de um fluxo. Uso exato desconhecido, última modificação 30/12/2026 13h00 UTC | 123.994.752 B lógicos, 124.207.176 B alocados | Moderado. Confirmar consumidores C2/K/04A/04B encerrados, versão e reconstrução segura sem tocar no pedido. Mesmas condições de retenção |
+
+Todos dependem de autorização nominal posterior. Até 444,6 MB lógicos sob avaliação. Zero bytes liberados. A alocação medida não garante espaço devolvido. Excluídos os builds ativos, recursos de terceiros, demais volumes e as áreas Git completas.
+
+**Validação local.** 31 testes de armazenamento, concorrência real entre dois processos sintéticos, recusa de permissões, falhas intermediárias, travas residuais, reconciliação e inventário. Compose validado por config com parâmetros fictícios. Passaram pré-integração local com impacto 04B, contratos 04A/B, C1/C2, perfil visual, MySQL runtime, agentes, fronteira financeira e editorial. Revisão independente levou ao cruzamento de labels, proteção de caminhos, consumo único da medição e recuperação do leitor visual se a reconciliação falhar. Sem criar infraestrutura, restaurar bancos, exercer DDL, interromper o diário, recompilar a prévia ou executar CI remota. Ver [procedimento](LOCAL_DOCKER_DATABASE_RUNBOOK.md#admissão-de-armazenamento-v21531).
+
 ## Armazenamento após V2.16
 
 30/12/2026 · Reconciliação por metadados antes da manutenção. Sem baixa, backup, acesso a tabelas ou intervenção nos serviços.
