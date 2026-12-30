@@ -1,14 +1,14 @@
 # Active Front
 
-Revisão de 30/12/2026 · V2.15.2 · 04B aceita no piloto. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
-Branch: `docs/close-04b-pilot-20261230`
+Revisão de 30/12/2026 · V2.15.3.2 · 04B aceita no piloto. Onda 1 encerrada na [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14). 04A encerrada. [Decisões visuais](almanaque/07-RECURSOS-VISUAIS.md) e [evidências](EXECUTION_TRACKING.md).
+Branch: `fix/storage-governance-21532`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual
-V2.15.2. Missão I e Missão II encerradas. Missão III A encerrada em 04B. F1, F2 e F3 aceitas na PR 16, main bba2685, CI 52766781126 com 559/559. Piloto experimental 17/17 e geral 17/26 (65,38%). Nove entregas restantes. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.
+V2.15.3.2. Separar a governança de armazenamento da prévia editorial. Missão I e Missão II encerradas. Missão III A encerrada em 04B. F1, F2 e F3 aceitas na PR 16, main bba2685, CI 52766781126 com 559/559. Piloto experimental 17/17 e geral 17/26 (65,38%). Nove entregas restantes. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.
 
 ## Proximo passo exato
-Preservar o fechamento local em docs/close-04b-pilot-20261230 ao retomar. Próxima proposta V2.15.3, avaliar E05 somente sob autorização nominal. Oito execuções residentes, E07 e E08 protegidas. Próxima entrega funcional M1 (Missão IV A) aguarda D5 e autorização financeira específica. D6–D8 independentes. Sem novos ensaios, acesso histórico, pagamento, produção ou compra pública. Onda 2B suspensa em feat/wave2b-storefront, HEAD 0807f8f. Retomar Lumina somente em missão própria.
+Conferir a [separação](EXECUTION_TRACKING.md#v21532--separação-da-governança-de-armazenamento) em `fix/storage-governance-21532` e validar o SHA candidato antes de propor integração. Preservar a prévia V2.16 em D3. A manutenção de E05 exige autorização nominal. Preservar E07 e E08. Próxima entrega funcional M1 (Missão IV A) aguarda D5 e autorização financeira específica. D6–D8 independentes. Sem novos ensaios, acesso histórico, pagamento, produção ou compra pública. Onda 2B suspensa em feat/wave2b-storefront, HEAD 0807f8f. Retomar Lumina somente em missão própria.
 
 ## Limites da retomada
 - H1 e 01B aceitas. D2 preservada. O [resolvedor e a validação de ofertas](almanaque/08-JORNADAS-E-CONTRATOS.md) usam dados fictícios, com exibição da grade restrita à loja experimental. O MySQL descartável da CI não autoriza persistência local.

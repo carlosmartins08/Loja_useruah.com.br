@@ -1,9 +1,9 @@
 {
   "reviewedAt": "2026-12-30",
-  "branch": "docs/close-04b-pilot-20261230",
+  "branch": "fix/storage-governance-21532",
   "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
-  "objective": "V2.15.2. Missão I e Missão II encerradas. Missão III A encerrada em 04B. F1, F2 e F3 aceitas na PR 16, main bba2685, CI 52766781126 com 559/559. Piloto experimental 17/17 e geral 17/26 (65,38%). Nove entregas restantes. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.",
+  "objective": "V2.15.3.2. Separar e validar governança local de armazenamento. Missão I e Missão II encerradas. Missão III A encerrada em 04B. F1, F2 e F3 aceitas na PR 16, main bba2685, CI 52766781126 com 559/559. Piloto experimental 17/17 e geral 17/26 (65,38%). Nove entregas restantes. G1, GATE-06, GATE-07 e GATE-10 pendentes. GATE-11 obrigatório e aberto.",
   "activeFront": "FRONT_MISSION_I_CONTINUITY",
   "resumeTrigger": {
     "entrypoint": "docs/NEXT_SESSION_TRIGGER.md",
@@ -138,7 +138,7 @@
     "FRONT_PAYMENT_APPROVED_OUTBOX_CONSUMER_PRODUCTION_ENQUEUE_READINESS aberta como frente ativa por autorizacao humana explicita. Objetivo: readiness interno para consumir o outbox PaymentApproved e enfileirar exatamente um ProductionJob por pedido pago. Escopo limitado ao primeiro efeito downstream production_job.enqueue. Nao altera o produtor transacional de payment.approved. Nao valida shipment/envio, Dimona, splits, licencas, comissoes, referral, attribution, payout, provider real, HML externa, Base URL publica, webhook real, transacao real de provedor ou cutover externo. FRONT_PAYMENT_APPROVED_DECOUPLING_READINESS permanece PARCIAL fortalecida, nao DONE; fc05f9d/7ce4586 preservados. Primeiro passo: inventario tecnico sem alteracao de codigo. Nenhum consumidor foi implementado nesta abertura e T1 permanece nao iniciado."
   ],
   "nextExactStep": [
-    "Preservar o fechamento local em docs/close-04b-pilot-20261230 ao retomar. Próxima proposta V2.15.3, avaliar E05 somente sob autorização nominal. Oito execuções residentes, E07 e E08 protegidas. Próxima entrega funcional M1 (Missão IV A) aguarda D5 e autorização financeira específica. D6–D8 independentes. Sem novos ensaios, acesso histórico, pagamento, produção ou compra pública. Onda 2B suspensa em feat/wave2b-storefront, HEAD 0807f8f. Retomar Lumina somente em missão própria."
+    "Conferir PR de fix/storage-governance-21532, CI e revisão no HEAD antes de D1. Sem merge automático. Preservar D3 editorial c78c776 e o fechamento c759496. Consultar docs/EXECUTION_TRACKING.md para reconciliação seletiva. Avaliar E05 somente sob autorização nominal. Oito execuções residentes, E07 e E08 protegidas. Próxima entrega funcional M1 (Missão IV A) aguarda D5 e autorização financeira específica. D6–D8 independentes. Sem novos ensaios, acesso histórico, pagamento, produção ou compra pública. Onda 2B suspensa em feat/wave2b-storefront, HEAD 0807f8f. Retomar Lumina somente em missão própria."
   ],
   "doNotReopen": [
     "lib/access-control.ts como autoridade canonica de permissao",

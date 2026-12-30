@@ -1,5 +1,25 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.15.3.2 · Separação da governança de armazenamento
+
+A branch local `fix/storage-governance-21532` conserva o fechamento de 04B em `c759496`, base comum com `feat/editorial-storefront` em `c78c776`. A prévia `e66f2ee` e sua documentação `5a605dc` ficam em D3. Preservar essa referência e a Onda 2B em `0807f8f`.
+
+| Origem em D3 | Reaplicação local | Escopo |
+| --- | --- | --- |
+| `5f8ab78` | `8aaeb33` | Política e continuidade |
+| `5124458` | `0990239` | Recursos residentes e capacidade |
+| `c22ce91` | `94cb180` | Admissão e interrupções |
+| `47b5e93` | `05d9582` | Inventário e regressão |
+| `c78c776` | `9ab2857` | Registro de governança |
+
+**Conferência da reaplicação.** Os intervalos `5a605dc..c78c776` e `c759496..9ab2857` apresentam os mesmos 32 caminhos e as mesmas linhas adicionadas e removidas, na mesma ordem. O contexto em `package.json` e neste registro difere por causa da base editorial. Essa comparação termina em `9ab2857`. Conferir separadamente os ajustes posteriores, os testes e a revisão do SHA candidato.
+
+**Correções.** Sete consumidores reconhecem os códigos de armazenamento com dígitos e rejeitam conteúdo desconhecido. A validação de Compose normaliza CRLF como os provisionadores. A [autorização 04B](LOCAL_DOCKER_DATABASE_RUNBOOK.md#autorização-local-04b) exige revisão, árvore, operação e ambiente dedicados. As provas locais desta mudança são sintéticas. Uma aprovação da CI não libera ensaios reais ou integração.
+
+**Limite da evidência.** As seções V2.15.3.1 e “Armazenamento após V2.16” abaixo retratam a execução original em D3. Os tamanhos, as 70 áreas, as portas e os resultados dos testes pertencem àquela medição. Preservar o inventário privado e os trabalhos locais de campanha e suporte. A separação não autoriza baixa, novo provisionamento, publicação ou avanço do cronograma.
+
+**Retomada da vitrine.** Se a governança for integrada, partir da main então validada. Comparar os dois commits editoriais com essa base e portar apenas as diferenças necessárias após autorização. Reconciliar scripts, documentação e controles de capacidade sem duplicar os cinco commits da tabela. Manter D3 intacta até conferir a recuperação da prévia e obter aceite visual separado.
+
 ## V2.15.3.1 · Governança efetiva de armazenamento · 30/12/2026
 
 A direção aprovou os [limites iniciais](almanaque/06-INFRAESTRUTURA.md#orçamentos-iniciais-aprovados-em-v21531) e teto agregado local de 6 GB. Preservada a cadeia 5f8ab78 → 5124458 (controle) → c22ce91 (lançadores) → 47b5e93 (inventário e regressão). Sem integração remota. V2.16 aguarda aceite visual. Onda 2B em 0807f8f. Piloto 17/17, geral 17/26, sem alteração de cronograma ou autorização financeira.
