@@ -1,11 +1,11 @@
-// Only for the audited 04B pilot. The caller provides a fresh app connection factory.
+// The verified pilot supplies a one-use ticket bound to the authorized run.
 import assert from 'node:assert/strict';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as paths from 'node:path';
 import * as util from 'node:util';
 import * as fixture from '../../lib/c2-catalog-fixture.mjs';
-import { load, storeModule } from '../db/p04b.mjs';
+import { load, storeModule, consumeTicket } from '../db/p04b.mjs';
 
 function modules(directory) {
   const store = storeModule();
@@ -28,7 +28,9 @@ function modules(directory) {
   return {store, quote, contract, readCatalogItemMysqlStrict, terms:load('p04-terms', {'node:crypto':crypto})};
 }
 
-async function prove(connection, valid, {state,path}, commit) {
+export async function prove(valid,ticket) {
+  consumeTicket(ticket);
+  const {connection,state,path,commit}=ticket;
   const directory = paths.join(path,'store');
   const {store, quote, contract, readCatalogItemMysqlStrict, terms} = modules(directory);
   assert.ok(contract.validInput(valid));
@@ -102,12 +104,4 @@ async function prove(connection, valid, {state,path}, commit) {
     try { if (transaction && !ackLost) await transaction.end(); }
     finally { fs.unlinkSync(lock); }
   }
-}
-
-export async function rollbackProof(connection,valid,context) {
-  return prove(connection,valid,context,false);
-}
-
-export async function commitProof(connection,valid,context) {
-  return prove(connection,valid,context,true);
 }

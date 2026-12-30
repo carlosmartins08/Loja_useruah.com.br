@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { audit, launch, offer } from '../db/p04b.mjs';
+import { audit, launch, offer, transactionProof } from '../db/p04b.mjs';
 
 const [run,mode,...extra]=process.argv.slice(2);
 assert.ok(!extra.length&&['journey','rollback','equal','distinct','loss','commit','recover'].includes(mode));
@@ -12,7 +12,7 @@ let app,browser,ctx,page,stage='startup',posts=0,forbidden=0;
 const mark=s=>{stage=s;console.log(mode,s);};
 const button=name=>page.getByRole('button',{name,exact:true});
 async function open(){
-  app=await launch(run);
+  app=await launch(run,mode);
   for(let i=0;i<90;i++){
     if(app.child.exitCode!==null)throw Error('child');
     try{
@@ -163,10 +163,9 @@ async function test(){
   const initial=posts;
   let key=randomUUID(),receipt;
   if(mode==='rollback'||mode==='commit'){
-    const {rollbackProof,commitProof}=await import('./p04b-transaction.mjs');
     mark('SQL '+mode);
     if(mode==='rollback'){
-      await rollbackProof(info.connection,valid,info);
+      await transactionProof(valid,info,mode);
       await counts(1,0);
       for(const scenario of ['price','unavailable','expired']){
         offer(path,scenario);
@@ -175,7 +174,7 @@ async function test(){
       assert.equal(await page.locator('[data-cart-sku]').count(),2);
       return counts(1,0);
     }
-    key=(await commitProof(info.connection,valid,info)).key;
+    key=(await transactionProof(valid,info,mode)).key;
     receipt=(await request('orders/attempts/'+key)).data;
   }else if(['equal','distinct'].includes(mode)){
     mark('parallel');
