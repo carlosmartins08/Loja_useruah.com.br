@@ -1,5 +1,8 @@
 # API Contracts
 
+## Visual local · V2.14.3
+GET `/api/experimental/visual/status` só no perfil visual de desenvolvimento em 127.0.0.1:3311, sem parâmetros ou cache. Retorna 200 com `profile`, `sha` e `offer` (active, expired ou missing) após leitura do produto publicado. Falha de catálogo ou disponibilidade retorna 503 sanitizado. Fora do perfil a rota fica indisponível. A sessão visual usa `ruah_visual_session` e não habilita termos ou pedidos.
+
 ## 03B · Superfície experimental local
 
 Somente em desenvolvimento isolado na origem `http://127.0.0.1:3311`, com JSON e sem cache. [Sessão](../app/api/experimental/session/route.ts) em `/api/experimental/session`. GET consulta a identidade fictícia. POST recebe apenas `code`. Com `x-k-intent: reserve` confere o destino sem autenticar. O resgate instala cookie HttpOnly exclusivo. DELETE revoga. Resposta com `owner` e `expiresAt` em milissegundos ou ambos nulos. GET e POST bem-sucedidos incluem o relógio do servidor em `x-k-now` (ms). Sem papel da aplicação comum.

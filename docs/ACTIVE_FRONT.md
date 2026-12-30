@@ -1,7 +1,7 @@
 # Active Front
 
-Revisão de 29/12/2026 · V2.14.2 · 04A encerrada
-Branch: `docs/close-04a-f5e67ec`
+Revisão de 29/12/2026 · V2.14.3 · [visual local](LOCAL_DOCKER_DATABASE_RUNBOOK.md) em useruah-c1, sem integração remota. 04A encerrada.
+Branch: `fix/local-development-bootstrap`
 Status da frente: `FRONT_MISSION_I_CONTINUITY` — `ATIVA`
 
 ## Objetivo atual

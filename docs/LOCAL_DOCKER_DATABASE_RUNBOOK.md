@@ -1,4 +1,20 @@
-# MySQL local descartável D3
+# Operação local do UseRuah
+
+## Visual da direção · V2.14.3
+
+1. Abra o Docker Desktop local (desktop-linux). Na Área de Trabalho, **Iniciar UseRuah** abre o navegador depois da validação. Mantenha a janela ativa. Alternativa em `useruah-c1` no Windows com Node 24 e dependências já instaladas, `npm run dev:local` ou `npm run dev`.
+2. Use somente http://127.0.0.1:3311. Confira branch e SHA no terminal e SHA no cabeçalho. **Estado UseRuah** ou `npm run dev:status` diagnostica sem iniciar. A referência é o último `origin/main` local, sem sincronização. Exige main local igual à referência, main limpa ou `fix/local-development-bootstrap` descendente. Alterações locais nessa branch aparecem no terminal e não integram o SHA. Após troca de versão, pare e inicie de novo.
+3. Abra a vitrine, escolha cor e tamanho do produto sintético e veja o carrinho. **Codigo UseRuah** ou `npm run dev:code` em outro terminal emite um código de uso único por cinco minutos para Consumidor A. Não compartilhe. Saia ao terminar. A sessão, o carrinho e os códigos usam identificadores próprios. A oferta expira em 24 horas. Se vencida, solicite autorização para uma nova revisão sintética com `node scripts/db/k-offer.mjs base`. Nunca altere a anterior.
+4. **Parar UseRuah** ou `npm run dev:stop` encerra o Next gerenciado e só para o MySQL que iniciou se identidade, instante de partida e ausência de clientes conferirem. Se houver recusa, confira o motivo antes de repetir. Não mate processos por porta. Um banco já ativo permanece ativo.
+
+### Fronteiras e recuperação
+- Reutiliza o contêiner C1 existente em 33317, MySQL 8.4.9, UUID e quatro migrações conferidos. O leitor visual só tem SELECT em schema_migrations e catalog_items de useruah_journey_disposable. Sem aceite, pedido, fabricação ou pagamento. D3 em 33316 tem catálogo vazio. Não usar 3306 ou a antiga aplicação em 3000 como alternativa.
+- Sem .env, DATABASE_URL herdada ou parâmetros 04A. Em conflito de versão, porta ou diretório, identifique o processo e o checkout antes de agir. Não há pull, troca de branch, instalação, migração ou provisionamento automático. Para build e outras jornadas exclusivas, pare primeiro o visual.
+- Leitor ausente ou preparação incompleta exige revisão e autorização específica. Apenas `node scripts/ops/dev-local.mjs setup` prepara ou retoma .c1/visual.pending.json. Não substitui uma conta finalizada. Preserve .c1 privada, inclusive credenciais. Investigue eventual .c1-control.lock órfão antes de qualquer intervenção.
+- Em indisponibilidade, confirme Docker e contêiner pelo diagnóstico. Após restabelecer a mesma instância, aguarde a recuperação do runtime e tente novamente. Reinício externo invalida a autoridade de parada do banco. Se necessário, reinicie só o perfil. Não remova volumes nem use dados de demonstração como substituto da leitura.
+- `npm run test:visual` usa simulações. `npm run qa:visual` usa Chromium com oferta base ativa e identificação sintética na instância gerenciada. Execute apenas em janela autorizada. Não gera pedidos.
+
+## Histórico técnico de D3
 
 ## Operação D3 · 29/12/2026
 
@@ -113,7 +129,7 @@ npm run db:backfill:promotion:preflight -- --manifest=path/to/manifest.json
 
 ### 04A · Janela encerrada
 
-Perfil K restaurado em 3311. Preservar o MySQL descartável 33317. Para inspeção autorizada, `node scripts/db/p04.mjs status` confere servidor, permissões, estrutura e contadores. O esquema useruah_04a_disposable reutiliza as definições existentes sem migração comercial. Esperados um aceite, um pedido e uma chave. Não reprovisionar nem repetir a demonstração.
+Ao fechar 04A, o perfil K foi restaurado em 3311. A V2.14.3 passou a reservar essa porta ao visual durante seu uso. Preservar o MySQL descartável 33317. Para inspeção autorizada, `node scripts/db/p04.mjs status` confere servidor, permissões, estrutura e contadores. O esquema useruah_04a_disposable reutiliza as definições existentes sem migração comercial. Esperados um aceite, um pedido e uma chave. Não reprovisionar nem repetir a demonstração.
 
 Uma nova janela exige autorização. Nunca sobrepor os processos de 3311. Após identificar e encerrar somente o processo exclusivo, o modo `restore` de scripts/db/p04.mjs recupera K. Conferir sessão e bloqueio das rotas 04A. Se houver trava de oferta residual, investigar o titular antes de qualquer intervenção. Preservar a cópia sintética da tentativa em .c1 sob acesso restrito, fora do Git. Sem armazenamento local não há recuperação automática entre dispositivos.
 

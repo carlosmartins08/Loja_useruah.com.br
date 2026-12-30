@@ -174,10 +174,10 @@ Taxonomia rapida de `lib/`:
 
 ## Comandos principais
 
-### Desenvolvimento
-- `npm install`
-- copie `.env.example` para `.env.local` ou `.env`
-- `npm run dev`
+### Desenvolvimento visual local
+No Windows preparado, abra o Docker Desktop e o atalho **Iniciar UseRuah** ou execute `npm run dev:local` em `useruah-c1`. Use http://127.0.0.1:3311 e confira o commit no cabeçalho. `npm run dev` usa o mesmo perfil nesta versão. Não copie arquivos .env para esse ambiente. O checkout histórico em 3000 não acompanha esta versão.
+
+Consulte o [runbook](docs/LOCAL_DOCKER_DATABASE_RUNBOOK.md) para diagnóstico, identificação, parada e pré-requisitos. O perfil depende de recursos privados locais e não provisiona uma instalação nova.
 
 ### Qualidade estatica
 - `npm run check`

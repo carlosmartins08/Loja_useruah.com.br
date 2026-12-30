@@ -1,6 +1,6 @@
 {
   "reviewedAt": "2026-12-29",
-  "branch": "docs/close-04a-f5e67ec",
+  "branch": "fix/local-development-bootstrap",
   "status": "FRONT_MISSION_I_CONTINUITY",
   "frontLifecycle": "ACTIVE",
   "objective": "Missão I encerrada. D3 aceita. 03A encerrada com C1 e C2 aceitas. 03B encerrada com K1 e K2 aceitas na PR 12. 04A encerrada na PR 13. Main f5e67ec, CI 52635577912 aprovada. D4 encerrada no piloto, P1 e P2 aceitas. Progresso de 14/17 no piloto e 14/26 no geral.",
@@ -68,7 +68,7 @@
     "2026-10-30: Loja — filtro de segmento preserva categoria e Footer usa Linha autoral/segment=Customizada; Acessorios foi validado por codepoints como correto. npm run check PASS, git diff --check PASS; sem testes ou runtime.",
     "Trinta recortes nao financeiros estao em cadeia local limpa audit/nonfinancial-registration-export-scope ate 383d3bf. O commit 404aa2f sincroniza logout confirmado e troca de papel entre abas, com 5/5 cenarios Chromium e fallback storage; 383d3bf remove limite 40 indevido do CSV de cadastros e explicita que criticos/contagens da tela sao da pagina carregada. Teste de handler 8/8, check, UTF-8, diff, Chromium com API simulada e revisoes independentes passaram. Main continua misto com 319 caminhos pendentes alem desta documentacao; nao stagear em massa. Nenhum push, PR, CI remoto ou staging; cookie e store reais nao foram provados. Termos versionados aprovados ainda nao existem. Proximo passo: revisar a cadeia limpa para integracao/PR e buscar somente lacunas nao financeiras novas com evidencia. Filtro critico global/exportacao integral, corrida de PATCH de papel com cookie de logout, janela civil de campanha, reabertura de ticket, banco e pagamentos ficam na fase final."
   ],
-  "lastStep": "V2.14.2 · P1 e P2 aceitas. Consultar EXECUTION_TRACKING e Plano Mestre § 66.1. F1 elegível, execução não autorizada.",
+  "lastStep": "V2.14.3 · visual local em useruah-c1, sem publicação. V2.14.2 · P1 e P2 aceitas. Consultar EXECUTION_TRACKING e Plano Mestre § 66.1. F1 elegível, execução não autorizada.",
   "blocked": false,
   "blockers": [],
   "externalDependencies": [

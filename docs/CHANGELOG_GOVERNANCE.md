@@ -1,5 +1,7 @@
 ﻿# Changelog Governance (Decisoes Arquiteturais e Operacionais)
 
+V2.14.3 · Inicialização visual limitada ao checkout preparado com leitor próprio em C2. Preservar o histórico, as exceções encerradas e D1. Ver [operação e recuperação](LOCAL_DOCKER_DATABASE_RUNBOOK.md).
+
 Objetivo: registrar decisoes que alteram fluxo, estado, contrato, permissao ou governanca documental, evitando perda de contexto e retrabalho.
 
 ## 2026-12-29 — V2.14 · Janela exclusiva de 04A

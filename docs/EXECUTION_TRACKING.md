@@ -1,5 +1,11 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.3 · Operação local · 29/12/2026
+
+Base documental 7a44028 após main f5e67ec. A aplicação em 3000 executava 113dfcc, 40 commits atrás, com destino 3306 sem servidor. A correção do runtime já estava na base atual. Em D3, home e loja responderam 200, 500 durante a interrupção controlada e 200 após restauração sem reiniciar o Next. O perfil visual em useruah-c1 usa [operação própria](LOCAL_DOCKER_DATABASE_RUNBOOK.md) com leitor restrito. A parada recusada na preparação motivou rechecagem dos clientes antes de encerrar e manutenção do canal para nova tentativa.
+
+Validação local em desenvolvimento · 293 verificações incluindo 15 visuais, ESLint, TypeScript e build de 93 páginas. Chromium em 390 px percorreu início, vitrine, camiseta preta M, carrinho, Consumidor A e saída. Total preservado em 1100 centavos. Sem pedido ou aceite. Reutilização e parada verificadas. Revisão independente apontou retomada da preparação e parada, tratadas no supervisor e no leitor. A retomada documental independente distinguiu os ambientes. Sem CI remota desta alteração, avanço do cronograma ou reabertura das exceções.
+
 Para retomar uma missão, consultar a [frente ativa](ACTIVE_FRONT.md) e o [gatilho de retomada](NEXT_SESSION_TRIGGER.md). Este índice não define a próxima tarefa nem autoriza liberação.
 
 ## Evidências posteriores exigidas por controles

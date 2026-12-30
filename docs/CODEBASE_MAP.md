@@ -1,5 +1,7 @@
 # Codebase Map
 
+Operação visual local V2.14.3 · `scripts/ops/dev-local.mjs` coordena `scripts/db/visual.mjs` e o Next. `middleware.ts` limita a jornada. Consulte o [runbook](LOCAL_DOCKER_DATABASE_RUNBOOK.md).
+
 Data de revisao: 2026-10-30
 
 ## Objetivo

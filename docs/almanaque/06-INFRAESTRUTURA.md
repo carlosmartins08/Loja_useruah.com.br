@@ -1,5 +1,7 @@
 # 06 · Infraestrutura
 
+O [perfil visual local](../LOCAL_DOCKER_DATABASE_RUNBOOK.md) em `useruah-c1` lê o catálogo sintético de C2 em 33317. A versão exibida em 3311 identifica o checkout iniciado. A referência oficial continua sendo a main integrada. A operação visual não reabre 04A.
+
 | Pergunta | Evidência útil | Limite |
 |---|---|---|
 | Como conferir C2? | [Runbook C2](../LOCAL_DOCKER_DATABASE_RUNBOOK.md#c2--vitrine-experimental) | Vitrine local 3311, banco separado na instância 33317. Não reiniciar C1 durante a prova. |
