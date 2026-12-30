@@ -220,6 +220,9 @@ jobs:
       - name: Local visual environment safeguards
         run: npm run test:visual
 
+      - name: Living design system contracts
+        run: npm run test:design
+
       - name: Pre-Merge Gate
         if: github.event_name == 'pull_request'
         run: npm run pr:premerge

@@ -1,6 +1,18 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, extname, basename } from 'node:path';
 
+import { execFileSync } from 'node:child_process';
+
+// Skip only root-local generated directories. A tracked file restores the full scan.
+function localArtifact(dir, name) {
+  if (dir !== ROOT || !['.d3', '.next-ds'].includes(name)) return false;
+  try {
+    return execFileSync('git', ['ls-files', '--', name], { stdio: ['ignore', 'pipe', 'ignore'] }).length === 0;
+  } catch {
+    return false;
+  }
+}
+
 const ROOT = process.cwd();
 const EXCLUDED_DIRS = new Set(['node_modules', '.next', '.git', '.tmp-store', 'dist', 'build', 'coverage']);
 const TEXT_EXTENSIONS = new Set([
@@ -35,7 +47,7 @@ function collectFiles(dir, out) {
   for (const entry of entries) {
     const fullPath = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!EXCLUDED_DIRS.has(entry.name)) collectFiles(fullPath, out);
+      if (!EXCLUDED_DIRS.has(entry.name) && !localArtifact(dir, entry.name)) collectFiles(fullPath, out);
       continue;
     }
     if (entry.isFile() && isTextFile(fullPath)) out.push(fullPath);

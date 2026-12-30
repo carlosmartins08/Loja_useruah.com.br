@@ -10,12 +10,50 @@ export function middleware(request: NextRequest) {
       process.env.USERUAH_04A !== undefined)) {
     return new NextResponse(null, { status: 403 });
   }
-  if (!visual && status) return new NextResponse(null, { status: 404 });
+  if (!visual && status && process.env.USERUAH_DS === undefined) return new NextResponse(null, { status: 404 });
   const isolated = process.env.USERUAH_04A === '1';
   if (isolated && (process.env.USERUAH_C2 !== '1' || process.env.USERUAH_K !== '1')) {
     return new NextResponse(null, { status: 403 });
   }
   const fixture = /^\/qa\/fixture-(black|sand)\.svg$/i.test(pathname);
+  const preview = process.env.USERUAH_DS !== undefined;
+  const design = pathname === '/design-system';
+  const visualDesign = visual && process.env.USERUAH_DESIGN_VISUAL === '1';
+  const artwork = pathname === '/brand/SVG/logo-wordmark-light.svg';
+  if (design && !preview && !visualDesign) return new NextResponse(null, { status: 404 });
+  if (preview || (visualDesign && (design || artwork))) {
+    const host = preview ? '127.0.0.1:3312' : '127.0.0.1:3311';
+    const source = request.headers.get('origin');
+    const socket = pathname === '/_next/webpack-hmr' && source === 'http://' + host &&
+      request.headers.get('upgrade')?.toLowerCase() === 'websocket';
+    const allowed = design || artwork || fixture || pathname === '/brand/SVG/logo-wordmark-dark.svg'
+      || pathname.startsWith('/_next/static/') || socket;
+    const profile = preview
+      ? ['start', 'work'].includes(process.env.USERUAH_DS ?? '') && process.env.USERUAH_C2 === undefined &&
+        process.env.USERUAH_K === undefined && process.env.USERUAH_04A === undefined &&
+        process.env.USERUAH_VISUAL === undefined && process.env.USERUAH_DESIGN_VISUAL === undefined &&
+        process.env.DATABASE_URL === undefined && process.env.AUTH_SESSION_SECRET === undefined
+      : visualDesign;
+    const sha = preview ? process.env.USERUAH_DS_SHA : process.env.USERUAH_VISUAL_SHA;
+    if (process.env.NODE_ENV !== 'development' || !profile || !/^[a-f0-9]{40}$/.test(sha ?? '') ||
+        request.headers.get('host') !== host || (source !== null && source !== 'http://' + host) ||
+        request.method !== 'GET' || !allowed || request.headers.has('next-action') ||
+        searchParams.has('campaignId') || (design && [...searchParams.keys()].some(key => key !== '_rsc'))) {
+      return new NextResponse(null, { status: 403 });
+    }
+    const clean = new Headers(request.headers);
+    clean.delete('cookie');
+    clean.delete('authorization');
+    if (design) clean.set('x-useruah-design', '1');
+    const response = NextResponse.next({ request: { headers: clean } });
+    response.headers.set('Cache-Control', 'no-store');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    response.headers.set('Content-Security-Policy',
+      "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+      "connect-src 'self' ws://" + host + "; img-src 'self' data:; font-src 'self' data:; " +
+      "form-action 'none'; frame-ancestors 'none'; base-uri 'none'");
+    return response;
+  }
   if (process.env.USERUAH_C2 !== '1') {
     return fixture ? new NextResponse(null, { status: 404 }) : NextResponse.next();
   }
@@ -48,6 +86,7 @@ export function middleware(request: NextRequest) {
   // NextURL canonicalizes loopback to localhost. Only normalize after exact
   // validation of BOTH Host and Origin, so the route's CSRF check still applies.
   if (!read && !cart) headers.set('origin', request.nextUrl.origin);
+  headers.delete('x-useruah-design');
   headers.delete('cookie');
   const name = visual ? 'ruah_visual_session' : isolated ? 'ruah_p04_session' : 'ruah_k_session';
   const customer = request.cookies.get(name)?.value;

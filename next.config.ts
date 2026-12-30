@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   ...(qaNextDistDir ? { distDir: qaNextDistDir } : {}),
   outputFileTracingRoot: path.join(__dirname),
   reactStrictMode: true,
-  ...(process.env.USERUAH_C2 === '1' ? { devIndicators: false } : {}),
+  ...(process.env.USERUAH_C2 === '1' || process.env.USERUAH_DS ? { devIndicators: false } : {}),
   allowedDevOrigins: ['127.0.0.1', '::1'],
   // Allow access to remote image placeholder.
   images: {
