@@ -187,6 +187,15 @@ const c2Database = 'useruah_journey_disposable';
 
 export function isC2Database() {
   const candidate = parseDatabaseUrl();
+  const visual = process.env.USERUAH_VISUAL === '1';
+  if (process.env.USERUAH_VISUAL !== undefined || candidate?.user.toLowerCase().startsWith('useruah_visual_')) {
+    if (!visual || process.env.USERUAH_04A !== undefined || process.env.USERUAH_K !== '1' ||
+        process.env.USERUAH_C2 !== '1' || process.env.RBAC_ACTIVE !== 'true' ||
+        process.env.ALLOW_HEADER_ACTOR_FALLBACK !== 'false' ||
+        !/^mysql:\/\/useruah_visual_reader:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
+      throw new MysqlRuntimeError('VISUAL_CONFIGURATION_INVALID');
+    }
+  }
   const p04 = process.env.USERUAH_04A === '1';
   if (process.env.USERUAH_04A !== undefined || candidate?.user.toLowerCase().startsWith('useruah_04a_') ||
       candidate?.database.toLowerCase() === 'useruah_04a_disposable') {
@@ -200,11 +209,11 @@ export function isC2Database() {
       candidate?.database.toLowerCase() !== c2Database && !candidate?.user.toLowerCase().startsWith('useruah_c2_')) return false;
   if (process.env.USERUAH_C2 !== '1' || process.env.USERUAH_C1 || process.env.USERUAH_D3 ||
       process.env.USERUAH_C1_UUID || process.env.USERUAH_D3_UUID || isProductionLikeEnvironment() ||
-      process.env.NODE_ENV !== 'development' || process.env.QA_NEXT_DIST_DIR !== '.next-c2' ||
+      process.env.NODE_ENV !== 'development' || process.env.QA_NEXT_DIST_DIR !== (visual ? '.next' : '.next-c2') ||
       process.env.PAYMENT_PERSISTENCE !== 'mysql' ||
       !/^[a-f0-9]{64}$/.test(process.env.AUTH_SESSION_SECRET ?? '') ||
       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(process.env.USERUAH_C2_UUID ?? '') ||
-      !p04 && !/^mysql:\/\/useruah_c2_app:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
+      !p04 && !visual && !/^mysql:\/\/useruah_c2_app:[a-f0-9]{64}@127\.0\.0\.1:33317\/useruah_journey_disposable$/.test(process.env.DATABASE_URL ?? '')) {
     throw new MysqlRuntimeError('C2_CONFIGURATION_INVALID');
   }
   return true;
