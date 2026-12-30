@@ -4,9 +4,15 @@
 
 Diretriz da direção registrada em [DESIGN §14](DESIGN.md), com [inventário](almanaque/07-RECURSOS-VISUAIS.md) e [critério comparativo](FRONTEND_SCREEN_REVIEW_CHECKLIST.md). As cinco capturas de `c7fdd7018cf7a5edac16010f5c7855362953d108` conferem com o manifesto. São da prova integrada, com a seção 15 ativa. A comparação renderizada com o original e a recuperação das páginas continuam pendentes.
 
-Ensaio isolado no Edge com CSS compilado, Inter local e os rótulos do índice. Alternar a seção ativa e medir os fragmentos de texto dos números mostrou quebra em 05 e 12 a 1280 e 1440 px. A simulação em memória com largura mínima de dois caracteres, sem compressão ou quebra do número, passou nas cinco larguras. Confirmar na aplicação após autorização.
+Ensaio isolado no Edge com CSS compilado, Inter local e os rótulos do índice. Alternar a seção ativa e medir os fragmentos de texto dos números mostrou quebra em 05 e 12 a 1280 e 1440 px. A simulação em memória com largura mínima de dois caracteres, sem compressão ou quebra do número, passou nas cinco larguras. A regressão na aplicação passou a conferir cada número com cada seção ativa, inclusive com o índice móvel aberto.
 
-Propostas pendentes da direção para 2A · proteger os números, identificar indisponibilidade e expiração por opção, concentrar o anúncio da seleção, reduzir o destaque do SKU, destacar o total e conferir a miniatura do diálogo com a variante. A [operação local](LOCAL_DOCKER_DATABASE_RUNBOOK.md) mantém 3312 temporária e 3311 oficial após integração. Nenhuma autorização de 2B ou 04B decorre deste registro.
+Refinamentos autorizados e implementados sobre `a6b3c06`. A1 impede a compressão dos dígitos no índice flexível. A2–A4 substituem o aviso agregado e o preço geral concorrente na prova pelo estado da seleção e por motivos junto aos demais tamanhos. O SKU mantém o vínculo técnico com destaque secundário. A5–A6 reutilizam os detalhes da peça no diálogo antes apenas textual e reforçam a hierarquia do resumo sem recalcular os valores recebidos. Ver [contrato](DESIGN_SYSTEM_ECOMMERCE_FLOWS.md) e [roteiro](almanaque/08-JORNADAS-E-CONTRATOS.md).
+
+Validação local da revisão · 12 testes de design, 18 visuais operacionais, 10 C2, 13 K1 e 42 K2. Tipografia, ESLint e TypeScript passaram. O [QA de navegador](../scripts/qa/qa-design-system.mjs) verificou as cinco larguras, fontes reais, teclado, estados, troca de miniatura, preços, fechamento e foco, sem acessar serviços comerciais. A revisão independente identificou uma divergência entre o SKU no carrinho e na galeria. O ajuste na origem foi revisto sem ressalvas. Verificar sempre o estilo do consumidor fora do escopo CSS da biblioteca.
+
+Para comparar, usar os manifestos locais da prova de `c7fdd70` e do HEAD refinado em `.tmp-browser-shots/v2145-<SHA>/`. O conjunto refinado inclui as cinco larguras e três recortes de estado (índice, esgotamento, carrinho). Preservar as imagens durante a avaliação. As ilustrações permanecem provisórias. Aceites estético e fotográfico pendentes, publicação condicionada à autorização específica. Progresso mantido em 14/17 e 14/26.
+
+A [operação local](LOCAL_DOCKER_DATABASE_RUNBOOK.md) mantém 3312 temporária e 3311 oficial após integração. Nenhuma autorização de 2B ou 04B decorre deste registro.
 
 ## V2.14.5 · Onda 2A local · 29/12/2026
 
