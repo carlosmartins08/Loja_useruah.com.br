@@ -1,16 +1,12 @@
 ﻿'use client';
 
 import React from 'react';
-import { AppImage } from '@/components/shared/AppImage';
-import { ProductArtworkFallback } from '@/components/shared/ProductArtworkFallback';
-import { isProductMockupPlaceholder } from '@/lib/product-artwork';
-import { getProductStageTone } from '@/lib/product-stage';
+import { Card } from '@/components/commerce/DesignCommerce';
 import { Plus, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { composeCampaignPrice } from '@/lib/campaign-pricing';
-import { offerPrice, useOfferClock } from '@/lib/use-offer-clock';
+import { useOfferClock } from '@/lib/use-offer-clock';
 import type { ExperimentalGrid } from '@/lib/storefront-view-models';
 import type { ShopCampaignContext } from '@/lib/shop-products';
 
@@ -52,12 +48,7 @@ export function ProductCard({
   const { addToCart } = useCart();
   const purchaseEnabled = enabled && !experimentalGrid;
   const now = useOfferClock(experimentalGrid);
-  const current = experimentalGrid?.variants.filter(row => now < row.expiresAtMs);
-  const available = current?.find(row => row.inStock);
   const [isAdded, setIsAdded] = React.useState(false);
-  const [imageFailed, setImageFailed] = React.useState(false);
-  const stage = getProductStageTone(image);
-  const useEditorialArtwork = isProductMockupPlaceholder(image) || isProductMockupPlaceholder(hoverImage ?? image);
   const resolvedBasePrice = basePrice ?? price;
   const resolvedVariantId = variantId ?? 'default';
   const resolvedVariantLabel = variantLabel ?? 'Padrão';
@@ -106,69 +97,9 @@ export function ProductCard({
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      className="group"
     >
-      <Link
-        href={detailHref}
-        aria-label={`Ver detalhes de ${name}`}
-        className={`block relative aspect-[3/4] rounded-[2.5rem] overflow-hidden mb-6 border shadow-subtle group-hover:shadow-xl transition-all duration-700 ${stage.frameClassName}`}
-        style={{ position: 'relative' }}
-      >
-        {badge && (
-          <div className="absolute top-6 left-6 z-20">
-            <span className="px-4 py-1.5 bg-accent-gold text-white text-xs font-semibold uppercase tracking-[0.1em] rounded-full shadow-lg">
-              {badge}
-            </span>
-          </div>
-        )}
-        <div className={`absolute inset-0 ${stage.glowClassName}`} />
-        <div className={`absolute inset-[7%] rounded-[2rem] ${stage.surfaceClassName}`} />
-        {useEditorialArtwork || imageFailed ? <ProductArtworkFallback title={name} subtitle={category} src={image} compact /> : null}
-        {!useEditorialArtwork ? (
-          <>
-            <AppImage context="content-banner"
-              src={image}
-              alt={name}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className={`${imageFailed ? 'hidden ' : ''}${stage.imageClassName} transition-all duration-1000 group-hover:scale-110 group-hover:opacity-0`}
-              onError={() => setImageFailed(true)}
-            />
-            <AppImage context="content-banner"
-              src={hoverImage ?? image}
-              alt={`${name} detail`}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className={`${imageFailed ? 'hidden ' : ''}${stage.imageClassName} transition-all duration-1000 scale-110 opacity-0 group-hover:opacity-100 group-hover:scale-100`}
-              onError={() => setImageFailed(true)}
-            />
-          </>
-        ) : null}
-        
-        <div className="absolute bottom-6 left-6 z-10">
-          <span className="px-4 py-2 bg-white/90 backdrop-blur-md text-xs font-semibold uppercase tracking-[0.08em] text-ruah-950 rounded-full border border-white/20">
-            Ver Detalhes
-          </span>
-        </div>
-      </Link>
-
-      <div className="px-2">
-        <div className="flex justify-between items-start mb-4 uppercase">
-          <Link href={detailHref} className="block">
-            <h3 className="font-bold text-base text-ruah-950 group-hover:text-accent-gold transition-colors tracking-tight">
-              {name}
-            </h3>
-          </Link>
-        </div>
-        {experimentalGrid ? (
-          <div className="flex flex-col gap-2 text-sm text-ruah-950">
-            <p>{[...new Set(experimentalGrid.variants.map(row => row.color))].join(' · ')}</p>
-            <p role="status" className="font-semibold">
-              {available ? offerPrice(available.unitPriceCents) : current?.length ? 'Esgotado' : 'Oferta expirada'}
-            </p>
-            <p>Compra pausada</p>
-          </div>
-        ) : (
+      <Card name={name} href={detailHref} category={category} badge={badge} image={image} hoverImage={hoverImage}
+        grid={experimentalGrid && { ...experimentalGrid, nowMs: now }}>
         <div className="flex items-center justify-between gap-4">
            <div className="flex items-center gap-4">
              <span className="font-mono text-sm font-bold text-accent-gold">R$ {linePrice.effectiveUnitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
@@ -220,12 +151,7 @@ export function ProductCard({
              </AnimatePresence>
            </motion.button>
         </div>
-        )}
-      </div>
+      </Card>
     </motion.div>
   );
 }
-
-
-
-

@@ -67,11 +67,17 @@ import { BottomNav } from '@/components/navigation/BottomNav';
 import { StyleGuideProvider } from '@/context/StyleGuideContext';
 import { MotionPreferenceProvider } from '@/components/providers/MotionPreferenceProvider';
 
-export default function RootLayout({
+import { headers } from 'next/headers';
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  if (process.env.USERUAH_DS || (process.env.USERUAH_DESIGN_VISUAL === '1' &&
+      (await headers()).get('x-useruah-design') === '1')) {
+    return <html lang="pt-BR"><body className="font-sans antialiased">{children}</body></html>;
+  }
   const cart = isKRuntime();
   const visual = isVisualRuntime();
   const sha = visual ? process.env.USERUAH_VISUAL_SHA : undefined;

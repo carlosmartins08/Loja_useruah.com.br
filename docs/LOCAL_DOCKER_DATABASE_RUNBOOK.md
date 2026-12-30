@@ -9,6 +9,7 @@
 
 ### Versão e transição
 - `npm run dev:remote` consulta somente o SHA da main em origin. Saída 0 indica igualdade com a main local, 1 indica diferença e 2 indica consulta inconclusiva. A consulta é opcional e independente da partida offline.
+- A partir do fechamento da PR 14, a entrada diária oficial é http://127.0.0.1:3311 na main de `useruah-c1`. A branch `fix/local-development-bootstrap` fica preservada como referência. Não iniciar a aplicação histórica em 3000.
 - Após integração autorizada por D1, verificar árvore, ancestrais e CI da main. Parar o visual, conferir checkout limpo e disponibilidade da main nas worktrees. Atualizar as referências sob autorização, trocar manualmente para main e avançar somente por fast-forward até o SHA validado. Preservar a branch anterior. Conferir os quatro atalhos, versão no terminal, status e navegador. Se houver divergência, interromper e preservar referências e dados. A prévia da reconciliação visual exigirá uma janela própria após D1.
 - Em VISUAL_DB_START_UNCERTAIN, o banco pode estar ativo. Conferir identidade, instante de partida e clientes antes de qualquer ação. Não iniciar o contêiner por outro processo durante a partida ou parada. O bloqueio local coordena apenas processos participantes, e a inspeção Docker não é atômica com a operação.
 
@@ -18,6 +19,19 @@
 - Leitor ausente ou preparação incompleta exige revisão e autorização específica. Apenas `node scripts/ops/dev-local.mjs setup` prepara ou retoma .c1/visual.pending.json. Não substitui uma conta finalizada. Preserve .c1 privada, inclusive credenciais. Investigue eventual .c1-control.lock órfão antes de qualquer intervenção.
 - Em indisponibilidade, confirme Docker e contêiner pelo diagnóstico. Após restabelecer a mesma instância, aguarde a recuperação do runtime e tente novamente. Reinício externo invalida a autoridade de parada do banco. Se necessário, reinicie só o perfil. Não remova volumes nem use dados de demonstração como substituto da leitura.
 - `npm run test:visual` usa simulações. `npm run qa:visual` usa Chromium com oferta base ativa e identificação sintética na instância gerenciada. Execute apenas em janela autorizada. Não gera pedidos.
+
+## Prévia do Design System · V2.14.5
+
+A galeria usa o mesmo projeto Next da loja. Durante a revisão, mantenha a main diária em `useruah-c1` na porta 3311. O nome da worktree `useruah-d3` identifica a pasta de trabalho. A prévia em 3312 dispensa Docker, MySQL, credenciais e preparação de D3 ou C1.
+
+1. No Windows com Node 24 e dependências instaladas, abra a raiz de `useruah-d3`. Confira a branch `feat/living-design-system` com `git status --short --branch`. O inicializador recusa arquivos `.env` e variantes, exceto `.env.example`.
+2. Para revisar um commit com a árvore limpa, execute `npm run dev:design-system`. Para editar com alterações locais, escolha `npm run dev:design-system:work`. Mantenha o terminal aberto.
+3. Abra [a galeria local](http://127.0.0.1:3312/design-system) pelo IP literal. Confira **Prévia** ou **Trabalho local** e compare os oito caracteres do SHA com o início do SHA no terminal. Em trabalho local, o SHA identifica a base e não inclui as edições pendentes.
+4. Para encerrar, execute `npm run dev:design-system:stop` em outro terminal na mesma pasta. O comando usa o canal de controle da worktree. Se a porta estiver ocupada e não houver prévia gerenciada, identifique o processo antes de agir. Preserve o serviço diário.
+
+O [inicializador](../scripts/ops/dev-design-system.mjs) usa o cache `.next-ds`. A cada cinco segundos verifica branch e SHA nos dois modos e exige árvore limpa no modo de revisão. Em caso de parada, confira `git status --short --branch` e o terminal antes de reiniciar. Uma aba aberta pode conservar a imagem anterior. Pare a prévia antes de trocar de commit ou executar o build na mesma pasta.
+
+Após a integração desta versão na main e a atualização da instalação diária, o perfil visual de `npm run dev:local` também habilita `/design-system` em 3311. A prévia separada não atualiza a main. Consulte os [limites da simulação](almanaque/08-JORNADAS-E-CONTRATOS.md).
 
 ## Histórico técnico de D3
 

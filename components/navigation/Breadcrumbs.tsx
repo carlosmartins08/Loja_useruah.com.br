@@ -11,24 +11,27 @@ interface BreadcrumbItem {
 
 interface BreadcrumbsProps {
   items: BreadcrumbItem[];
+  homeHref?: string;
   className?: string;
 }
 
-export function Breadcrumbs({ items, className = '' }: BreadcrumbsProps) {
+export function Breadcrumbs({ items, homeHref = '/', className = '' }: BreadcrumbsProps) {
+  const HomeLink = homeHref.startsWith('#') ? 'a' : Link;
   return (
     <nav 
       aria-label="Breadcrumb" 
       className={`flex items-center gap-3 overflow-x-auto no-scrollbar py-2 pr-4 ${className}`}
       id="breadcrumb-nav"
     >
-      <Link 
-        href="/" 
+      <HomeLink
+        href={homeHref}
+        aria-label="Home"
         className="flex items-center gap-2 text-ruah-400 hover:text-ruah-950 transition-colors shrink-0"
         id="breadcrumb-home"
       >
         <Home size={12} />
         <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:block">Home</span>
-      </Link>
+      </HomeLink>
 
       {items.map((item, index) => (
         <React.Fragment key={index}>
@@ -43,6 +46,7 @@ export function Breadcrumbs({ items, className = '' }: BreadcrumbsProps) {
           ) : item.href ? (
             <Link 
               href={item.href}
+              prefetch={item.href.startsWith('#') ? false : undefined}
               className="text-[10px] font-bold uppercase tracking-widest text-ruah-400 hover:text-ruah-950 transition-colors whitespace-nowrap"
               id={`breadcrumb-item-${index}`}
             >

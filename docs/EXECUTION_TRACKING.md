@@ -1,5 +1,34 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.5 · Complemento de qualidade visual · 30/12/2026
+
+Diretriz da direção registrada em [DESIGN §14](DESIGN.md), com [inventário](almanaque/07-RECURSOS-VISUAIS.md) e [critério comparativo](FRONTEND_SCREEN_REVIEW_CHECKLIST.md). As cinco capturas de `c7fdd7018cf7a5edac16010f5c7855362953d108` conferem com o manifesto. São da prova integrada, com a seção 15 ativa. A comparação renderizada com o original e a recuperação das páginas continuam pendentes.
+
+Ensaio isolado no Edge com CSS compilado, Inter local e os rótulos do índice. Alternar a seção ativa e medir os fragmentos de texto dos números mostrou quebra em 05 e 12 a 1280 e 1440 px. A simulação em memória com largura mínima de dois caracteres, sem compressão ou quebra do número, passou nas cinco larguras. A regressão na aplicação passou a conferir cada número com cada seção ativa, inclusive com o índice móvel aberto.
+
+Refinamentos autorizados e implementados sobre `a6b3c06`. A1 impede a compressão dos dígitos no índice flexível. A2–A4 substituem o aviso agregado e o preço geral concorrente na prova pelo estado da seleção e por motivos junto aos demais tamanhos. O SKU mantém o vínculo técnico com destaque secundário. A5–A6 reutilizam os detalhes da peça no diálogo antes apenas textual e reforçam a hierarquia do resumo sem recalcular os valores recebidos. Ver [contrato](DESIGN_SYSTEM_ECOMMERCE_FLOWS.md) e [roteiro](almanaque/08-JORNADAS-E-CONTRATOS.md).
+
+Validação local da revisão · 12 testes de design, 18 visuais operacionais, 10 C2, 13 K1 e 42 K2. Tipografia, ESLint e TypeScript passaram. O [QA de navegador](../scripts/qa/qa-design-system.mjs) verificou as cinco larguras, fontes reais, teclado, estados, troca de miniatura, preços, fechamento e foco, sem acessar serviços comerciais. A revisão independente identificou uma divergência entre o SKU no carrinho e na galeria. O ajuste na origem foi revisto sem ressalvas. Verificar sempre o estilo do consumidor fora do escopo CSS da biblioteca.
+
+Para comparar, usar os manifestos locais da prova de `c7fdd70` e do HEAD refinado em `.tmp-browser-shots/v2145-<SHA>/`. O conjunto refinado inclui as cinco larguras e três recortes de estado (índice, esgotamento, carrinho). Preservar as imagens durante a avaliação. As ilustrações permanecem provisórias. Aceites estético e fotográfico pendentes, publicação condicionada à autorização específica. Progresso mantido em 14/17 e 14/26.
+
+A [operação local](LOCAL_DOCKER_DATABASE_RUNBOOK.md) mantém 3312 temporária e 3311 oficial após integração. Nenhuma autorização de 2B ou 04B decorre deste registro.
+
+## V2.14.5 · Onda 2A local · 29/12/2026
+
+- Base oficial 824a012, fechamento documental 878039b preservado. `feat/living-design-system` na D3, sem banco. [Operação da prévia](LOCAL_DOCKER_DATABASE_RUNBOOK.md) e [referência preservada](almanaque/07-RECURSOS-VISUAIS.md). Compra suspensa. Sem execução de 04B.
+- [Galeria](../app/design-system/Gallery.tsx) · 15 seções, dados de demonstração e relógio fixo. A prova de composição usa ilustração. Aceites estético e fotográfico pendentes. A direção precisa avaliar a primeira composição antes da publicação. Só aplicar a linguagem às demais telas em 2B autorizada. Navegação da loja, galeria de mídia completa, sessão e reconfirmação continuam sob os fluxos de origem.
+- Validação local · `npm run check`, `qa:typography`, `test:visual` (18), `test:design`, C2, K1, K2, 04A simulada, prontidão de compra e fronteira financeira. O teste de Home mantém a ligação com ProductCard e os estados vazio e erro. O renderer C2 passou a executar também os filhos extraídos e verifica o SKU enviado. Build de 94 páginas e HTTP 404 em produção local. O verificador UTF-8 encontrou um status operacional ignorado em D3. Agora preserva as pastas locais de D3 e do cache da prévia quando não há conteúdo rastreado nelas.
+- [QA no navegador](../scripts/qa/qa-design-system.mjs) · 360, 390, 768, 1280 e 1440 px. Inspeção das fontes por glifos, seleção, expiração, indisponibilidade, quantidade, resumo, diálogos, foco e isolamento. A redução de duas peças para uma desabilitava o botão com foco. O foco passa à quantidade. Revisão independente corrigiu links por fragmento, acesso direto à peça e identificação do perfil visual.
+- Em prévia limpa, `npm run qa:design-system -- --capture` identifica cinco imagens e manifesto em `.tmp-browser-shots/v2145-<SHA>/`. Comparar somente com referência aceita no mesmo navegador, dimensões e escala. Preservar as 25 capturas anteriores. Estimativa adicional local de 1,22 MB para fontes e licenças, 0,99 MB para o ZIP privado e cerca de 140 MB de cache regenerável, variável. Após a parada e o aceite, somente cache e diagnósticos transitórios podem ser dispensados conforme a política de armazenamento.
+
+## V2.14.4 · Encerramento da Onda 1 · 29/12/2026
+
+- Direção · informou conferência independente dos identificadores, proteções, atalhos, aplicação ativa, 25 capturas e 18 testes automatizados. É confirmação adicional do mesmo conjunto de evidências, sem somar novamente os casos.
+- Agentes · [PR 14](https://github.com/carlosmartins08/Loja_useruah.com.br/pull/14), [CI da PR](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52647783165), merge de teste b1644642d27f1a8d0d262c59014fb4268611ee78. D1 autorizado com regras 30169264 e 30286240 ativas. Merge definitivo `824a012637dd510b341c3ab108dcd3295d09b6ca` com pais `f5e67ecd81347127ab399727b1cc08cc1bea5e94` e `ca5156db0aaf2fd2ecb9dc9c7140af45878896cb`. Árvore `ae17c138af558fcf802a97b8bf28f3fb293d7717`. Cinco commits preservados.
+- [CI da main](https://github.com/carlosmartins08/Loja_useruah.com.br/actions/runs/52650394483) · 535 testes aprovados incluindo 18 visuais e 7 de fronteira financeira. MySQL descartável, isolamento, rollback, build (93 páginas), inicialização, rotas e vitrine aprovados. Nenhuma autorização comercial derivada dessa prova.
+- Revisão local · 25 PNG conferidos contra o manifesto, hash do ZIP conferido sem extração. Ver [decisão visual](almanaque/07-RECURSOS-VISUAIS.md). Manter os originais, o primeiro pedido experimental e as exceções encerradas. Sem avanço no cronograma ou nova publicação documental.
+
 ## V2.14.4 · Onda operacional · 29/12/2026
 
 Em 3e12314, 25 PNG locais (3.007.506 bytes) com SHA-256 verificado em `.c2-evidence/v2144-reference/manifest.json`. Chromium pt-BR, escala 1, movimento reduzido. Início, vitrine, produto, lateral e carrinho de visitante em 360×800, 390×844, 768×1024, 1280×800 e 1440×960. Peça preta M na lateral e no carrinho, oferta sintética ativa. Manter até aceite e substituição comprovada. Capturas anteriores de C2 têm outro cabeçalho. A Home histórica requer reprodução identificada. Aceite estético pendente.

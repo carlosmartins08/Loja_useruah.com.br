@@ -12,6 +12,7 @@ tsconfig.tsbuildinfo
 
 /.c2-evidence/
 /.next-c2/
+/.next-ds/
 /.c2-store/
 /.c1/
 /.c1-cache/

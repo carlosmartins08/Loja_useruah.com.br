@@ -1,3 +1,12 @@
+.ur-design {
+  --ur-font-display-impact: var(--ds-serif), Georgia, serif;
+  --ur-font-editorial-serif: var(--ur-font-display-impact);
+  --ur-font-interface-sans: var(--ds-sans), system-ui, sans-serif;
+  --ur-font-technical-mono: var(--ds-mono), monospace;
+  --ur-type-hero-weight: 400;
+  --ur-type-hero-size: clamp(3rem, 7vw, 7rem);
+}
+
 :root {
   --ur-font-display-impact: "Fraunces", "Cooper Black", Georgia, serif;
   --ur-font-editorial-serif: "Cormorant Garamond", "Libre Baskerville", Georgia, serif;

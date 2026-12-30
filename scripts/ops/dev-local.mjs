@@ -204,7 +204,7 @@ async function launch(pipe,info,db,open) {
   try {
     await listen(server,pipe);
     child=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','--hostname','127.0.0.1','--port','3311'],
-      {env:{...db.env,USERUAH_VISUAL_SHA:info.head,NEXT_PUBLIC_USERUAH_VISUAL:'1'},windowsHide:true,stdio:'inherit'});
+      {env:{...db.env,USERUAH_VISUAL_SHA:info.head,USERUAH_DESIGN_VISUAL:'1',NEXT_PUBLIC_USERUAH_VISUAL:'1'},windowsHide:true,stdio:'inherit'});
     closed=new Promise(done=>{child.once('error',done);child.once('exit',done);});
     for(const signal of ['SIGINT','SIGTERM','SIGHUP'])process.once(signal,()=>stop().catch(report));
     for(let i=0;;i++) {

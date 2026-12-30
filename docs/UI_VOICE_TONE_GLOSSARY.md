@@ -1,6 +1,6 @@
 # UI Voice Tone Glossary
 
-Data de revisao: 2026-05-30
+Data de revisao: 2026-12-29
 
 ## Termos oficiais
 - Carrinho: `Carrinho`
@@ -15,6 +15,10 @@ Data de revisao: 2026-05-30
 - `Adicionar ao carrinho`
 - `Ver detalhes`
 - `Acompanhar pedido`
+
+## Linguagem editorial e ações
+
+Em `/design-system`, reservar metáforas de fé e criação para títulos e narrativas. Nos controles, nomear a ação efetiva. Usar `Finalizar pedido` na confirmação e `Continuar` nas etapas intermediárias. Identificar simulações sem sugerir que houve pagamento ou envio.
 
 ## Evitar
 - `Clique aqui`

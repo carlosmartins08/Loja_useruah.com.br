@@ -1,6 +1,6 @@
 # DESIGN.md - Contrato de Design do Produto
 
-Data de revisao: 2026-05-30
+Data de revisao: 2026-12-30
 Owner: Produto + Design + Engenharia
 
 ## 1) Objetivo
@@ -10,6 +10,12 @@ Garantir consistencia de experiencia em todo o projeto Use Ruah, preservando:
 - coerencia entre papeis (customer, artist, supplier, admin, suporte, financeiro).
 
 Este documento define como desenhar e como validar o frontend antes de publicar.
+
+### Reconciliação visual · V2.14.5
+
+A rota local `/design-system` reúne exemplos dos componentes do produto. As escolhas tipográficas e os estilos de demonstração ficam sob `.ur-design`. A loja mantém seus estilos globais. Uma mudança em componente compartilhado exige revisão também nas rotas que o consomem.
+
+Da [referência preservada](almanaque/07-RECURSOS-VISUAIS.md), aproveitar o espaço em branco, a composição fotográfica assimétrica, o contraste entre título editorial e ação direta e o dourado pontual. Adaptar a escala para leitura no celular. Preservar os contratos atuais de navegação, acessibilidade e compra.
 
 ## 2) Principios de design (nao negociaveis)
 1. Clareza antes de efeito visual.
@@ -155,6 +161,14 @@ Regras reforcadas:
 Toda missão que altere interfaces, componentes, jornadas ou elementos de apresentação deve avaliar o impacto funcional e visual antes da mudança, consultar a referência aplicável e preservar a identidade da Use Ruah. Para simplificar uma solução existente, registre a justificativa, apresente evidências e valide a mudança proporcionalmente ao impacto.
 
 Registre os aceites visual e funcional separadamente conforme o [checklist de revisão de tela](FRONTEND_SCREEN_REVIEW_CHECKLIST.md). Testes funcionais não comprovam fidelidade visual. Na reconciliação visual, o aceite estético cabe à direção.
+
+### Patamar visual da UseRuah
+
+A [referência Lumina preservada](almanaque/07-RECURSOS-VISUAIS.md) estabelece o mínimo de qualidade para cada página, inclusive no perfil experimental. Avaliar composição editorial, direção de arte, identidade institucional, tipografia e hierarquia, imagens e mockups, navegação, movimento, responsividade, acessibilidade e consistência entre telas. Uma limitação comercial restringe ações e dados. Qualquer simplificação visual exige justificativa e evidência navegável.
+
+Examinar primeiro o componente existente, o consumidor real e os estados disponíveis. Comparar apresentação e comportamento antes de reconstruir. Adaptar a composição aos contratos vigentes de catálogo, seleção, acesso e compra. Manter uma aplicação e um Design System. Usar material oficial com autorização confirmada. Ilustrações identificadas permitem avaliar a composição enquanto o aceite fotográfico permanece pendente.
+
+A direção avalia separadamente os fundamentos, a prova integrada e cada página recuperada. Uma perda relevante permanece aberta mesmo com aprovação técnica. Aplicar o [comparativo por tela](FRONTEND_SCREEN_REVIEW_CHECKLIST.md) e consultar o [inventário de reaproveitamento](almanaque/07-RECURSOS-VISUAIS.md).
 
 Antes de subir PR de frontend:
 1. Validar este `DESIGN.md`.

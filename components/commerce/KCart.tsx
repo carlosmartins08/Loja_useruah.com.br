@@ -14,7 +14,7 @@ function sameLine(a: Line, b: Line) {
   return a.sku === b.sku && a.variantId === b.variantId && a.quantity === b.quantity;
 }
 
-function ProductDetails({ identities, line, unitCents }: {
+export function ProductDetails({ identities, line, unitCents }: {
   identities: ExperimentalCart['identities']; line: Line; unitCents?: number;
 }) {
   const identity = identities.find(row => row.sku === line.sku && row.variantId === line.variantId);
@@ -22,13 +22,13 @@ function ProductDetails({ identities, line, unitCents }: {
     <div className="flex items-center gap-3">
       {identity && (
         <AppImage context="product-thumb" decorative src={identity.image} width={72} height={72}
-          sizes="72px" className="size-16 shrink-0 rounded-xl bg-ruah-50 object-contain sm:size-18" />
+          sizes="72px" className="size-18 shrink-0 rounded-xl bg-ruah-50 object-contain" />
       )}
       <div className="min-w-0">
         {identity && <p className="text-base font-semibold">{identity.name}</p>}
         {identity && <p>{identity.color} · {identity.size}</p>}
-        <p className="font-mono text-xs text-ruah-700">SKU {line.sku}</p>
-        {unitCents !== undefined && <p className="mt-1">{offerPrice(unitCents)} por peça</p>}
+        <p className="mt-1 text-xs text-ruah-800 [overflow-wrap:anywhere]">SKU {line.sku}</p>
+        {unitCents !== undefined && <p className="mt-1 font-medium tabular-nums">{offerPrice(unitCents)} por peça</p>}
       </div>
     </div>
   );
@@ -67,19 +67,8 @@ export function KCart({ cart }: { cart: ExperimentalCart }) {
               className="rounded-2xl border border-ruah-100 bg-white p-4">
               <ProductDetails identities={cart.identities} line={line} unitCents={item?.unitCents} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2">
-                <div className="flex items-center rounded-xl bg-ruah-50">
-                  <button type="button" className={control} aria-label={`Diminuir quantidade de ${sku}`}
-                    disabled={quantity <= 1 || readOnly} aria-disabled={busy || undefined}
-                    onClick={() => !locked && quantity > 1 && cart.setQuantity(sku, quantity - 1)}>
-                    <Minus size={16} />
-                  </button>
-                  <output aria-label={`Quantidade de ${sku}`} className="min-w-6 text-center font-semibold">{quantity}</output>
-                  <button type="button" className={control} aria-label={`Aumentar quantidade de ${sku}`}
-                    disabled={readOnly} aria-disabled={busy || undefined}
-                    onClick={() => !locked && cart.setQuantity(sku, quantity + 1)}>
-                    <Plus size={16} />
-                  </button>
-                </div>
+                <QuantityControls sku={sku} quantity={quantity} readOnly={readOnly} busy={busy}
+                  onChange={value => cart.setQuantity(sku, value)} />
                 <button type="button" className={`${control} px-2 underline underline-offset-4`} aria-label={`Remover ${sku}`}
                   disabled={readOnly} aria-disabled={busy || undefined} onClick={() => {
                     if (locked) return;
@@ -108,23 +97,8 @@ export function KCart({ cart }: { cart: ExperimentalCart }) {
           })}
         </div>
       )}
-      {priced && (
-        <dl className="space-y-2 rounded-2xl bg-white p-5">
-          <div className="flex flex-wrap justify-between gap-1">
-            <dt>Capacidade compartilhada</dt><dd>{priced.capacity} {priced.capacity === 1 ? 'peça' : 'peças'}</dd>
-          </div>
-          <div className="flex flex-wrap justify-between gap-1"><dt>Subtotal</dt><dd>{offerPrice(priced.subtotalCents)}</dd></div>
-          <div className="flex flex-wrap justify-between gap-1"><dt>Frete único</dt><dd>{offerPrice(priced.shippingCents)}</dd></div>
-          <div className="flex flex-wrap justify-between gap-1"><dt>Prazo estimado</dt><dd>{priced.days} {priced.days === 1 ? 'dia' : 'dias'}</dd></div>
-          <div className="flex flex-wrap justify-between gap-1">
-            <dt>Validade da cotação</dt>
-            <dd><time dateTime={priced.expiresAt}>{new Date(priced.expiresAt).toLocaleString('pt-BR')}</time></dd>
-          </div>
-          <div className="flex flex-wrap items-baseline justify-between gap-1 border-t border-ruah-100 pt-3 font-semibold">
-            <dt>Total simulado</dt><dd data-cart-total={priced.totalCents} className="font-serif text-2xl">{offerPrice(priced.totalCents)}</dd>
-          </div>
-        </dl>
-      )}
+      {priced && <CartSummary subtotalCents={priced.subtotalCents} shippingCents={priced.shippingCents}
+        totalCents={priced.totalCents} capacity={priced.capacity} days={priced.days} expiresAt={priced.expiresAt} />}
       <p className="text-ruah-700">Simulação sem reserva de estoque, pedido ou cobrança.</p>
       {(lines.length > 0 || readOnly || proposed) && (
         <div className="grid gap-2">
@@ -149,5 +123,70 @@ export function KCart({ cart }: { cart: ExperimentalCart }) {
         </div>
       )}
     </div>
+  );
+}
+
+export function QuantityControls({ sku, quantity, busy, readOnly, onChange }: {
+  sku: string;
+  quantity: number;
+  busy?: boolean;
+  readOnly?: boolean;
+  onChange: (quantity: number) => void;
+}) {
+  const locked = busy || readOnly;
+  return (
+    <div className="commerce-quantity flex items-center rounded-xl bg-ruah-50">
+      <button type="button" className={control} aria-label={`Diminuir quantidade de ${sku}`}
+        disabled={quantity <= 1 || readOnly} aria-disabled={busy || undefined}
+        onClick={event => {
+          if (locked || quantity <= 1) return;
+          // The decrement button becomes disabled at one. Keep focus in the control.
+          if (quantity === 2) event?.currentTarget.parentElement?.querySelector('output')?.focus();
+          onChange(quantity - 1);
+        }}>
+        <Minus size={16} />
+      </button>
+      <output tabIndex={-1} aria-label={`Quantidade de ${sku}`} className="min-w-6 text-center font-semibold tabular-nums">{quantity}</output>
+      <button type="button" className={control} aria-label={`Aumentar quantidade de ${sku}`}
+        disabled={readOnly} aria-disabled={busy || undefined}
+        onClick={() => !locked && onChange(quantity + 1)}>
+        <Plus size={16} />
+      </button>
+    </div>
+  );
+}
+
+export function CartSummary(priced: {
+  subtotalCents: number;
+  shippingCents: number;
+  totalCents: number;
+  capacity?: number;
+  days?: number;
+  expiresAt?: string;
+}) {
+  const row = 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1';
+  return (
+    <dl className="commerce-summary space-y-3 rounded-2xl border border-ruah-200 bg-white p-4 text-sm text-ruah-950 tabular-nums sm:p-5 [&_dd]:ml-auto [&_dd]:text-right">
+      {priced.capacity !== undefined && <div className={row}>
+        <dt>Capacidade compartilhada</dt><dd>{priced.capacity} {priced.capacity === 1 ? 'peça' : 'peças'}</dd>
+      </div>}
+      <div className={row}><dt>Subtotal</dt><dd>{offerPrice(priced.subtotalCents)}</dd></div>
+      <div className={row}><dt>Frete único</dt><dd className="font-semibold">{offerPrice(priced.shippingCents)}</dd></div>
+      {priced.days !== undefined && <div className={row}>
+        <dt>Prazo estimado</dt><dd className="font-semibold">{priced.days} {priced.days === 1 ? 'dia' : 'dias'}</dd>
+      </div>}
+      {priced.expiresAt !== undefined && <div className={`${row} text-ruah-800`}>
+        <dt>Validade da cotação</dt>
+        <dd><time dateTime={priced.expiresAt}>{new Date(priced.expiresAt).toLocaleString('pt-BR')}</time></dd>
+      </div>}
+      <div className={`${row} border-t border-ruah-200 pt-4`} aria-live="polite" aria-atomic="true">
+        <dt className="text-base font-semibold">Total simulado</dt>
+        <dd data-cart-total={priced.totalCents} className="font-serif text-3xl">
+          <span key={priced.totalCents} className="rounded motion-safe:transition-colors motion-safe:duration-(--motion-base) motion-safe:starting:bg-areia-liturgica">
+            {offerPrice(priced.totalCents)}
+          </span>
+        </dd>
+      </div>
+    </dl>
   );
 }

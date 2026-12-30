@@ -1,6 +1,13 @@
 {
   "version": "2026-05-24",
   "schemaVersion": "1.0",
+  "living": {
+    "scope": ".ur-design",
+    "editorial": ["Instrument Serif", "Inter"],
+    "technical": ["Inter", "JetBrains Mono"],
+    "heroWeight": 400,
+    "heroSize": "clamp(3rem, 7vw, 7rem)"
+  },
   "families": {
     "displayImpact": {
       "slug": "display-impact",

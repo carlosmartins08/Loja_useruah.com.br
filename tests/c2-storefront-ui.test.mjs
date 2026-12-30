@@ -14,12 +14,21 @@ const grid = {
 const expired = { ...grid, nowMs: grid.variants[0].expiresAtMs };
 const product = { ...item, id: item.catalogItemId, basePrice: item.price, purchaseEnabled: false };
 const selector = compile('components/commerce/ProductInteractive.tsx');
+const commerce = compile('components/commerce/DesignCommerce.tsx');
+function withCommerceChild(render, child) {
+  const present = renderer(commerce, child);
+  return props => {
+    const component = find(render(props), child);
+    assert.ok(component, child);
+    return present(component.props);
+  };
+}
 const find = (tree, type) => nodes(tree).find(node => node.type === type);
 const button = (tree, label) => nodes(tree).find(node => node.type === 'button' && text(node) === label);
 
 test('C2 preserves all four SKU identities, selected size and matching artwork without checkout', () => {
   const page = renderer(compile('components/product/ProductPageView.tsx'), 'ProductPageView');
-  const select = renderer(selector, 'ExperimentalSelector');
+  const select = withCommerceChild(renderer(selector, 'ExperimentalSelector'), 'VariantControls');
   const render = () => {
     const tree = page({ product: { ...product, experimentalGrid: grid }, jsonLd: [], recommendations: [] });
     for (const component of ['StickyMobileBar', 'ProductInteractive', 'ProductSizeAdvisor', 'TrustBadgeGrid']) {
@@ -46,8 +55,8 @@ test('C2 preserves all four SKU identities, selected size and matching artwork w
 });
 
 test('C2 hides expired prices on the card and selector at the deadline', () => {
-  const card = renderer(compile('components/commerce/ProductCard.tsx'), 'ProductCard');
-  const select = renderer(selector, 'ExperimentalSelector');
+  const card = withCommerceChild(renderer(compile('components/commerce/ProductCard.tsx'), 'ProductCard'), 'Card');
+  const select = withCommerceChild(renderer(selector, 'ExperimentalSelector'), 'VariantControls');
   for (const snapshot of [grid, expired]) {
     const props = { grid: snapshot, id: product.id, colors: ['Preta', 'Areia'], color: 'Preta' };
     for (const tree of [card({ ...product, experimentalGrid: snapshot }), select(props)]) {
@@ -55,4 +64,26 @@ test('C2 hides expired prices on the card and selector at the deadline', () => {
       if (snapshot === expired) assert.doesNotMatch(text(tree), /R\$|Disponível|Sem estoque/);
     }
   }
+});
+
+test('C2 add dispatches only the selected available SKU while the offer is active', () => {
+  const added = [];
+  const experimental = { add: (...args) => added.push(args) };
+  const select = withCommerceChild(renderer(selector, 'ExperimentalSelector', { cart: { experimental } }), 'VariantControls');
+  const action = (snapshot, row) => {
+    const props = { grid: snapshot, id: product.id, colors: ['Preta', 'Areia'], color: row.color };
+    button(select(props), row.size).props.onClick();
+    return button(select(props), 'Adicionar ao carrinho').props;
+  };
+  const first = grid.variants[0];
+  action(grid, first).onClick();
+  for (const disabled of [action(expired, first), action(grid, grid.variants.find(row => !row.inStock))]) {
+    assert.equal(disabled.disabled, true);
+    disabled.onClick();
+  }
+  experimental.busy = true;
+  const busy = action(grid, first);
+  assert.equal(busy['aria-disabled'], true);
+  busy.onClick();
+  assert.deepEqual(added, [[first.variantId, first.sku]]);
 });
