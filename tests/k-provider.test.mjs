@@ -29,6 +29,7 @@ const catalog = compile('lib/c2-catalog.ts')({
   '@/lib/c2-catalog-fixture.mjs': fixture, '@/lib/product-variant-resolution': { resolveProductVariant },
 });
 const { quoteKCart, validKRequest } = compile('lib/k-quote.ts')({
+  './pilot-store': { pilotStore() { throw Error('unexpected filesystem access'); } },
   './c2-catalog': catalog, './product-offer-validation': { validateProductOfferSelection },
   './c2-catalog-fixture.mjs': fixture,
 });

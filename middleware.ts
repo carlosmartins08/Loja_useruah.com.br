@@ -4,16 +4,23 @@ const origin = 'http://127.0.0.1:3311';
 
 export function middleware(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+  const recovery = process.env.USERUAH_04B === '1';
+  const forbidden = () => new NextResponse(null, { status: 403, headers: { 'Cache-Control': 'private, no-store' } });
+  const run = process.env.USERUAH_04B_RUN;
+  if ((process.env.USERUAH_04B !== undefined || run !== undefined) &&
+      (!recovery || process.env.USERUAH_04A !== '1' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(run ?? ''))) {
+    return forbidden();
+  }
   const visual = process.env.USERUAH_VISUAL === '1';
   const status = pathname === '/api/experimental/visual/status';
   if (visual && (process.env.USERUAH_C2 !== '1' || process.env.USERUAH_K !== '1' ||
       process.env.USERUAH_04A !== undefined)) {
-    return new NextResponse(null, { status: 403 });
+    return forbidden();
   }
   if (!visual && status && process.env.USERUAH_DS === undefined) return new NextResponse(null, { status: 404 });
   const isolated = process.env.USERUAH_04A === '1';
   if (isolated && (process.env.USERUAH_C2 !== '1' || process.env.USERUAH_K !== '1')) {
-    return new NextResponse(null, { status: 403 });
+    return forbidden();
   }
   const fixture = /^\/qa\/fixture-(black|sand)\.svg$/i.test(pathname);
   const preview = process.env.USERUAH_DS !== undefined;
@@ -39,7 +46,7 @@ export function middleware(request: NextRequest) {
         request.headers.get('host') !== host || (source !== null && source !== 'http://' + host) ||
         request.method !== 'GET' || !allowed || request.headers.has('next-action') ||
         searchParams.has('campaignId') || (design && [...searchParams.keys()].some(key => key !== '_rsc'))) {
-      return new NextResponse(null, { status: 403 });
+      return forbidden();
     }
     const clean = new Headers(request.headers);
     clean.delete('cookie');
@@ -62,24 +69,24 @@ export function middleware(request: NextRequest) {
   const identity = cart && pathname === '/api/experimental/session';
   const quote = cart && pathname === '/api/experimental/cart/quote';
   const terms = isolated && pathname === '/api/experimental/session/terms';
-  const create = isolated && pathname === '/api/experimental/session/orders';
+  const orders = isolated && pathname === '/api/experimental/session/orders';
   const lookup = isolated && /^\/api\/experimental\/session\/orders\/(attempts\/)?[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(pathname);
-  const protectedPath = terms || create || lookup || (isolated && identity);
+  const protectedPath = terms || orders || lookup || (isolated && identity);
   const visualRead = visual && (pathname === '/' || (request.method === 'GET' &&
     ((status && searchParams.size === 0) || (pathname === '/_next/webpack-hmr' &&
       request.headers.get('origin') === origin && request.headers.get('upgrade')?.toLowerCase() === 'websocket'))));
   const permitted = read
-    ? visualRead || (request.method === 'GET' && (terms || lookup)) || identity || (cart && pathname === '/cart') || ['/shop', '/product/fixture-shirt', '/api/catalog-items', '/api/auth/session'].includes(pathname)
+    ? visualRead || (request.method === 'GET' && (terms || lookup || (orders && recovery))) || identity || (cart && pathname === '/cart') || ['/shop', '/product/fixture-shirt', '/api/catalog-items', '/api/auth/session'].includes(pathname)
       || fixture || pathname === '/brand/SVG/logo-wordmark-dark.svg'
       || /^\/[^/]+\.(ico|svg|png|webp)$/.test(pathname)
       || pathname.startsWith('/_next/static/')
     : request.headers.get('origin') === origin &&
-      ((identity && request.method === 'DELETE') || (request.method === 'POST' && (identity || terms || create || quote || (!cart && (/^\/api\/catalog-items\/fixture-shirt\/(ready|publish)$/.test(pathname) ||
+      ((identity && request.method === 'DELETE') || (request.method === 'POST' && (identity || terms || orders || quote || (!cart && (/^\/api\/catalog-items\/fixture-shirt\/(ready|publish)$/.test(pathname) ||
        /^\/api\/admin\/impact-reviews\/[\w-]+\/approve$/.test(pathname))))));
   if (process.env.NODE_ENV !== 'development' || request.headers.get('host') !== '127.0.0.1:3311' || !permitted ||
       (protectedPath && (searchParams.size > 0 || request.method === 'HEAD')) ||
       searchParams.has('campaignId') || request.headers.has('next-action')) {
-    return new NextResponse(null, { status: 403 });
+    return forbidden();
   }
   // Cookies on loopback are shared across ports. Never forward another app's session.
   const headers = new Headers(request.headers);
@@ -92,7 +99,7 @@ export function middleware(request: NextRequest) {
   const customer = request.cookies.get(name)?.value;
   if ((identity || protectedPath) && customer) {
     const matches = request.headers.get('cookie')?.split(/;\s*/).filter(value => value.startsWith(name + '='));
-    if ((visual || isolated) && matches?.length !== 1) return new NextResponse(null, { status: 403 });
+    if ((visual || isolated) && matches?.length !== 1) return forbidden();
     headers.set('cookie', name + '=' + encodeURIComponent(customer));
   }
   const token = request.cookies.get('ruah_c2_session')?.value;

@@ -7,6 +7,15 @@ type Identity = { owner: 'A' | 'B'; expiresAt: number };
 
 const isolated = process.env.USERUAH_04A === '1';
 const visual = process.env.USERUAH_VISUAL === '1';
+const pilotRun = process.env.USERUAH_04B_RUN;
+if (process.env.USERUAH_04B !== undefined || pilotRun !== undefined) {
+  if (process.env.USERUAH_04B !== '1' || !isolated || process.env.USERUAH_VISUAL !== undefined ||
+      process.env.USERUAH_C2 !== '1' || process.env.USERUAH_K !== '1' ||
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(pilotRun ?? '')) {
+    throw new Error('p04b_session_configuration_invalid');
+  }
+}
+const directory = pilotRun ? join(process.cwd(), '.c1', '04b', pilotRun) : join(process.cwd(), '.c1');
 export const sessionCookie = isolated ? 'ruah_p04_session' : visual ? 'ruah_visual_session' : 'ruah_k_session';
 
 export function tokenFrom(request: Request) {
@@ -26,11 +35,11 @@ export function trustedRequest(request: Request) {
     (referer === null || referer.startsWith(origin + '/'));
 }
 
-// Serialize 04A requests and revocation across workers without holding a DB lease.
+// Serialize experimental requests and revocation across workers without holding a DB lease.
 // A crash leaves the token blocked until expiry. Never steal a live lock.
 export async function withSessionLock<T>(token: string, run: () => Promise<T>): Promise<T> {
   if (!isolated || !/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(token)) return run();
-  const file = join(process.cwd(), '.c1', 'p04-lock-' + createHash('sha256').update(token).digest('hex'));
+  const file = join(directory, 'p04-lock-' + createHash('sha256').update(token).digest('hex'));
   for (let i = 0; ; i++) {
     try {
       await writeFile(file, '', { mode: 0o600, flag: 'wx' });
@@ -48,7 +57,7 @@ export async function withSessionLock<T>(token: string, run: () => Promise<T>): 
 }
 
 function record(kind: 'code' | 'session', id: string) {
-  return join(process.cwd(), '.c1', (isolated ? 'p04-' : visual ? 'visual-' : 'k-') + kind + '-' + id);
+  return join(directory, (isolated ? 'p04-' : visual ? 'visual-' : 'k-') + kind + '-' + id);
 }
 
 async function active(file: string, consume = false): Promise<Identity | null> {
@@ -72,7 +81,7 @@ async function active(file: string, consume = false): Promise<Identity | null> {
 
 function sign(id: string, identity: Identity) {
   return createHmac('sha256', process.env.AUTH_SESSION_SECRET!)
-    .update(`ruah:${isolated ? 'p04' : visual ? 'visual' : 'k2'}:session:v1:${id}:${identity.owner}:${identity.expiresAt}`).digest('hex');
+    .update(`ruah:${pilotRun ? 'p04b:' + pilotRun : isolated ? 'p04' : visual ? 'visual' : 'k2'}:session:v1:${id}:${identity.owner}:${identity.expiresAt}`).digest('hex');
 }
 
 export async function preview(code: string) {

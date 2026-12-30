@@ -95,7 +95,11 @@ export function VariantControls({
       {selection && selection.status !== 'rejected' ? (
         <div role="status" aria-atomic="true" data-variant-id={selection.variantId} data-sku={selection.sku}
           className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-y border-ruah-200 py-4">
-          <p className="col-span-2 text-sm">{color} · {row.size}</p>
+          <p className="col-span-2 text-sm">{color} · {row.size}
+            {row.measurementCm !== undefined && <span data-measurement-cm={row.measurementCm}>
+              {' · '}Medida da peça {row.measurementCm} cm
+            </span>}
+          </p>
           <p className="col-span-2 row-start-3 text-xs text-ruah-800 [overflow-wrap:anywhere]">SKU {selection.sku}</p>
           <p className="text-base font-semibold">
             {now >= row.expiresAtMs ? 'Oferta expirada' : selection.status === 'sold_out' ? 'Esgotado' : 'Disponível'}

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import mysql from 'mysql2/promise';
 import { verifiedC2Host } from './c1.mjs';
 import { launchC2, launchLocal, verifyC2 } from './c2.mjs';
@@ -19,8 +20,8 @@ function check(condition, code) {
   if (!condition) throw Error('P04_'+code);
 }
 
-function provision({ admin, uuid, random, save, names, expected }) {
-  check(!existsSync(stateFile) && !admin(
+export function provision({ admin, uuid, random, save, names, expected }, destination = stateFile) {
+  check(!existsSync(destination) && !admin(
     "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='"+database+"';"+
     "SELECT User FROM mysql.user WHERE User='"+user+"';"), 'TARGET_EXISTS');
   // Only extract statements from the exact files pinned by C1. No rows or other tables.
@@ -33,12 +34,12 @@ function provision({ admin, uuid, random, save, names, expected }) {
   });
   check(ddl.length === 7, 'DDL_INVALID');
   const state = { uuid, app:random(), session:random() };
-  save(stateFile, JSON.stringify(state));
+  save(destination, JSON.stringify(state));
   admin('CREATE DATABASE '+database+' CHARACTER SET utf8mb4;\nUSE '+database+';\n'+ddl.join(';\n')+';\n'+
     "CREATE USER '"+user+"'@'%' IDENTIFIED BY '"+state.app+"';\n"+grants.join(';\n')+';');
 }
 
-function verifyIsolation(admin) {
+export function verifyIsolation(admin) {
   check(admin('SHOW TABLES FROM '+database+';').split(/\r?\n/).sort().join(',') ===
     [...tables].sort().join(','), 'TABLES_INVALID');
   check(!admin('SHOW TRIGGERS FROM '+database+';'), 'TRIGGERS_INVALID');
@@ -48,7 +49,7 @@ function verifyIsolation(admin) {
   }
 }
 
-async function verifyApp({ host, port, uuid }, state) {
+export async function verifyApp({ host, port, uuid }, state) {
   const db = await mysql.createConnection({ host, port, user, password:state.app, database:journey, connectTimeout:4000 });
   try {
     const [[row]] = await db.query('SELECT DATABASE() db, CURRENT_USER() usr, @@server_uuid uuid, VERSION() v');
@@ -92,7 +93,7 @@ async function run() {
   });
 }
 
-run().catch(error => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(error => {
   const code = /^P04_[A-Z_]+$/.test(error.message) ? error.message :
     /^C[12]: /.test(error.message) ? error.message.slice(0,2)+'_CHECK_FAILED' :
     /^(ER_[A-Z_]+|ECONNREFUSED|ETIMEDOUT|ENOENT|EACCES)$/.test(error.code) ? error.code : 'P04_CHECK_FAILED';

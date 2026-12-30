@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import mysql from 'mysql2/promise';
 
 const root = process.cwd();
@@ -17,7 +18,7 @@ function envValue(name) {
   return line?.replace(new RegExp(`^${name}\\s*=\\s*`), '').trim().replace(/^['"]|['"]$/g, '');
 }
 
-function statementsFrom(sql) {
+export function statementsFrom(sql) {
   return sql
     .split(';')
     .map((statement) => statement.trim())
@@ -50,7 +51,7 @@ function parseMysqlUrl(raw) {
   };
 }
 
-async function executeStatements(connection, statements) {
+export async function executeStatements(connection, statements) {
   for (const statement of statements) {
     try {
       await connection.execute(statement);
@@ -142,7 +143,7 @@ async function run() {
   }
 }
 
-run().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch((error) => {
   console.error(JSON.stringify({ status: 'FAIL', database: 'mysql', error: process.env.USERUAH_C2 ? 'c2_migration_failed' : process.env.USERUAH_C1 ? 'c1_migration_failed' : process.env.USERUAH_D3 === '1' ? 'd3_migration_failed' : String(error) }, null, 2));
   process.exit(1);
 });

@@ -85,15 +85,29 @@ export async function rejectAttempt(owner: 'A', key: string, valid: () => boolea
   });
 }
 
+// Only two definitive misses allow a user-initiated replay. A winning order can
+// belong to another attempt, even when the items match the current cart exactly.
+export async function resolveAttempt<T extends { orderId: string }>(
+  attempt: Attempt, lookup: (attempt?: Attempt) => Promise<T | null>,
+) {
+  const keyed = await lookup(attempt);
+  const owned = await lookup();
+  if (keyed && keyed.orderId !== owned?.orderId) throw Error('P04_UNCERTAIN');
+  if (keyed) return { kind: 'matched', receipt: keyed } as const;
+  if (owned) return { kind: 'other', receipt: owned } as const;
+  return { kind: 'absent' } as const;
+}
+
 // Only pass the authoritative receipt fetched for this account and attempt.
-export async function reconcileAttempt(owner: 'A', key: string, receipt: { orderId: string; lines: KLine[] }, valid: () => boolean) {
+export async function reconcileAttempt(owner: 'A', key: string, receipt: { orderId: string; lines: KLine[] }, valid: () => boolean, verifiedRevision?: string) {
   const { orderId } = receipt;
   const lines = receipt.lines.map(({ variantId, sku, quantity }) => ({ variantId, sku, quantity }));
   return withKLock(async () => {
     const check = () => guard(valid);
     check();
     const prior = readAttempt(owner);
-    if (!prior || prior.key !== key || !text(orderId) || !validKLines(lines) || !same(lines, prior.body.intentions)) {
+    if (!prior || prior.key !== key || (verifiedRevision !== undefined && prior.body.revision !== verifiedRevision) ||
+        !text(orderId) || !validKLines(lines) || !same(lines, prior.body.intentions)) {
       throw Error('P04_ATTEMPT_CONFLICT');
     }
     const id = encodeURIComponent(orderId);
