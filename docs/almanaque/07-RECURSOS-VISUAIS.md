@@ -10,6 +10,23 @@ Na V2.14.5, comparar as proporções do Hero (retrato 3:4, paisagem e quadrado l
 
 Os componentes de Home, Hero e navegação foram preservados entre 88804f9 e 3e12314. A composição alternativa em 3311 ignora parte deles. Ver [contrato](../DESIGN.md) e [evidências](../EXECUTION_TRACKING.md). Confirmar finalidade e direitos de cada recurso antes de exibir. Uma captura antiga sem contexto não estabelece aprovação da direção.
 
+## Mapa de reaproveitamento da referência
+
+Conferência de 30/12/2026 em memória, sem executar o ZIP. Tanto em `824a012` quanto em `c7fdd70`, 22 de 23 arquivos `app/**/page.tsx` e 20 de 22 componentes TSX conservam o caminho. Os layouts e a tela 404 ficam fora da contagem. Caminhos iguais apenas localizam candidatos. Por exemplo, `app/page.tsx` usa uma composição simplificada no perfil visual, embora o [Hero](../../components/sections/Hero.tsx) preserve a grade 8/4. Conferir também o [layout](../../app/layout.tsx) e as condições de montagem da navegação.
+
+| Destino | Páginas do ZIP | Dependência para recuperar |
+| --- | --- | --- |
+| Prioridade 2B, após autorização | `/`, `/shop`, `/category/[slug]`, `/product/[id]`, `/cart` | Home, cabeçalho e navegação, rodapé, vitrine, categorias, apresentação e galeria da peça, seletores, carrinho lateral e completo e identificação experimental. Preservar a sessão e os estados reais. A identificação experimental é parte da jornada, separada do login público. |
+| Conteúdo e atendimento | `/quem-somos`, `/journal`, `/help-center`, `/policies` | Após composição compartilhada, validar conteúdo, destinos e textos vigentes com seus responsáveis. |
+| Identidade e conta | `/login`, `/register`, `/account`, `/account/addresses`, `/account/wishlist` | Conforme a frente de identidade e conta, com acesso, privacidade e isolamento entre usuários. |
+| Pedido e pós-venda | `/checkout`, `/success`, `/account/orders`, `/returns`, `/account/returns` | Seguir o cronograma de pedidos e atendimento. A prova experimental não autoriza venda, recibo comercial ou abertura de devoluções. |
+| Financeiro | `/account/wallet` | Aguardar a frente financeira e suas autorizações. |
+| Operação | `/admin`, `/admin/eliv`, `/admin/production` | Revisar por papel na frente operacional. O último caminho redireciona para `/production` conforme [rotas](../ROUTES.md). Preservar o destino canônico. |
+
+Os dois componentes sem caminho correspondente, `SmartSearch` e `VirtualAssistant`, permanecem fora do produto público conforme [regras de IA](../AI_RULES.md). Não restaurar integrações por semelhança visual.
+
+Para avaliar a composição completa, confirmar autoria, licença e cortes de um retrato 3:4 com a peça, uma cena horizontal de uso em 16:10 e 16:9, um detalhe quadrado e vistas de produto por cor para cartão 3:4, galeria e miniatura. Reutilizar o mesmo original quando o recorte preservar a informação. O ZIP não contém as fotos remotas. Não importar imagens provisórias nem adquirir ou gerar material antes de conferir o acervo autorizado. Consultar [DESIGN §14](../DESIGN.md) para o critério de aceite.
+
 ## Quando a imagem de um produto falha
 
 1. Localize o caminho entregue pelo [catálogo da vitrine](../../lib/shop-products.ts). Verifique o valor antes e depois da transformação.

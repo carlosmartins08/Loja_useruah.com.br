@@ -1,6 +1,6 @@
 # Frontend Screen Review Checklist (Oficial)
 
-Data de revisao: 2026-12-29
+Data de revisao: 2026-12-30
 Owner: Produto + Frontend + QA
 
 ## Objetivo
@@ -24,6 +24,12 @@ Padronizar revisao de tela para evitar regressao visual, quebra funcional, falha
 - [ ] Verificar imagens e icones sem distorcao/blur (especialmente em alta densidade).
 - [ ] Garantir consistencia de header/footer nas rotas institucionais.
 - [ ] Confirmar que nao houve reintroducao de vocabulos visuais legados fora do sistema aprovado, como `lumina-*` ou `accent-blue`.
+
+### Comparação da recuperação visual
+
+- [ ] Apresentar lado a lado a referência original, a tela vigente antes da mudança e a candidata navegável na mesma rota ou superfície equivalente. Identificar hash do ZIP, commits, perfil, navegador, largura e altura, escala, estado, dados, fontes e preferência de movimento. Reutilizar capturas compatíveis nas cinco larguras. Conferir também interações com movimento normal e reduzido.
+- [ ] Distinguir arte autorizada, substituição provisória e material ausente. Se faltar captura original confiável, registrar a lacuna. Não executar o ZIP sem revisão e autorização. A galeria não substitui as páginas consumidoras.
+- [ ] Registrar por diferença o impacto na leitura, identidade, navegação e tarefa, o motivo da adaptação, a evidência navegável e a decisão da direção. Verificar com teclado e toque, inclusive estados indisponíveis e expirados. Manter aberto qualquer prejuízo visual relevante ou comparação inconclusiva, independentemente do resultado funcional.
 
 ## Pilar 2 - Consistencia de Codigo e Arquitetura
 - [ ] Reutilizar componentes existentes (evitar duplicacao desnecessaria).

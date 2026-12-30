@@ -1,6 +1,6 @@
 # AI Agents Routing Matrix
 
-Data de revisao: 2026-12-29
+Data de revisao: 2026-12-30
 
 ## Objetivo
 Traduzir a estrutura operacional de agentes deste projeto para uso real, sem criar duplicidade de autoridade e sem ignorar a frente ativa.
@@ -9,6 +9,12 @@ Traduzir a estrutura operacional de agentes deste projeto para uso real, sem cri
 O coordenador inclui a [política de armazenamento](EXECUTION_OPERATING_TEMPLATE.md#armazenamento) em toda delegação. Cada subagente devolve o registro dos artefatos ou confirma que não criou temporários.
 Agente nao e enfeite de governanca.
 Agente existe para assumir responsabilidade clara em uma fase clara, com entrada, saida, limite e escalonamento definidos.
+
+## Missões de interface
+
+Antes de propor mudanças, consultar [DESIGN §14](DESIGN.md), o [mapa de reaproveitamento](almanaque/07-RECURSOS-VISUAIS.md) e o [checklist por tela](FRONTEND_SCREEN_REVIEW_CHECKLIST.md). Identificar o consumidor efetivamente montado em cada perfil e justificar qualquer reconstrução com diferenças visuais e funcionais demonstradas. Preservar a aplicação única e os contratos vigentes.
+
+O coordenador distribui direção de arte e design, experiência e acessibilidade, arquitetura e frontend, QA e revisão independente conforme o impacto. Cada entrega tem um responsável. O revisor confronta a versão navegável com as evidências, aponta perdas e separa aprovação técnica de aceite da direção. A autorização de uma onda não inicia a seguinte.
 
 ## Modo ativo de trabalho
 Os agentes deste projeto nao entram para observar.

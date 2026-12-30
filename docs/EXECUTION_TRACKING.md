@@ -1,5 +1,13 @@
 # Registro de evidências e ponte para o histórico
 
+## V2.14.5 · Complemento de qualidade visual · 30/12/2026
+
+Diretriz da direção registrada em [DESIGN §14](DESIGN.md), com [inventário](almanaque/07-RECURSOS-VISUAIS.md) e [critério comparativo](FRONTEND_SCREEN_REVIEW_CHECKLIST.md). As cinco capturas de `c7fdd7018cf7a5edac16010f5c7855362953d108` conferem com o manifesto. São da prova integrada, com a seção 15 ativa. A comparação renderizada com o original e a recuperação das páginas continuam pendentes.
+
+Ensaio isolado no Edge com CSS compilado, Inter local e os rótulos do índice. Alternar a seção ativa e medir os fragmentos de texto dos números mostrou quebra em 05 e 12 a 1280 e 1440 px. A simulação em memória com largura mínima de dois caracteres, sem compressão ou quebra do número, passou nas cinco larguras. Confirmar na aplicação após autorização.
+
+Propostas pendentes da direção para 2A · proteger os números, identificar indisponibilidade e expiração por opção, concentrar o anúncio da seleção, reduzir o destaque do SKU, destacar o total e conferir a miniatura do diálogo com a variante. A [operação local](LOCAL_DOCKER_DATABASE_RUNBOOK.md) mantém 3312 temporária e 3311 oficial após integração. Nenhuma autorização de 2B ou 04B decorre deste registro.
+
 ## V2.14.5 · Onda 2A local · 29/12/2026
 
 - Base oficial 824a012, fechamento documental 878039b preservado. `feat/living-design-system` na D3, sem banco. [Operação da prévia](LOCAL_DOCKER_DATABASE_RUNBOOK.md) e [referência preservada](almanaque/07-RECURSOS-VISUAIS.md). Compra suspensa. Sem execução de 04B.
