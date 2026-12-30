@@ -43,7 +43,7 @@
   & nav[aria-label="Seções"] a {
     display: flex;align-items: center;gap: 1rem;min-height: 2.65rem;
     font-size: .875rem;line-height: 1.2;color: var(--color-ruah-800);
-    & span {font-size: .75rem;font-variant-numeric: tabular-nums}
+    & span {flex: none;min-width: 2ch;white-space: nowrap;font-size: .75rem;font-variant-numeric: tabular-nums}
     &:hover {text-decoration: underline}
     &[aria-current] {font-weight: 600;color: var(--ink)}
     &[aria-current]::after {content: '';height: 2px;width: 1.5rem;background: var(--color-accent-gold);margin-left: auto}

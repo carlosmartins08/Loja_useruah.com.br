@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Info, LoaderCircle, Menu, Search, Shoppin
 import { AppImage } from '@/components/shared/AppImage';
 import { ActionButton, TextField } from '@/components/shared/FormControls';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
+import { ProductDetails } from '@/components/commerce/KCart';
 import { Card, CartSummary, QuantityControls, VariantControls } from '@/components/commerce/DesignCommerce';
 import type { ExperimentalGrid } from '@/lib/storefront-view-models';
 
@@ -66,26 +67,31 @@ function Cover({ proof }: { proof: boolean }) {
 
 function Merchandise({ cartOnly = false }: { cartOnly?: boolean }) {
   const [color, setColor] = useState('Areia');
-  const [size, setSize] = useState('M');
+  const [sizeId, setSizeId] = useState('M');
   const [quantity, setQuantity] = useState(1);
   const [locked, setLocked] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (location.hash === '#peca') document.getElementById('peca')?.scrollIntoView();
   }, []);
-  const row = grid.variants.find(v => v.color === color && v.size === size)!;
+  const row = grid.variants.find(v => v.color === color && v.sizeId === sizeId)!;
   const valid = row.inStock && row.expiresAtMs > grid.nowMs;
   const subtotal = quantity * row.unitPriceCents;
+  const details = <>
+    <ProductDetails identities={[{ ...row, name: 'Sol e ondas' }]}
+      line={{ sku: row.sku, variantId: row.variantId, quantity }} unitCents={row.unitPriceCents} />
+    <p className="ds-note">Disponível</p>
+  </>;
   const summary = <>
-    <p>Sol e ondas · {color} · {size}</p>
     <QuantityControls sku={row.sku} quantity={quantity} onChange={setQuantity} readOnly={locked} />
     <CartSummary subtotalCents={subtotal} shippingCents={1500} totalCents={subtotal + 1500} days={5} />
   </>;
   return <div className="ds-pair" id="peca">
-    {!cartOnly && <Card name="Sol e ondas" image={row.image} grid={grid} category="Camiseta" />}
+    {!cartOnly && <Card name="Sol e ondas" image={row.image} category="Camiseta" />}
     <div className="ds-stack">
       {cartOnly ? <label><input type="checkbox" checked={locked} onChange={e => setLocked(e.target.checked)} /> Somente leitura</label> :
-        <VariantControls grid={grid} color={color} sizeId={size} onColorChange={setColor} onSizeChange={setSize} />}
+        <VariantControls grid={grid} color={color} sizeId={sizeId} onColorChange={setColor} onSizeChange={setSizeId} />}
+      {cartOnly && valid && details}
       {valid && summary}
       <ActionButton className="ds-action" disabled={!valid} onClick={() => drawer.current?.showModal()}>
         Ver carrinho <ShoppingBag size={18} />
@@ -94,7 +100,9 @@ function Merchandise({ cartOnly = false }: { cartOnly?: boolean }) {
       <dialog className="ds-drawer" aria-label="Carrinho simulado" ref={drawer}>
         <div className="ds-stack">
           <button aria-label="Fechar carrinho" onClick={() => drawer.current?.close()}><X /></button>
-          <h2>Carrinho</h2>{valid && summary}
+          <h2>Carrinho</h2>
+          {valid && details}
+          {valid && summary}
           <ActionButton className="ds-action" disabled>Compra pausada</ActionButton>
         </div>
       </dialog>
@@ -107,7 +115,7 @@ const messages = [
   ['Carregando', 'Consultando disponibilidade…'],
   ['Sucesso', 'Seleção atualizada.'],
   ['Erro', 'Não foi possível conferir a oferta. Tente novamente.'],
-  ['Indisponível', 'Esta combinação está esgotada. Escolha outro tamanho.'],
+  ['Indisponível', 'Neste exemplo, o tamanho P só foi cadastrado na cor Areia.'],
   ['Expirado', 'A oferta expirou. Confira as condições atuais.'],
   ['Alteração', 'O valor mudou. Revise o resumo antes de confirmar.'],
   ['Identificação', 'Você está no ambiente experimental.'],
@@ -119,6 +127,8 @@ function Samples({ id, technical, setTechnical }: { id: string; technical: boole
   const [available, setAvailable] = useState(false);
   const [query, setQuery] = useState('');
   const [state, setState] = useState(0);
+  const [sampleColor, setSampleColor] = useState('Preta');
+  const [sampleSize, setSampleSize] = useState('M');
   const menu = useRef<HTMLDialogElement>(null);
   switch (id) {
     case 'identidade': return <Cover proof={false} />;
@@ -165,7 +175,13 @@ function Samples({ id, technical, setTechnical }: { id: string; technical: boole
     case 'produto': case 'carrinho': return <Merchandise cartOnly={id === 'carrinho'} />;
     case 'estados': return <><label>Estado <select className="ds-input" value={state} onChange={e => setState(Number(e.target.value))}>
       {messages.map(([label], i) => <option key={label} value={i}>{label}</option>)}</select></label>
-      <div className="ds-block" role="status">{messages[state][1]}</div></>;
+      {messages[state][0] === 'Indisponível' ? <>
+        <p>{messages[state][1]}</p>
+        <VariantControls grid={{ ...grid, variants: grid.variants.filter(row =>
+          row.sizeId === 'M' || (row.sizeId === 'P' && row.color === 'Areia')) }}
+          color={sampleColor} sizeId={sampleSize} onSizeChange={setSampleSize}
+          onColorChange={color => { setSampleColor(color); setSampleSize('M'); }} />
+      </> : <div className="ds-block" role="status">{messages[state][1]}</div>}</>;
     case 'movimento': return <><button className="ds-action" aria-pressed={selected} onClick={() => setSelected(!selected)}>Alternar posição</button>
       {['fast','base','overlay','slow','glacial'].map((speed,i) => <div key={speed} className="ds-track"><span
         style={{transitionDuration:'var(--motion-' + speed + ')', marginLeft: selected ? 'calc(100% - 6rem)' : 0}}>{[160,240,320,400,700][i]} ms</span></div>)}</>;

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 import type { ExperimentalGrid } from '@/lib/storefront-view-models';
 import { resolveProductVariant, type VariantResolution } from '@/lib/product-variant-resolution';
 import { offerPrice } from '@/lib/use-offer-clock';
@@ -36,16 +37,20 @@ export function VariantControls({
   renderActions?: (selection: VariantResolution | undefined, expired: boolean) => React.ReactNode;
 }) {
   const now = grid.nowMs;
-  const soldOutId = `sold-out-size-${id}`;
+  // Only sizes present in this product's published grid can appear.
+  const sizes = new Map(grid.variants.map(option => [option.sizeId, option.size]));
   const rows = grid.variants.filter(row => row.color === color);
   const row = rows.find(option => option.sizeId === sizeId) ?? rows[0];
   const selection = row && resolveProductVariant(grid, {
     catalogItemId: id, colorId: row.colorId, sizeId: row.sizeId,
   });
-  const soldOut = rows.filter(option => !option.inStock && now < option.expiresAtMs).map(option => option.size);
+  const reasons = {
+    available: 'Disponível', sold_out: 'Esgotado', expired: 'Expirada', unavailable: 'Indisponível',
+  };
+  const bySize = new Map(rows.map(option => [option.sizeId, option]));
   const buttonClass = (pressed: boolean) =>
-    'min-w-12 min-h-12 flex items-center justify-center gap-2 px-3 rounded-xl border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 ' +
-    (pressed ? 'bg-ruah-950 text-white border-ruah-950 shadow-lg' : 'bg-white text-ruah-950 border-ruah-100 hover:border-accent-gold');
+    'relative min-w-12 min-h-12 flex items-center justify-center gap-2 px-3 rounded-xl border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 ' +
+    (pressed ? 'bg-ruah-950 text-white border-ruah-950' : 'bg-white text-ruah-950 border-ruah-500 hover:border-ruah-950');
 
   return (
     <div className="commerce-variants lg:col-span-3 min-w-0 flex flex-col gap-4 lg:gap-6 text-ruah-950">
@@ -57,35 +62,46 @@ export function VariantControls({
               className={buttonClass(color === option)}>
               <span className={`w-3 h-3 rounded-full border border-current ${COLOR_SWATCHES[option]}`} />
               {option}
+              {color === option && <Check size={15} aria-hidden="true" />}
             </button>
           ))}
         </div>
       </fieldset>
       <fieldset>
         <legend className="mb-3 text-xs font-semibold uppercase tracking-[0.12em]">Tamanho</legend>
-        <div className="flex flex-wrap gap-3">
-          {rows.map(option => (
-            <button key={option.sizeId} type="button" aria-pressed={row.sizeId === option.sizeId}
-              aria-describedby={option.inStock || now >= option.expiresAtMs ? undefined : soldOutId}
-              className={buttonClass(row.sizeId === option.sizeId)} onClick={() => onSizeChange(option.sizeId)}>
-              {option.size}
-            </button>
-          ))}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-2">
+          {Array.from(sizes, ([key, size], index) => {
+            const option = bySize.get(key);
+            const state = !option || selection?.status === 'rejected' ? 'unavailable'
+              : now >= option.expiresAtMs ? 'expired' : option.inStock ? 'available' : 'sold_out';
+            const active = row?.sizeId === key && state !== 'unavailable';
+            const reason = `size-state-${id}-${index}`;
+            return (
+              <div key={key} className="min-w-0 text-center">
+                <button type="button" aria-pressed={active} aria-describedby={reason}
+                  data-availability={state} disabled={state === 'unavailable'}
+                  className={buttonClass(active) + ' w-full disabled:cursor-not-allowed disabled:border-dashed disabled:bg-ruah-50'}
+                  onClick={() => onSizeChange(key)}>
+                  {size}
+                  {active && <Check className="absolute right-1 top-1" size={14} aria-hidden="true" />}
+                </button>
+                <span id={reason} className={state === 'available' || active ? 'sr-only'
+                  : 'mt-1 block text-xs text-ruah-800 [overflow-wrap:anywhere]'}>{reasons[state]}</span>
+              </div>
+            );
+          })}
         </div>
-        {soldOut.length > 0 && (
-          <p id={soldOutId} className="mt-2 text-sm text-ruah-700">Sem estoque em {color} · {soldOut.join(', ')}</p>
-        )}
       </fieldset>
       {selection && selection.status !== 'rejected' ? (
         <div role="status" aria-atomic="true" data-variant-id={selection.variantId} data-sku={selection.sku}
-          className="rounded-3xl border border-ruah-100 bg-white p-5">
-          <p className="text-sm font-semibold">{color} · {row.size}</p>
-          <p className="mt-1 font-mono text-xs break-all">SKU {selection.sku}</p>
-          <p className="mt-4 text-lg font-semibold">
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-y border-ruah-200 py-4">
+          <p className="col-span-2 text-sm">{color} · {row.size}</p>
+          <p className="col-span-2 row-start-3 text-xs text-ruah-800 [overflow-wrap:anywhere]">SKU {selection.sku}</p>
+          <p className="text-base font-semibold">
             {now >= row.expiresAtMs ? 'Oferta expirada' : selection.status === 'sold_out' ? 'Esgotado' : 'Disponível'}
           </p>
           {now < row.expiresAtMs && selection.status === 'available' && (
-            <p className="font-serif text-3xl">{offerPrice(row.unitPriceCents)}</p>
+            <p className="text-lg font-semibold tabular-nums">{offerPrice(row.unitPriceCents)}</p>
           )}
         </div>
       ) : <p role="status">Seleção indisponível</p>}
